@@ -48,11 +48,16 @@ test('계약이 안 끝난 판: 스테일메이트·반복·50수·킹만 남음
   assert.equal(lead.winner, null);
 });
 
-test('차례 상한: 48반수 뒤 채운 계약 수를 견준다 — 많으면 승리, 같으면 무승부', () => {
+test('차례 상한: 48반수 뒤 채운 계약 수를 견준다 — 많으면 승리, 같으면 조커 낙하 연장', () => {
   const ten = play(LINE.slice(0, 10));      // 흑 1 · 백 0
   const eleven = play(LINE.slice(0, 11));   // 흑 1 · 백 1
   assert.deepEqual([contractVerdict(set, ten, none, 10).winner, contractVerdict(set, ten, none, 10).reason], ['b', 'limit']);
-  assert.deepEqual([contractVerdict(set, eleven, none, 11).winner, contractVerdict(set, eleven, none, 11).reason], [null, 'limit']);
+  // 같으면 비기지 않고 조커 낙하 연장으로 간다(11-19) — test/contractHill.test.mjs
+  const tie = contractVerdict(set, eleven, none, 11);
+  assert.deepEqual([tie.over, tie.winner, tie.pliesLeft, ['d4', 'e4', 'd5', 'e5'].includes(tie.hill?.sq)], [false, null, 20, true]);
+  // 국면을 모르는 기보(조커 칸을 정할 수 없다)는 예전처럼 무승부
+  const bare = eleven.map(({ color, captured, from, to, piece }) => ({ color, captured, from, to, piece }));
+  assert.deepEqual([contractVerdict(set, bare, none, 11).winner, contractVerdict(set, bare, none, 11).reason], [null, 'limit']);
   assert.equal(contractVerdict(set, ten, none, 11).over, false);      // 아직 한 수 남았다
   assert.equal(CONTRACT_PLY_LIMIT, 48);
 });

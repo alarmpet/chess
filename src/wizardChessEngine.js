@@ -13,7 +13,7 @@ import { sfx } from './audio/sfx.js';
 import { createImpactFx, shakeAllowed } from './fx/impactFx.js';
 import { SIGNATURE_WORD, createSignatureFx } from './fx/signatureFx.js';
 import { FIRST_GAMES, canWager, contractById, contractProgress, contractStage, isJackpot, openGoals, pickContract, respinLayout, respinPick, respinPool, wagerNeed } from './rules/contractSets.js';
-import { CONTRACT_PLY_LIMIT, CONTRACT_STORE_KEY, RUNG_FULL, RUNG_NAMES, addContractResult, contractAiState, contractCoins, contractVerdict, sanitizeContractStore } from './rules/contractGame.js';
+import { CONTRACT_PLY_LIMIT, CONTRACT_STORE_KEY, HILL_HOLD, HILL_OVERTIME, RUNG_FULL, RUNG_NAMES, addContractResult, contractAiState, contractCoins, contractVerdict, sanitizeContractStore } from './rules/contractGame.js';
 import { dangerSquares, finishersAt, oopsCheck } from './rules/contractGuard.js';
 import { buildSeaBiome, daylightEnvironment } from './fx/seaBiome.js';
 import { ISLAND_LOOKS, ISLAND_SKY, PALETTES, coastProfile, islandHeightmap } from './village/islandNoise.js';
@@ -978,10 +978,12 @@ export function initWizardChess() {
         const plies = referee.history().length;
         const rungBefore = contractStore.rung;
         const mineWager = Boolean(contractWager[playerColor]);
+        const potBefore = contractStore.pot || 0;   // 비긴 판들이 쌓아 둔 판돈 — 이기면 받는다
         contractStore = addContractResult(contractStore, { set: contract.id, result, reason, plies, offered: contractOffered, respun: contractRespun, wagerSeen, wager: mineWager });
         rungNote = contractStore.rung > rungBefore ? `다음 상대는 한 단계 위 「${RUNG_NAMES[contractStore.rung]}」이에요.` : contractStore.rung < rungBefore ? `다음 상대는 「${RUNG_NAMES[contractStore.rung]}」로 내려와요.` : '';
         try { window.localStorage.setItem(CONTRACT_STORE_KEY, JSON.stringify(contractStore)); } catch (e) { /* 저장이 막히면 기록만 잃는다 */ }
-        lastContractEnd = { gameId, set: contract.id, result, reason, plies, coins: contractCoins(result, reason, contract.id, { respun: contractRespun, wager: mineWager }), jackpot: isJackpot(contract), respun: contractRespun, wager: mineWager };
+        lastContractEnd = { gameId, set: contract.id, result, reason, plies, coins: contractCoins(result, reason, contract.id, { respun: contractRespun, wager: mineWager, pot: potBefore }), jackpot: isJackpot(contract), respun: contractRespun, wager: mineWager,
+          pot: result === 'win' ? potBefore : 0, carried: result === 'draw' ? contractStore.pot : 0, lostPot: result === 'loss' ? potBefore : 0 };
         sfx.play(result === 'win' ? 'stingWin' : result === 'loss' ? 'stingLose' : 'draw', 0.25);
         // 놓친 왕관(IR-3): 진 판에서 실제로 지나친 결정타가 있을 때만 다시 보기를 권한다.
         try { missedOffer = result === 'loss' && puzzleLib ? puzzleLib.missedCrown(contract.id, referee.history(), playerColor) : null; } catch (e) { missedOffer = null; }
@@ -1155,6 +1157,12 @@ export function initWizardChess() {
     let contractOffered = false;      // 이 판에 다시 돌리기를 고를 수 있었다(비율을 재려고 센다)
     let contractWager = { w: false, b: false };   // 「셋 다 채우기」를 건 쪽
     let wagerSeen = false;            // 이 판에 걸 기회가 한 번이라도 있었다
+    // 조커 낙하(연장): 차례 상한에서 보석이 같으면 가운데 칸에 조커가 떨어진다. 상태는 늘 기보에서 다시 센다(contractVerdict 의 hill).
+    let hillNow = null;               // { sq, held: { color, count } | null, winner, plies } — 연장이 아니면 null
+    let hillLeft = 0;                 // 연장의 남은 반수
+    let hillNote = '';                // 마지막으로 알린 상태(같은 말을 두 번 하지 않는다)
+    let hillMark = null;              // 판 위 조커 표시(고리 + 별)
+    let hillSpin = 0;
     const contractHot = new Set();    // 내 말이 지금 실제로 공격하고 있는 상대 말
     let contractSig = '';
     let contractWasAnimating = false;
@@ -2454,7 +2462,7 @@ let engineStarted = false;
         startReelWave(new THREE.Vector3((i - 1) * BOARD_SQ_SIZE * 2.3, BOARD_SURFACE_Y, far), REEL_TYPE[goal.type]);
         contractRevealed[goal?.index ?? i] = true;     // 이 릴이 멈춘 순간부터 그 종류의 상대 말에 딱지가 붙는다(다시 돌린 뒤에는 릴 순서와 세트 순서가 다를 수 있다)
         refreshContract(false);
-      }, offer ? { respin: offer } : {});
+      }, { ...(offer ? { respin: offer } : {}), pot: contractStore.pot || 0 });
       window.dispatchEvent(new CustomEvent('contractrevealed', { detail: { gameId, setId: contract.id, goals: contract.goals } }));
       return contract.id;
     }
@@ -2478,6 +2486,59 @@ let engineStarted = false;
       refreshContract(false);
       try { window.dispatchEvent(new CustomEvent('contractrevealed', { detail: { gameId, setId: contract.id, goals: contract.goals, respun: true, from: from.id, lock } })); } catch (e) {}
       return { set: next, order };
+    }
+    // 조커 낙하를 말로 알린다: 떨어진 순간, 누가 올라섰는지, 몇 번 버텼는지. 상태가 바뀔 때만.
+    function noteHill(announce) {
+      const h = hillNow;
+      const key = !h ? '' : `${gameId}:${h.sq}:${h.held ? h.held.color + h.held.count : '-'}:${h.winner || ''}`;
+      if (key === hillNote) return;
+      const first = !hillNote && Boolean(h);
+      hillNote = key;
+      if (!h || h.winner || !contractHud || !announce) return;
+      const mine = h.held && h.held.color === playerColor;
+      if (first || !h.held) {
+        if (first) sfx.play('reelFinal', 0, 0.8);
+        contractHud.hint(first ? 7 : 4, first ? `★ 조커 낙하! 빛나는 칸에 말을 올리고 상대 차례를 ${HILL_HOLD}번 버티면 승리(왕은 안 돼요)` : '★ 조커 칸이 비었어요 — 먼저 올라가세요!');
+      } else {
+        sfx.play('reelStop', 0, mine ? 1.3 : 0.75);
+        contractHud.hint(4, mine ? `★ 내 말이 조커 칸에! 버팀 ${h.held.count}/${HILL_HOLD}` : `★ 상대가 조커 칸에! 버팀 ${h.held.count}/${HILL_HOLD} — 잡거나 쫓아내세요`);
+      }
+    }
+    // 판 위 조커 표시: 칸에 깔린 고리, 하늘에서 내려오는 빛기둥, 말 머리 위에서 도는 별. 연장 동안에만 보인다(드로우콜 셋).
+    // 첫 캡처에서 고리와 낮은 별이 앞줄 말에 가려 안 보였다 — 기둥과 높은 별로 어디서든 보이게 했다.
+    function stepHillMark(dt) {
+      const show = Boolean(contract && hillNow && !hillNow.winner && !gameOver);
+      if (!show) { if (hillMark) hillMark.visible = false; return; }
+      if (!hillMark) {
+        hillMark = new THREE.Group();
+        const ring = new THREE.Mesh(new THREE.RingGeometry(BOARD_SQ_SIZE * 0.3, BOARD_SQ_SIZE * 0.46, 32), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false, fog: false, toneMapped: false, side: THREE.DoubleSide }));
+        ring.rotation.x = -Math.PI / 2;
+        ring.material.userData = { outlineParameters: { visible: false } };
+        const beam = new THREE.Mesh(new THREE.CylinderGeometry(BOARD_SQ_SIZE * 0.34, BOARD_SQ_SIZE * 0.4, BOARD_SQ_SIZE * 4, 20, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff2a8, transparent: true, opacity: 0.24, depthWrite: false, fog: false, toneMapped: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+        beam.position.y = BOARD_SQ_SIZE * 2;
+        beam.material.userData = { outlineParameters: { visible: false } };
+        beam.renderOrder = 13;
+        const star = new THREE.Mesh(new THREE.OctahedronGeometry(BOARD_SQ_SIZE * 0.24, 0), new THREE.MeshBasicMaterial({ color: 0xfff6c8, fog: false, toneMapped: false }));
+        star.material.userData = { outlineParameters: { visible: false } };
+        ring.renderOrder = 14;
+        hillMark.add(ring, beam, star);
+        hillMark.userData = { ring, star, beam };
+        scene.add(hillMark);
+      }
+      hillSpin += dt;
+      const { r, c } = squareRC(hillNow.sq);
+      const at = boardToWorld(r, c);
+      const { ring, star, beam } = hillMark.userData;
+      hillMark.visible = true;
+      hillMark.position.set(at.x, BOARD_SURFACE_Y + BOARD_SQ_SIZE * 0.02, at.z);
+      // 말이 올라서 있으면 별은 머리 위로, 고리는 버티는 색으로
+      const taken = Boolean(hillNow.held);
+      star.position.y = BOARD_SQ_SIZE * 1.9 + Math.sin(hillSpin * 2.6) * BOARD_SQ_SIZE * 0.08;
+      beam.material.opacity = 0.2 + Math.sin(hillSpin * 3) * 0.06;
+      beam.material.color.set(!taken ? 0xfff2a8 : hillNow.held.color === playerColor ? 0x9dffc4 : 0xffa58c);
+      star.rotation.y = hillSpin * 2.2;
+      ring.material.color.set(!taken ? 0xfff2a8 : hillNow.held.color === playerColor ? 0x7dffb0 : 0xff8a6b);
+      ring.scale.setScalar(1 + Math.sin(hillSpin * 4) * 0.06);
     }
     /** 판 위에 남은 `color` 의 말 수(걸 수 있는지 볼 때). */
     function piecesLeft(color) {
@@ -2510,7 +2571,7 @@ let engineStarted = false;
       contractHot.clear();
       contractGold.clear();
       contractDanger.clear();
-      if (!contract) { contractState = null; contractStageNow = 'open'; contractGems = null; crownGems?.clear(); return; }
+      if (!contract) { contractState = null; contractStageNow = 'open'; contractGems = null; crownGems?.clear(); hillNow = null; hillLeft = 0; hillNote = ''; return; }
       const played = referee.history();
       const need = wagerNeed(contractWager);
       contractState = contractProgress(contract, played, need);
@@ -2524,6 +2585,11 @@ let engineStarted = false;
         });
       }
       contractPliesLeft = Math.max(0, CONTRACT_PLY_LIMIT - played.length);
+      // 조커 낙하: 상한을 넘겼으면 판정에게 연장인지 묻는다(표준 종료는 여기서 보지 않는다 — 조커 칸의 상태만 필요하다)
+      const overtime = played.length >= CONTRACT_PLY_LIMIT && !puzzle ? contractVerdict(contract, played, {}, undefined, contractWager) : null;
+      hillNow = overtime?.hill || null;
+      hillLeft = hillNow && !overtime.over ? overtime.pliesLeft : 0;
+      noteHill(announce);
       hudDirty = true;
       if (playerColor === 'w' || playerColor === 'b') {
         for (const sq of referee.threatened(playerColor === 'w' ? 'b' : 'w')) {
@@ -2610,7 +2676,7 @@ let engineStarted = false;
       if (hudDirty && contractState) {
         const canBet = wagerOpen();
         wagerSeen = wagerSeen || canBet;
-        contractHud.update(contractState, contractPliesLeft, currentTurn, contractGems, { wagerOpen: canBet });
+        contractHud.update(contractState, hillNow ? hillLeft : contractPliesLeft, currentTurn, contractGems, { wagerOpen: canBet, hill: hillNow && !hillNow.winner ? { held: hillNow.held, need: HILL_HOLD } : null });
         hudDirty = false;
       }
       // 판이 끝나면 HUD 를 접고 종료 배너 안에 까닭과 최종 진도를 넣는다(IR-0). 되돌리면 다시 편다.
@@ -2619,13 +2685,14 @@ let engineStarted = false;
         hudEnded = ended;
         if (ended) {
           const me = playerColor === 'b' ? 'b' : 'w';
-          contractHud.finish({ reason: lastContractEnd.reason, result: lastContractEnd.result, mine: contractState[me], theirs: contractState[me === 'w' ? 'b' : 'w'], note: rungNote, coins: lastContractEnd.coins, jackpot: lastContractEnd.jackpot, respun: lastContractEnd.respun, wager: lastContractEnd.wager, work: lastContractEnd.work, gems: contractGems, missed: missedOffer ? () => startMissed() : null });
+          contractHud.finish({ reason: lastContractEnd.reason, result: lastContractEnd.result, mine: contractState[me], theirs: contractState[me === 'w' ? 'b' : 'w'], note: rungNote, coins: lastContractEnd.coins, jackpot: lastContractEnd.jackpot, respun: lastContractEnd.respun, wager: lastContractEnd.wager, pot: lastContractEnd.pot, carried: lastContractEnd.carried, lostPot: lastContractEnd.lostPot, work: lastContractEnd.work, gems: contractGems, missed: missedOffer ? () => startMissed() : null });
         } else contractHud.resume(wide);
       }
       contractHud.tick(dt);
     }
     function stepContract(dt) {
       syncContractHud(dt);
+      stepHillMark(dt);
       if (contract) {
         if (!isAnimatingMove && (contractWasAnimating || contractSig !== `${gameId}:${moveHistory.length}`)) refreshContract();
         contractWasAnimating = isAnimatingMove;
@@ -3641,6 +3708,9 @@ let engineStarted = false;
       contractOffered = false;
       contractWager = { w: false, b: false };
       wagerSeen = false;
+      hillNow = null;
+      hillLeft = 0;
+      hillNote = '';
       contractHot.clear();
       finalPointShown = false;
       contractPliesLeft = CONTRACT_PLY_LIMIT;
@@ -6199,21 +6269,22 @@ let engineStarted = false;
       const verdict = contract && referee.turn() === currentTurn ? contractVerdict(contract, referee.history(), referee.contractStandard(), undefined, contractWager) : null;
       const endReason = verdict && stdReason === 'insufficient' ? null : stdReason;
 
-      if (verdict?.over && (verdict.reason === 'contract' || verdict.reason === 'limit' || verdict.reason === 'kings')) {
+      if (verdict?.over && (verdict.reason === 'contract' || verdict.reason === 'hill' || verdict.reason === 'limit' || verdict.reason === 'kings')) {
         if (!gameOver) {
           gameOver = true;
           const { w, b } = verdict.progress;
           const sideName = (c) => (c === 'w' ? t.whiteColor : t.blackColor);
-          const line = verdict.reason === 'contract' ? `${sideName(verdict.winner)} 왕관 완성 — 보석 둘을 먼저 모았습니다`
+          const line = verdict.reason === 'contract' ? `${sideName(verdict.winner)} 왕관 완성 — 보석 ${verdict.progress.need?.[verdict.winner] === 3 ? '셋' : '둘'}을 먼저 모았습니다`
+            : verdict.reason === 'hill' ? `${sideName(verdict.winner)} 조커 왕관 — 조커 칸을 ${HILL_HOLD}번 지켰습니다`
             : verdict.reason === 'kings' ? '킹만 남았습니다 — 무승부'
             : verdict.winner ? `24차례 끝 — ${sideName(verdict.winner)} 승리 (계약 ${Math.max(w.done, b.done)} 대 ${Math.min(w.done, b.done)})`
             : `24차례 끝 — 무승부 (계약 ${w.done} 대 ${b.done})`;
           // 위쪽 차례 글자는 짧게(길면 단추 줄을 밀어낸다), 자세한 줄은 배너에
-          turnText.textContent = verdict.reason === 'contract' ? `${sideName(verdict.winner)} 왕관 완성` : verdict.winner ? `24차례 판정 — ${sideName(verdict.winner)} 승` : '무승부';
+          turnText.textContent = verdict.reason === 'contract' ? `${sideName(verdict.winner)} 왕관 완성` : verdict.reason === 'hill' ? `${sideName(verdict.winner)} 조커 왕관` : verdict.winner ? `24차례 판정 — ${sideName(verdict.winner)} 승` : '무승부';
           const result = !verdict.winner ? 'draw' : verdict.winner === playerColor ? 'win' : 'loss';
           showDrawBanner(line);
           document.getElementById('checkmate-crown').textContent = result === 'win' ? '👑' : result === 'loss' ? '🏳️' : '🤝';
-          document.getElementById('checkmate-title').textContent = verdict.reason === 'contract' ? '왕관 완성' : result === 'draw' ? t.drawTitle : '24차례 판정';
+          document.getElementById('checkmate-title').textContent = verdict.reason === 'contract' ? '왕관 완성' : verdict.reason === 'hill' ? '조커 왕관' : result === 'draw' ? t.drawTitle : '24차례 판정';
           sfx.play(result === 'win' ? 'mate' : result === 'loss' ? 'lose' : 'draw', 0.25);
           if (verdict.winner) playFlourish(kingOf(verdict.winner), 'roar');
           refreshContract(false);
@@ -7348,6 +7419,7 @@ let engineStarted = false;
         stage: contractStageNow, mix: +stageMix.toFixed(3), revealed: contractRevealed.slice(), finalShown: finalPointShown, hotPieces: contractHot.size,
         set: contract ? contract.id : null, pliesLeft: contractPliesLeft, gameOver, end: lastContractEnd && { ...lastContractEnd },
         respun: contractRespun, offered: contractOffered, wager: { ...contractWager }, wagerOpen: wagerOpen(), need: contractState ? { ...contractState.need } : null,
+        hill: hillNow ? { sq: hillNow.sq, held: hillNow.held, winner: hillNow.winner, left: hillLeft, mark: Boolean(hillMark?.visible) } : null, pot: contractStore.pot || 0,
         store: { games: contractStore.games, win: contractStore.win, loss: contractStore.loss, draw: contractStore.draw },
         hud: contractHud ? contractHud.state() : null,
         aiContract: contract ? contractAiState(contract, referee.history(), undefined, contractRung, playerColor === 'w' ? 'b' : 'w', contractWager) || null : null,

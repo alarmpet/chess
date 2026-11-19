@@ -498,7 +498,7 @@ export function createSlotMachine({ sound = () => {}, artBase = './packs/legend/
     cab.style.removeProperty('--lx');
     cab.style.removeProperty('--ly');
     lever.classList.remove('pulled');
-    msg.textContent = '레버를 당겨 이번 판에 잡을 말 셋을 뽑아요!';
+    msg.textContent = opts.pot > 0 ? `🌰 쌓인 판돈 ${opts.pot} — 이번 판을 이기면 다 가져가요!` : '레버를 당겨 이번 판에 잡을 말 셋을 뽑아요!';
     for (const [i, r] of reels.entries()) {
       r.stopped = false;
       r.last = -1;

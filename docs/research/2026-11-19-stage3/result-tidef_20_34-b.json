@@ -1,0 +1,156 @@
+{
+ "mode": "tidef:20,34",
+ "seed": 9300,
+ "games": 40,
+ "rows": [
+  {
+   "id": "p2bq",
+   "games": 40,
+   "white": 20,
+   "black": 18,
+   "draw": 2,
+   "drawShare": 0.05,
+   "whiteShare": 0.53,
+   "contractShare": 0.93,
+   "byTide": 2,
+   "reasons": {
+    "contract": 37,
+    "limit": 2,
+    "checkmate": 1
+   },
+   "plies": {
+    "median": 25,
+    "p90": 45
+   },
+   "swept": 5.4,
+   "sec": 61
+  },
+  {
+   "id": "nbr",
+   "games": 40,
+   "white": 13,
+   "black": 18,
+   "draw": 9,
+   "drawShare": 0.23,
+   "whiteShare": 0.42,
+   "contractShare": 0.78,
+   "byTide": 1,
+   "reasons": {
+    "contract": 31,
+    "limit": 9
+   },
+   "plies": {
+    "median": 28,
+    "p90": 48
+   },
+   "swept": 6,
+   "sec": 52
+  },
+  {
+   "id": "j-p3",
+   "games": 40,
+   "white": 25,
+   "black": 15,
+   "draw": 0,
+   "drawShare": 0,
+   "whiteShare": 0.63,
+   "contractShare": 1,
+   "byTide": 3,
+   "reasons": {
+    "contract": 40
+   },
+   "plies": {
+    "median": 21,
+    "p90": 24
+   },
+   "swept": 3.7,
+   "sec": 44
+  },
+  {
+   "id": "j-n",
+   "games": 40,
+   "white": 29,
+   "black": 11,
+   "draw": 0,
+   "drawShare": 0,
+   "whiteShare": 0.72,
+   "contractShare": 1,
+   "byTide": 2,
+   "reasons": {
+    "contract": 40
+   },
+   "plies": {
+    "median": 14,
+    "p90": 34
+   },
+   "swept": 2.8,
+   "sec": 41
+  },
+  {
+   "id": "j-b",
+   "games": 40,
+   "white": 13,
+   "black": 13,
+   "draw": 14,
+   "drawShare": 0.35,
+   "whiteShare": 0.5,
+   "contractShare": 0.6,
+   "byTide": 2,
+   "reasons": {
+    "limit": 14,
+    "contract": 24,
+    "checkmate": 2
+   },
+   "plies": {
+    "median": 37,
+    "p90": 48
+   },
+   "swept": 8,
+   "sec": 105
+  },
+  {
+   "id": "j-r",
+   "games": 40,
+   "white": 8,
+   "black": 10,
+   "draw": 22,
+   "drawShare": 0.55,
+   "whiteShare": 0.44,
+   "contractShare": 0.4,
+   "byTide": 2,
+   "reasons": {
+    "contract": 16,
+    "limit": 22,
+    "checkmate": 2
+   },
+   "plies": {
+    "median": 48,
+    "p90": 48
+   },
+   "swept": 8.6,
+   "sec": 99
+  },
+  {
+   "id": "j-q",
+   "games": 40,
+   "white": 3,
+   "black": 5,
+   "draw": 32,
+   "drawShare": 0.8,
+   "whiteShare": 0.38,
+   "contractShare": 0.15,
+   "byTide": 1,
+   "reasons": {
+    "contract": 6,
+    "checkmate": 2,
+    "limit": 32
+   },
+   "plies": {
+    "median": 48,
+    "p90": 48
+   },
+   "swept": 9.6,
+   "sec": 100
+  }
+ ]
+}

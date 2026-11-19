@@ -97,6 +97,8 @@ function contractContext(c) {
     // 걸기(2단계): 색마다 필요한 보석 수가 다를 수 있다. 숫자 하나로 받으면 양쪽 같다.
     need: typeof c.need === 'object' && c.need ? { w: c.need.w || 2, b: c.need.b || 2 } : { w: c.need || 2, b: c.need || 2 },
     wager: { w: Boolean(c.wager?.w), b: Boolean(c.wager?.b) },
+    // 조커 낙하(연장): sq = 조커 칸(0x88), need = 버텨야 하는 상대 차례 수, held = 지금 버티는 색과 이미 버틴 횟수(탐색 중에는 뿌리의 값을 그대로 쓴다)
+    hill: c.hill ? { sq: (8 - Number(c.hill.sq[1])) * 16 + (c.hill.sq.charCodeAt(0) - 97), need: c.hill.need || 1, held: c.hill.held || null } : null,
     goals: c.goals, index, undo: [], only: c.only === 'w' || c.only === 'b' ? c.only : null,
     counts: { w: c.goals.map((_, i) => c.counts.w?.[i] || 0), b: c.goals.map((_, i) => c.counts.b?.[i] || 0) },
     done: { w: doneOf('w'), b: doneOf('b') },
@@ -154,12 +156,39 @@ function contractValue(side) {
   for (let i = 0; i < ctx.goals.length; i++) v += (ctx.counts[side][i] / ctx.goals[i].count) * GOAL_VALUE;
   return v + (ctx.done[side] >= ctx.need[side] - 1 ? MATCH_POINT_VALUE : 0);
 }
+/** 방금 `mover` 가 뒀는데 상대 말이 조커 칸에서 버텨 냈다 = 둔 쪽이 졌다. */
+function hillLost(chess, mover) {
+  if (!ctx || !ctx.hill) return false;
+  const p = chess._board[ctx.hill.sq];
+  if (!p || p.type === 'k' || p.color === mover) return false;
+  const had = ctx.hill.held && ctx.hill.held.color === p.color ? ctx.hill.held.count : 0;
+  return had + 1 >= ctx.hill.need;
+}
+/** 조커 칸의 값(백에서 본): 올라선 말은 크게, 가장 가까운 말의 거리 차는 조금. */
+const HILL_ON = 380;
+const HILL_NEAR = 14;
+function hillScore(chess) {
+  const sq = ctx.hill.sq;
+  const hr = sq >> 4, hf = sq & 15;
+  let v = 0;
+  const near = { w: 8, b: 8 };
+  for (let i = 0; i < 128; i++) {
+    if (i & 0x88) { i += 7; continue; }
+    const p = chess._board[i];
+    if (!p || p.type === 'k') continue;
+    if (i === sq) { v += p.color === 'w' ? HILL_ON : -HILL_ON; continue; }
+    const d = Math.max(Math.abs((i >> 4) - hr), Math.abs((i & 15) - hf));
+    if (d < near[p.color]) near[p.color] = d;
+  }
+  return v + (near.b - near.w) * HILL_NEAR;
+}
 /** 차는 쪽에서 본 점수. 계약이 걸렸으면 진도 차이를 더한다. */
 function score(chess) {
   const base = evaluate(chess);
   if (!ctx) return base;
   const me = chess._turn;
-  return base + contractValue(me) - contractValue(me === 'w' ? 'b' : 'w');
+  const hill = ctx.hill ? (me === 'w' ? 1 : -1) * hillScore(chess) : 0;
+  return base + hill + contractValue(me) - contractValue(me === 'w' ? 'b' : 'w');
 }
 /** 차례 상한에 닿았을 때(방금 `mover` 가 마지막 수를 뒀다) 둔 쪽에서 본 값. 메이트가 먼저다(§3.2-1). */
 function limitValue(chess, mover, ply) {
@@ -200,7 +229,7 @@ function search(chess, depth, alpha, beta, ply) {
   let best = -Infinity;
   for (const m of moves) {
     const won = make(chess, m);
-    const value = won ? MATE - ply : ctx && ctx.left <= 0 ? limitValue(chess, m.color, ply) : -search(chess, depth - 1, -beta, -alpha, ply + 1);
+    const value = won ? MATE - ply : hillLost(chess, m.color) ? -(MATE - ply) : ctx && ctx.left <= 0 ? limitValue(chess, m.color, ply) : -search(chess, depth - 1, -beta, -alpha, ply + 1);
     unmake(chess);
     if (value > best) best = value;
     if (value > alpha) alpha = value;
@@ -251,7 +280,7 @@ function searchSeen(chess, depth, seen) {
   let alpha = -Infinity;
   for (const m of moves) {
     const won = make(chess, m);
-    const value = won ? MATE - 1 : ctx && ctx.left <= 0 ? limitValue(chess, m.color, 1) : -search(chess, depth - 1, -Infinity, -alpha, 2);
+    const value = won ? MATE - 1 : hillLost(chess, m.color) ? -(MATE - 1) : ctx && ctx.left <= 0 ? limitValue(chess, m.color, 1) : -search(chess, depth - 1, -Infinity, -alpha, 2);
     unmake(chess);
     if (value > best) best = value;
     if (value > alpha) alpha = value;
@@ -310,7 +339,7 @@ function pickMove(fen, { level = 'normal', history = [], rand = Math.random, sli
   };
   const scored = root.map((m) => {
     const won = make(chess, m);
-    let score = won ? MATE : ctx && ctx.left <= 0 ? limitValue(chess, m.color, 0)
+    let score = won ? MATE : hillLost(chess, m.color) ? -MATE : ctx && ctx.left <= 0 ? limitValue(chess, m.color, 0)
       : blind > 0 ? -searchSeen(chess, depth - 1, seen) : -search(chess, depth - 1, -Infinity, Infinity, 1);
     const repeats = recent.has(positionKey(chess.fen()));
     unmake(chess);

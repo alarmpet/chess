@@ -107,6 +107,7 @@ for (const [port, name, w, h, touch] of [[9770, 'desk', 1280, 800, false], [9771
 
   // 틀린 수: 표적이 아닌 합법 수(아무 폰 한 칸) — 놓이지 않고 3초가 깎인다
   const before = (await ev(`${W}.debugRush()`)).rush?.left ?? 0;
+  const beforeAt = Date.now();   // 시계는 생각하는 동안 계속 간다 — 벌과 그냥 흐른 시간을 가르려고 잰다
   const wrongMove = await ev(`(() => { const w = ${W}; const p = w.debugPuzzle().puzzle; return p ? p.id : null; })()`);
   const def = byId[wrongMove];
   // 답이 아닌 수: 답의 출발 칸 말을 답이 아닌 합법 칸으로 — 없으면 건너뛴다
@@ -121,11 +122,11 @@ for (const [port, name, w, h, touch] of [[9770, 'desk', 1280, 800, false], [9771
       await tap(...rc(wrong.from)); await tap(...rc(wrong.to));
       await sleep(500);
       const after = await ev(`${W}.debugRush()`);
-      penalized = { move: wrong.san, before: +before.toFixed(1), after: +after.rush.left.toFixed(1), wrong: after.rush.wrong, plies: await ev(`${W}.debugHistory().length`), want: def.moves.split(' ').length };
+      penalized = { move: wrong.san, before: +before.toFixed(1), after: +after.rush.left.toFixed(1), elapsed: +((Date.now() - beforeAt) / 1000).toFixed(1), wrong: after.rush.wrong, plies: await ev(`${W}.debugHistory().length`), want: def.moves.split(' ').length };
     }
   }
-  check(`${name} 틀린 수`, `수는 놓이지 않고 시계에서 ${RUSH_PENALTY}초쯤 깎임 · 틀린 수 1`, { ...penalized, alt: alt ? 'api' : null },
-    Boolean(penalized) && penalized.wrong === 1 && penalized.before - penalized.after >= RUSH_PENALTY - 0.2 && penalized.before - penalized.after <= RUSH_PENALTY + 2 && penalized.plies === penalized.want);
+  check(`${name} 틀린 수`, `수는 놓이지 않고 시계에서 ${RUSH_PENALTY}초(+ 그사이 흐른 시간)가 깎임 · 틀린 수 1`, { ...penalized, alt: alt ? 'api' : null },
+    Boolean(penalized) && penalized.wrong === 1 && penalized.before - penalized.after >= RUSH_PENALTY - 0.2 && penalized.before - penalized.after <= RUSH_PENALTY + penalized.elapsed + 0.4 && penalized.plies === penalized.want);
 
   // 시간이 다 될 때까지 기다린다(생각 시간만 간다)
   const over = await until(`${W}.debugRush().rush?.over === true`, (RUSH_SEC + 30) * 1000, 250);
