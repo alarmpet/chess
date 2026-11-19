@@ -1,14 +1,14 @@
 {
  "url": "http://localhost:3000/",
- "at": "2026-11-19T08:28:58.666Z",
+ "at": "2026-11-19T10:13:26.858Z",
  "pass": 19,
  "total": 19,
  "measured": {
   "fullGame": {
-   "seconds": 28,
+   "seconds": 26,
    "plies": 18,
    "end": {
-    "gameId": 4075455371,
+    "gameId": 4081718430,
     "set": "p2nb",
     "result": "loss",
     "reason": "contract",
@@ -20,7 +20,7 @@
    "progress": {
     "w": {
      "counts": [
-      0,
+      1,
       1,
       0
      ],
@@ -29,13 +29,13 @@
     "b": {
      "counts": [
       2,
-      1,
-      0
+      0,
+      1
      ],
      "done": 2
     }
    },
-   "maxCalls": 81
+   "maxCalls": 85
   }
  },
  "rows": [
@@ -212,7 +212,7 @@
      1
     ],
     "reply": [
-     "Nf6"
+     "Nc6"
     ],
     "took": true,
     "back": [
@@ -247,7 +247,7 @@
     "over": true,
     "plies": 18,
     "end": {
-     "gameId": 4075455371,
+     "gameId": 4081718430,
      "set": "p2nb",
      "result": "loss",
      "reason": "contract",
@@ -265,7 +265,7 @@
     "game": 0,
     "contract": 1,
     "bannerOn": true,
-    "maxCalls": 81
+    "maxCalls": 85
    },
    "ok": true
   },
@@ -442,7 +442,7 @@
      1
     ],
     "reply": [
-     "Nc6"
+     "Ne7"
     ],
     "took": true,
     "back": [

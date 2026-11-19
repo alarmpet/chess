@@ -1,11 +1,11 @@
 {
- "at": "2026-11-19T07:49:30.391Z",
+ "at": "2026-11-19T10:42:07.850Z",
  "base": "http://localhost:3000/",
  "measured": {
   "desk-big": {
    "shotAt": {
     "live": 18,
-    "ms": 2769
+    "ms": 2241
    },
    "maxCalls": 71,
    "flash": {
@@ -20,7 +20,7 @@
   "phone-big": {
    "shotAt": {
     "live": 18,
-    "ms": 2648
+    "ms": 2310
    },
    "maxCalls": 65,
    "flash": {
@@ -53,7 +53,7 @@
     },
     "shotAt": {
      "live": 18,
-     "ms": 2769
+     "ms": 2241
     },
     "maxCalls": 71
    },
@@ -96,7 +96,7 @@
     },
     "shotAt": {
      "live": 2,
-     "ms": 1472
+     "ms": 1285
     },
     "maxCalls": 74
    },
@@ -165,7 +165,7 @@
    "want": "불빛 조각이 떠 있고 화면 가장자리가 물들어 있다",
    "got": {
     "live": 18,
-    "opacity": 0.247924,
+    "opacity": 0.249919,
     "calls": 69
    },
    "ok": true
@@ -189,7 +189,7 @@
     },
     "shotAt": {
      "live": 18,
-     "ms": 2648
+     "ms": 2310
     },
     "maxCalls": 65
    },
@@ -232,9 +232,9 @@
     },
     "shotAt": {
      "live": 2,
-     "ms": 1475
+     "ms": 1375
     },
-    "maxCalls": 72
+    "maxCalls": 71
    },
    "ok": true
   },
@@ -301,7 +301,7 @@
    "want": "불빛 조각이 떠 있고 화면 가장자리가 물들어 있다",
    "got": {
     "live": 18,
-    "opacity": 0.24787,
+    "opacity": 0.250922,
     "calls": 63
    },
    "ok": true

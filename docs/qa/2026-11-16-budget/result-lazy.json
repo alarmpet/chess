@@ -1,5 +1,5 @@
 {
- "at": "2026-11-18T14:45:38.001Z",
+ "at": "2026-11-19T10:49:29.869Z",
  "base": "http://localhost:3000/",
  "rows": [
   {
@@ -7,7 +7,7 @@
    "want": "마을·외형·라이벌·설정·친구 대전·손과 뇌 조각을 받지 않았다",
    "got": {
     "early": [],
-    "scripts": 69
+    "scripts": 71
    },
    "ok": true
   },
@@ -60,8 +60,8 @@
    "item": "desk 마을 닫은 뒤 판",
    "want": "판이 다시 그려진다(드로우콜 > 0)",
    "got": {
-    "frames": 44,
-    "calls": 66
+    "frames": 36,
+    "calls": 67
    },
    "ok": true
   },
@@ -79,7 +79,7 @@
    "want": "마을·외형·라이벌·설정·친구 대전·손과 뇌 조각을 받지 않았다",
    "got": {
     "early": [],
-    "scripts": 69
+    "scripts": 71
    },
    "ok": true
   },
@@ -132,8 +132,8 @@
    "item": "phone 마을 닫은 뒤 판",
    "want": "판이 다시 그려진다(드로우콜 > 0)",
    "got": {
-    "frames": 43,
-    "calls": 64
+    "frames": 34,
+    "calls": 65
    },
    "ok": true
   },

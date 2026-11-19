@@ -1,5 +1,5 @@
 {
- "at": "2026-11-18T14:27:21.787Z",
+ "at": "2026-11-19T10:35:55.360Z",
  "base": "http://localhost:4173/",
  "rows": [
   {
@@ -17,7 +17,7 @@
      ],
      "draws": 2
     },
-    "calls": 60
+    "calls": 61
    },
    "ok": true
   },
@@ -58,7 +58,7 @@
      "♝",
      null
     ],
-    "calls": 58
+    "calls": 59
    },
    "ok": true
   },
@@ -159,7 +159,7 @@
      ],
      "draws": 2
     },
-    "calls": 56
+    "calls": 57
    },
    "ok": true
   },
@@ -212,7 +212,7 @@
      "♝",
      null
     ],
-    "calls": 67
+    "calls": 55
    },
    "ok": true
   },

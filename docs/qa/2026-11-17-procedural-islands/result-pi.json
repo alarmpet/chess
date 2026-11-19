@@ -1,122 +1,8 @@
 {
- "at": "2026-11-18T14:55:13.026Z",
+ "at": "2026-11-19T10:54:40.291Z",
  "base": "http://localhost:3000/",
  "measured": {
   "desk": {
-   "kelp": {
-    "reef": {
-     "total": 0,
-     "onSand": 0,
-     "sig": 0
-    },
-    "key": "kelp:1234",
-    "on": true,
-    "horizon": {
-     "shown": true,
-     "triangles": 4418,
-     "z": -4.7
-    },
-    "zenith": "3f9fe8",
-    "calls": 53
-   },
-   "kangaroo": {
-    "reef": {
-     "total": 0,
-     "onSand": 0,
-     "sig": 0
-    },
-    "key": "kangaroo:1234",
-    "on": true,
-    "horizon": {
-     "shown": true,
-     "triangles": 4418,
-     "z": -4.7
-    },
-    "zenith": "b89db8",
-    "calls": 53
-   },
-   "panda": {
-    "reef": {
-     "total": 82,
-     "onSand": 0,
-     "sig": 2035222571
-    },
-    "key": "panda:1234",
-    "on": true,
-    "horizon": {
-     "shown": true,
-     "triangles": 4418,
-     "z": -4.7
-    },
-    "zenith": "a6ccf3",
-    "calls": 66
-   },
-   "rhino": {
-    "reef": {
-     "total": 82,
-     "onSand": 0,
-     "sig": 1916009800
-    },
-    "key": "rhino:1234",
-    "on": true,
-    "horizon": {
-     "shown": true,
-     "triangles": 4418,
-     "z": -4.7
-    },
-    "zenith": "6c9ed1",
-    "calls": 66
-   },
-   "tiger": {
-    "reef": {
-     "total": 82,
-     "onSand": 0,
-     "sig": -1578616662
-    },
-    "key": "tiger:1234",
-    "on": true,
-    "horizon": {
-     "shown": true,
-     "triangles": 4418,
-     "z": -4.7
-    },
-    "zenith": "3898ba",
-    "calls": 66
-   },
-   "lion": {
-    "reef": {
-     "total": 82,
-     "onSand": 0,
-     "sig": 1450823083
-    },
-    "key": "lion:1234",
-    "on": true,
-    "horizon": {
-     "shown": true,
-     "triangles": 4418,
-     "z": -4.7
-    },
-    "zenith": "b8b0b5",
-    "calls": 66
-   },
-   "crown": {
-    "reef": {
-     "total": 82,
-     "onSand": 0,
-     "sig": 977419138
-    },
-    "key": "crown:1234",
-    "on": true,
-    "horizon": {
-     "shown": true,
-     "triangles": 4418,
-     "z": -4.7
-    },
-    "zenith": "7c90f3",
-    "calls": 66
-   }
-  },
-  "phone": {
    "kelp": {
     "reef": {
      "total": 82,
@@ -131,7 +17,7 @@
      "z": -4.7
     },
     "zenith": "3f9fe8",
-    "calls": 64
+    "calls": 67
    },
    "kangaroo": {
     "reef": {
@@ -147,7 +33,7 @@
      "z": -4.7
     },
     "zenith": "b89db8",
-    "calls": 64
+    "calls": 67
    },
    "panda": {
     "reef": {
@@ -163,7 +49,7 @@
      "z": -4.7
     },
     "zenith": "a6ccf3",
-    "calls": 64
+    "calls": 67
    },
    "rhino": {
     "reef": {
@@ -179,7 +65,7 @@
      "z": -4.7
     },
     "zenith": "6c9ed1",
-    "calls": 64
+    "calls": 67
    },
    "tiger": {
     "reef": {
@@ -195,7 +81,7 @@
      "z": -4.7
     },
     "zenith": "3898ba",
-    "calls": 64
+    "calls": 67
    },
    "lion": {
     "reef": {
@@ -211,7 +97,7 @@
      "z": -4.7
     },
     "zenith": "b8b0b5",
-    "calls": 64
+    "calls": 67
    },
    "crown": {
     "reef": {
@@ -227,7 +113,121 @@
      "z": -4.7
     },
     "zenith": "7c90f3",
-    "calls": 64
+    "calls": 67
+   }
+  },
+  "phone": {
+   "kelp": {
+    "reef": {
+     "total": 0,
+     "onSand": 0,
+     "sig": 0
+    },
+    "key": "kelp:1234",
+    "on": true,
+    "horizon": {
+     "shown": true,
+     "triangles": 4418,
+     "z": -4.7
+    },
+    "zenith": "3f9fe8",
+    "calls": 52
+   },
+   "kangaroo": {
+    "reef": {
+     "total": 82,
+     "onSand": 0,
+     "sig": -1067624749
+    },
+    "key": "kangaroo:1234",
+    "on": true,
+    "horizon": {
+     "shown": true,
+     "triangles": 4418,
+     "z": -4.7
+    },
+    "zenith": "b89db8",
+    "calls": 65
+   },
+   "panda": {
+    "reef": {
+     "total": 82,
+     "onSand": 0,
+     "sig": 2035222571
+    },
+    "key": "panda:1234",
+    "on": true,
+    "horizon": {
+     "shown": true,
+     "triangles": 4418,
+     "z": -4.7
+    },
+    "zenith": "a6ccf3",
+    "calls": 65
+   },
+   "rhino": {
+    "reef": {
+     "total": 82,
+     "onSand": 0,
+     "sig": 1916009800
+    },
+    "key": "rhino:1234",
+    "on": true,
+    "horizon": {
+     "shown": true,
+     "triangles": 4418,
+     "z": -4.7
+    },
+    "zenith": "6c9ed1",
+    "calls": 65
+   },
+   "tiger": {
+    "reef": {
+     "total": 82,
+     "onSand": 0,
+     "sig": -1578616662
+    },
+    "key": "tiger:1234",
+    "on": true,
+    "horizon": {
+     "shown": true,
+     "triangles": 4418,
+     "z": -4.7
+    },
+    "zenith": "3898ba",
+    "calls": 65
+   },
+   "lion": {
+    "reef": {
+     "total": 82,
+     "onSand": 0,
+     "sig": 1450823083
+    },
+    "key": "lion:1234",
+    "on": true,
+    "horizon": {
+     "shown": true,
+     "triangles": 4418,
+     "z": -4.7
+    },
+    "zenith": "b8b0b5",
+    "calls": 65
+   },
+   "crown": {
+    "reef": {
+     "total": 82,
+     "onSand": 0,
+     "sig": 977419138
+    },
+    "key": "crown:1234",
+    "on": true,
+    "horizon": {
+     "shown": true,
+     "triangles": 4418,
+     "z": -4.7
+    },
+    "zenith": "7c90f3",
+    "calls": 65
    }
   }
  },
@@ -246,13 +246,13 @@
      "crown:1234"
     ],
     "calls": [
-     53,
-     53,
-     66,
-     66,
-     66,
-     66,
-     66
+     67,
+     67,
+     67,
+     67,
+     67,
+     67,
+     67
     ]
    },
    "ok": true
@@ -343,13 +343,13 @@
      "crown:1234"
     ],
     "calls": [
-     64,
-     64,
-     64,
-     64,
-     64,
-     64,
-     64
+     52,
+     65,
+     65,
+     65,
+     65,
+     65,
+     65
     ]
    },
    "ok": true

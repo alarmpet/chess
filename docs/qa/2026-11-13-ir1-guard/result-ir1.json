@@ -1,5 +1,5 @@
 {
- "at": "2026-11-18T14:07:23.887Z",
+ "at": "2026-11-19T10:23:21.124Z",
  "base": "http://localhost:3000/",
  "rows": [
   {
@@ -22,7 +22,7 @@
     "goldPieces": 2,
     "dangerPieces": 1,
     "draws": 5,
-    "calls": 59
+    "calls": 60
    },
    "ok": true
   },
@@ -145,7 +145,7 @@
     "goldPieces": 2,
     "dangerPieces": 1,
     "draws": 5,
-    "calls": 55
+    "calls": 56
    },
    "ok": true
   },

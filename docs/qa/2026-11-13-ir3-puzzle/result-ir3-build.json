@@ -1,5 +1,5 @@
 {
- "at": "2026-11-18T13:35:17.505Z",
+ "at": "2026-11-19T10:05:43.739Z",
  "base": "http://localhost:4173/",
  "practice": [
   "cp01",
@@ -54,7 +54,7 @@
      "tries": 0,
      "hint": false,
      "solved": false,
-     "at": 27387,
+     "at": 22903.800000000745,
      "ms": null
     },
     "bar": {
@@ -79,7 +79,7 @@
      "hud": false,
      "squares": 0
     },
-    "calls": 55
+    "calls": 69
    },
    "ok": true
   },
@@ -97,7 +97,7 @@
      "tries": 1,
      "hint": true,
      "solved": false,
-     "at": 27387,
+     "at": 22903.800000000745,
      "ms": null
     },
     "bar": "그 수로는 왕관이 완성되지 않아요. 금빛 왕관이 붙은 말을 잡아 보세요.",
@@ -118,8 +118,8 @@
      "tries": 1,
      "hint": true,
      "solved": true,
-     "at": 27387,
-     "ms": 5678
+     "at": 22903.800000000745,
+     "ms": 5236
     },
     "crown": [
      "n",
@@ -149,7 +149,7 @@
        "kind": "practice",
        "index": 0,
        "tries": 1,
-       "ms": 5678
+       "ms": 5236
       }
      ]
     }
@@ -371,7 +371,7 @@
      "tries": 0,
      "hint": false,
      "solved": false,
-     "at": 22821.600000023842,
+     "at": 23026.20000000298,
      "ms": null
     },
     "bar": {
@@ -396,7 +396,7 @@
      "hud": false,
      "squares": 0
     },
-    "calls": 64
+    "calls": 65
    },
    "ok": true
   },
@@ -414,7 +414,7 @@
      "tries": 1,
      "hint": true,
      "solved": false,
-     "at": 22821.600000023842,
+     "at": 23026.20000000298,
      "ms": null
     },
     "bar": "그 수로는 왕관이 완성되지 않아요. 금빛 왕관이 붙은 말을 잡아 보세요.",
@@ -435,8 +435,8 @@
      "tries": 1,
      "hint": true,
      "solved": true,
-     "at": 22821.600000023842,
-     "ms": 5900
+     "at": 23026.20000000298,
+     "ms": 5641
     },
     "crown": [
      "n",
@@ -466,7 +466,7 @@
        "kind": "practice",
        "index": 0,
        "tries": 1,
-       "ms": 5900
+       "ms": 5641
       }
      ]
     }
