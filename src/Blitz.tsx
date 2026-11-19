@@ -41,7 +41,8 @@ export default function Blitz({ lang }: { lang: 'ko' | 'en' }) {
       const g = game.current;
       if (g.id === d.gameId) return;
       g.id = d.gameId;
-      g.on = fxSettings().blitz === true;
+      // 왕관 계약전 · 연습 문제에서는 번개 판을 끈다 — 판 중의 목표는 계약 하나(냉정 평가 1단계, 11-19)
+      g.on = fxSettings().blitz === true && !d.contract && !d.puzzle;
       g.blitz = newBlitz();
       g.think = {};
       g.turnKey = '';

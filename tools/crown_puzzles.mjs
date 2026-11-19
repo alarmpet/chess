@@ -8,13 +8,17 @@
 import { Chess } from 'chess.js';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { chooseMove, positionKey } from '../src/rules/ai.js';
-import { CONTRACT_SETS, contractProgress } from '../src/rules/contractSets.js';
+import { CONTRACT_SETS, contractProgress, isJackpot } from '../src/rules/contractSets.js';
 import { contractAiState, contractVerdict } from '../src/rules/contractGame.js';
 import { finishers } from '../src/rules/contractGuard.js';
 import { moveText, puzzleProblem } from '../src/rules/crownPuzzles.js';
 
 const [nArg = '200', seedArg = '4100', keepArg = '30'] = process.argv.slice(2);
 const N = Number(nArg), SEED = Number(seedArg), KEEP = Number(keepArg);
+// 왕관 러시용(11-19): PUZZLE_RUSH=1 이면 백이 두는 문제만, 잭팟이 아닌 세트에서, src/rules/crownRushData.js 에 CROWN_RUSH 로 쓴다
+// (연습 문제 파일 crownPuzzleData.js 는 건드리지 않는다).
+const RUSH = process.env.PUZZLE_RUSH === '1';
+const SETS = RUSH ? CONTRACT_SETS.filter((x) => !isJackpot(x)) : CONTRACT_SETS.filter((x) => ['p2nb', 'p3nb'].includes(x.id));
 function mulberry32(a) { return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const median = (xs) => { if (!xs.length) return null; const s = [...xs].sort((a, b) => a - b); return s[Math.floor((s.length - 1) / 2)]; };
 
@@ -23,7 +27,7 @@ const seen = new Set();
 const pool = [];
 
 function playGame(i) {
-  const set = CONTRACT_SETS[i % CONTRACT_SETS.length];
+  const set = SETS[i % SETS.length];
   const plain = i % 2 === 1 ? (i % 4 === 1 ? 'w' : 'b') : null;   // 계약을 모르는 쪽(초보 대역)
   const rand = mulberry32(SEED + i * 7919);
   const chess = new Chess();
@@ -86,21 +90,21 @@ for (let i = 0; i < N; i++) playGame(i);
 pool.sort((a, b) => a.others - b.others || a.plies - b.plies);
 const groups = new Map();
 for (const p of pool) { const k = p.color + p.gem; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(p); }
-const order = ['wp', 'wn', 'wb', 'bp', 'bn', 'bb'].filter((k) => groups.has(k));
+const order = (RUSH ? ['wp', 'wn', 'wb', 'wr', 'wq'] : ['wp', 'wn', 'wb', 'bp', 'bn', 'bb']).filter((k) => groups.has(k));
 const picked = [];
 while (picked.length < KEEP && order.some((k) => groups.get(k).length)) {
   for (const k of order) { const p = groups.get(k).shift(); if (p && picked.length < KEEP) picked.push(p); }
 }
-const data = picked.map((p, i) => ({ id: `cp${String(i + 1).padStart(2, '0')}`, set: p.set, color: p.color, moves: p.moves, answer: p.answer, gem: p.gem }));
+const data = picked.map((p, i) => ({ id: `${RUSH ? 'cr' : 'cp'}${String(i + 1).padStart(2, '0')}`, set: p.set, color: p.color, moves: p.moves, answer: p.answer, gem: p.gem }));
 
 const body = `// 만든 파일 — 손으로 고치지 않는다. node tools/crown_puzzles.mjs ${N} ${SEED} ${KEEP}
 // 봇 계약전 ${N}판에서 뽑은 「한 수로 왕관 완성」 국면 ${data.length}개. 쉬운 순(고를 잡기가 적은 순), 색·보석 종류를 돌아가며.
 // 검사: src/rules/crownPuzzles.js 의 puzzleProblem (test/crownPuzzles.test.mjs 가 전부 다시 본다).
-export const CROWN_PUZZLES = [
+export const ${RUSH ? 'CROWN_RUSH' : 'CROWN_PUZZLES'} = [
 ${data.map((d) => '  ' + JSON.stringify(d)).join(',\n')}
 ];
 `;
-writeFileSync(new URL('../src/rules/crownPuzzleData.js', import.meta.url), body);
+writeFileSync(new URL(RUSH ? '../src/rules/crownRushData.js' : '../src/rules/crownPuzzleData.js', import.meta.url), body);
 
 const byGroup = Object.fromEntries([...new Set(pool.map((p) => p.color + p.gem))].sort().map((k) => [k, pool.filter((p) => p.color + p.gem === k).length]));
 const out = {
@@ -117,5 +121,5 @@ const out = {
   kept: data.length
 };
 mkdirSync(new URL('../docs/research/2026-11-11-slot-chess/puzzles/', import.meta.url), { recursive: true });
-writeFileSync(new URL('../docs/research/2026-11-11-slot-chess/puzzles/yield.json', import.meta.url), JSON.stringify(out, null, 1));
+writeFileSync(new URL(RUSH ? '../docs/research/2026-11-11-slot-chess/puzzles/yield-rush.json' : '../docs/research/2026-11-11-slot-chess/puzzles/yield.json', import.meta.url), JSON.stringify(out, null, 1));
 console.log(JSON.stringify(out));

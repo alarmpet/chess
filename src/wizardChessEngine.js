@@ -1113,7 +1113,10 @@ export function initWizardChess() {
     let aiHeldBySlot = false;     // 슬롯머신이 떠 있어 미뤄 둔 AI 의 첫 수
     function loadShellReel() {
       if (shellReel) return Promise.resolve(shellReel);
-      return Promise.all([import('./fx/shellReel.js'), import('./fx/bountyTags.js'), import('./fx/contractHud.js'), import('./fx/crownGems.js'), import('./rules/crownPuzzles.js'), import('./rules/crownPuzzleData.js'), import('./fx/puzzleBar.js'), import('./fx/slotMachine.js')]).then(([lib, tagLib, hudLib, gemsLib, pzLib, pzData, barLib, slotLib]) => {
+      return Promise.all([import('./fx/shellReel.js'), import('./fx/bountyTags.js'), import('./fx/contractHud.js'), import('./fx/crownGems.js'), import('./rules/crownPuzzles.js'), import('./rules/crownPuzzleData.js'), import('./fx/puzzleBar.js'), import('./fx/slotMachine.js'), import('./rules/crownRush.js'), import('./rules/crownRushData.js'), import('./fx/rushBar.js')]).then(([lib, tagLib, hudLib, gemsLib, pzLib, pzData, barLib, slotLib, rushRules, rushSet, rushBarLib]) => {
+        rushLib = rushRules;
+        rushData = rushSet.CROWN_RUSH;
+        rushBar = rushBar || rushBarLib.createRushBar({ onAgain: () => startRush(), onClose: () => closeRush() });
         puzzleLib = pzLib;
         puzzleData = pzData.CROWN_PUZZLES;
         puzzleBar = puzzleBar || barLib.createPuzzleBar({ onStart: () => startPractice(0), onDismiss: () => setPracticeDone(), onNext: () => nextPuzzle(), onQuit: () => quitPuzzle() });
@@ -1227,8 +1230,63 @@ export function initWizardChess() {
       puzzleStats.solved += 1;
       puzzleStats.last = { kind: puzzle.kind, index: puzzle.index, tries: puzzle.tries, ms: puzzle.ms };
       if (puzzle.kind === 'practice' && puzzle.index + 1 >= puzzle.total) setPracticeDone();
+      if (puzzle.kind === 'rush' && rush) { rush = rushLib.rushSolved(rush); rushBar?.solved(); }
       puzzleBar?.solved();
       try { window.dispatchEvent(new CustomEvent('puzzlesolved', { detail: { ...puzzleStats.last } })); } catch (e) {}
+    }
+    // ── 왕관 러시(냉정 평가 1단계, 11-19): 한 수 왕관 문제를 60초 동안 연달아. 규칙은 src/rules/crownRush.js, 화면은 src/fx/rushBar.js.
+    let rushLib = null;
+    let rushData = null;
+    let rushBar = null;
+    let rush = null;            // crownRush.js 의 상태. null 이면 러시 아님
+    let rushLoading = false;    // 다음 문제를 여는 중 — 시계가 선다
+    let rushStore = (() => { try { return JSON.parse(window.localStorage.getItem('wildcrown.rush.v1') || 'null'); } catch (e) { return null; } })();
+    async function loadRushPuzzle() {
+      rushLoading = true;
+      const def = rushData[rushLib.rushPuzzleAt(rush)];
+      const ok = await startPuzzle(def, { kind: 'rush', index: rush.i, total: 0, id: def.id });
+      puzzleBar?.hide();
+      rushLoading = false;
+      return ok;
+    }
+    async function startRush() {
+      await loadShellReel();
+      if (!rushLib || !rushData?.length || !contractLab || gameMode !== 'single' || isAnimatingMove || rushLoading) return false;
+      shellReel?.cancel();
+      rush = rushLib.newRush(rushLib.rushOrder(rushData.length));
+      rushBar.show(rushLib.RUSH_SEC);
+      const ok = await loadRushPuzzle();
+      if (!ok) { rush = null; rushBar.hide(); }
+      return ok;
+    }
+    function endRush() {
+      const prev = rushLib.sanitizeRushStore(rushStore).best;
+      const r = rushLib.addRushResult(rushStore, rush.score);
+      rushStore = r.store;
+      try { window.localStorage.setItem(rushLib.RUSH_KEY, JSON.stringify(rushStore)); } catch (e) { /* 저장이 막히면 최고 기록만 잃는다 */ }
+      rushBar.finish({ score: rush.score, best: { now: r.store.best, prev }, fresh: r.fresh, wrong: rush.wrong });
+      sfx.play(r.fresh ? 'stingWin' : 'promote', 0.05);
+      try { window.dispatchEvent(new CustomEvent('rushfinished', { detail: { score: rush.score, wrong: rush.wrong, best: r.store.best, fresh: r.fresh } })); } catch (e) {}
+    }
+    /** 러시를 닫고 보통 새 판으로 돌아간다. */
+    function closeRush() {
+      if (!rush) return false;
+      rush = null;
+      rushBar?.hide();
+      if (puzzle) quitPuzzle();
+      return true;
+    }
+    function stepRush(dt) {
+      if (!rush || rush.over || rushLoading) return;
+      if (puzzle?.kind !== 'rush') { rush = null; rushBar?.hide(); return; }   // 다른 길로 판이 바뀌었다
+      if (puzzle.solved) {
+        rush.nextIn = (rush.nextIn ?? 0) - dt;
+        if (rush.nextIn <= 0 && !isAnimatingMove) { rush = { ...rush, i: rush.i + 1, nextIn: null }; loadRushPuzzle(); }
+      } else if (!isAnimatingMove) {
+        rush = rushLib.rushTick(rush, dt);
+        if (rush.over) endRush();
+      }
+      rushBar.update(rush.left, rushLib.RUSH_SEC, rush.score);
     }
     let contractStore = (() => {
       try { return sanitizeContractStore(JSON.parse(window.localStorage.getItem(CONTRACT_STORE_KEY) || 'null')); } catch (e) { return sanitizeContractStore(null); }
@@ -2092,7 +2150,7 @@ let engineStarted = false;
     let aiTimer = null;
     // DR-1c (2026-11-10): the AI's pause before it moves. Its search takes about 10 ms; the old fixed 540 ms was a fifth of
     // all the time the board was locked (tools/tempo_probe.mjs, docs/qa/2026-11-10-dr0.md). Long enough to see whose turn it is.
-    const AI_DELAY_MS = 250;
+    const AI_DELAY_MS = 90;   // 250 → 90(11-19): 탐색은 10ms 안팎이라 나머지는 「생각하는 척」이었다
     // DR-1c: a tap on the board while a move is playing fast-forwards that move (time runs SKIP_SPEED times faster until it
     // lands) instead of jumping to the end, so the choreography's order — contact, fall, landing — stays the same.
     const SKIP_SPEED = 4;
@@ -2212,21 +2270,26 @@ let engineStarted = false;
       sat: { value: 1.28 },
       rim: { value: 0.7 },
       w: { value: new THREE.Color(0.78, 0.5, 0.2) },
-      b: { value: new THREE.Color(0.8, 0.64, 1.0) }
+      b: { value: new THREE.Color(0.8, 0.64, 1.0) },
+      // 몸 색조(냉정 평가 1단계, 11-19): 두 진영의 몸이 둘 다 크림색이라 「흑 말이 흑으로 안 읽힌다」(블라인드 비평 세 번).
+      // 흑 왕국의 몸을 저녁 빛의 남보라로 한 톤 낮춘다. 백은 그대로. 받침·띠·테두리 빛은 예전대로 편을 한 번 더 말한다.
+      toneW: { value: new THREE.Color(1, 1, 1) },
+      toneB: { value: new THREE.Color(0.5, 0.5, 0.78) }
     };
     function applyAnimalLook(mat, color) {
       if (!mat || !mat.isMeshStandardMaterial || mat.userData.animalLook) return mat;
       mat.userData.animalLook = color;
       const prev = mat.customProgramCacheKey?.bind(mat);
-      mat.customProgramCacheKey = () => `${prev ? prev() : ''}|animal-look-2`;
+      mat.customProgramCacheKey = () => `${prev ? prev() : ''}|animal-look-3`;
       mat.onBeforeCompile = (shader) => {
         shader.uniforms.uLookSat = animalLook.sat;
         shader.uniforms.uLookRim = animalLook.rim;
         shader.uniforms.uLookRimColor = animalLook[color === 'b' ? 'b' : 'w'];
+        shader.uniforms.uLookTone = animalLook[color === 'b' ? 'toneB' : 'toneW'];
         shader.fragmentShader = shader.fragmentShader
-          .replace('#include <common>', '#include <common>\nuniform float uLookSat;\nuniform float uLookRim;\nuniform vec3 uLookRimColor;')
+          .replace('#include <common>', '#include <common>\nuniform float uLookSat;\nuniform float uLookRim;\nuniform vec3 uLookRimColor;\nuniform vec3 uLookTone;')
           .replace('#include <color_fragment>', `#include <color_fragment>
-          { float lookLuma = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)); diffuseColor.rgb = max(vec3(0.0), mix(vec3(lookLuma), diffuseColor.rgb, uLookSat)); }`)
+          { float lookLuma = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)); diffuseColor.rgb = max(vec3(0.0), mix(vec3(lookLuma), diffuseColor.rgb, uLookSat)) * uLookTone; }`)
           .replace('#include <opaque_fragment>', `{ float lookFres = pow(1.0 - saturate(dot(normalize(vViewPosition), normal)), 2.6);
             outgoingLight = mix(outgoingLight, uLookRimColor, saturate(uLookRim * lookFres)); }
           #include <opaque_fragment>`);
@@ -3452,7 +3515,7 @@ let engineStarted = false;
       lastMoveMark.visible = false;
       gameId = (gameId + 1) >>> 0;
       clearPremove();   // DR-2a: a new game starts with no premove (the AI may be thinking with no timer pending)
-      if (announce) window.dispatchEvent(new CustomEvent('gamestarted', { detail: { gameId, rivalId: activeRivalId, color: playerColor, online: gameMode === 'multi' } }));
+      if (announce) window.dispatchEvent(new CustomEvent('gamestarted', { detail: { gameId, rivalId: activeRivalId, color: playerColor, online: gameMode === 'multi', contract: Boolean(contractLab && gameMode === 'single' && !scriptedGameActive && (playerColor === 'w' || playerColor === 'b')) } }));   // 계약은 바로 아래에서 같은 조건으로 정해진다
       if (aiTimer) {
         clearTimeout(aiTimer);
         aiTimer = null;
@@ -3797,7 +3860,7 @@ let engineStarted = false;
       contractGems = null;
       crownGems?.clear();
       if (contract) revealContractNow();
-      window.dispatchEvent(new CustomEvent('gamestarted', { detail: { gameId, resumed: record.moves.length, rivalId: activeRivalId, color: playerColor, ...(puzzle ? { puzzle: puzzle.kind } : {}) } }));
+      window.dispatchEvent(new CustomEvent('gamestarted', { detail: { gameId, resumed: record.moves.length, rivalId: activeRivalId, color: playerColor, contract: Boolean(contract), ...(puzzle ? { puzzle: puzzle.kind } : {}) } }));
       notifyRivalChange();
       saveResume();
       maybeScheduleAIMove();
@@ -4129,6 +4192,7 @@ let engineStarted = false;
       }
 
       // 한 방 퍼즐(IR-3): 왕관을 완성하는 잡기만 놓인다. 다른 수는 놓지 않고 귀띔(금빛 딱지)을 켠다.
+      if (rush?.over) return false;   // 러시가 끝났다 — 결과 카드가 떠 있는 동안 판은 멈춘다
       if (puzzle && !puzzle.solved && contract && contractState) {
         const from = sqName(fromR, fromC), to = sqName(toR, toC);
         if (!finishersAt(referee.fen(), contract, contractState).some((m) => m.from === from && m.to === to)) {
@@ -4136,6 +4200,7 @@ let engineStarted = false;
           puzzle.tries += 1;
           puzzle.hint = true;
           puzzleStats.wrong += 1;
+          if (puzzle.kind === 'rush' && rush) { rush = rushLib.rushWrong(rush); rushBar?.penalty(rushLib.RUSH_PENALTY); if (rush.over) endRush(); }
           refreshContract(false);
           puzzleBar?.wrong();
           sfx.play('heartBeat', 0, 0.9);
@@ -4562,22 +4627,24 @@ let engineStarted = false;
       // - 1 square move: 0.64s
       // - 4-5 square move: 1.10s - 1.29s
       const squaresMoved = Math.max(1, Math.hypot(toR - fromR, toC - fromC));
-      const stdMoveDuration = Number((0.64 + Math.max(0, squaresMoved - 1) * 0.14).toFixed(3));
+      // 템포(냉정 평가 1단계, 11-19): 한 순환(내 수 → AI 답 → 다시 내 차례)의 중앙값이 1.87초였다(조용한 수 0.67 · AI 대기 0.25 · AI 수 0.80).
+      // 조용한 수를 0.64 + 0.14/칸 → 0.42 + 0.08/칸으로. 잡기는 다가가기와 뒤풀이만 줄이고 타격 클립의 박자는 그대로 둔다.
+      const stdMoveDuration = Number((0.42 + Math.max(0, squaresMoved - 1) * 0.08).toFixed(3));
       const atkProfile = ATTACK_SYNC_PROFILES[piece.type] || ATTACK_SYNC_PROFILES.queen;
       const SWING_START_CLIP_TIME = atkProfile.swingStartClip;
       const CONTACT_CLIP_TIME = atkProfile.contactClip; // Weapon physically strikes defender, triggering flash & flinch
       const BLOW_CLIP_TIME = atkProfile.blowClip;       // After visible weapon impact, defender explodes into stone shards
       const tApproach = isCapture
-        ? Number((0.66 + Math.max(0, squaresMoved - 1) * 0.125).toFixed(3))
+        ? Number((0.5 + Math.max(0, squaresMoved - 1) * 0.09).toFixed(3))
         : stdMoveDuration;
       const tContact = isCapture ? (tApproach + CONTACT_CLIP_TIME / atkProfile.timeScale) : stdMoveDuration;
       const tImpact = isCapture ? (tApproach + BLOW_CLIP_TIME / atkProfile.timeScale) : stdMoveDuration;
-      const tStrikeDone = isCapture ? (tImpact + 0.48) : stdMoveDuration;
+      const tStrikeDone = isCapture ? (tImpact + 0.36) : stdMoveDuration;
       // Slower, distance-aware post-attack camera return (~1.30s - 1.60s instead of 0.64s)
       const camReturnDist = savedCamPos.distanceTo(duelCamClose);
       const quickMove = fxSettings().quick || teamGame;
       const camMoves = !quickMove && cameraLean > 0;
-      const fullReturn = 0.4 + Math.min(0.3, camReturnDist * 0.35);
+      const fullReturn = 0.3 + Math.min(0.25, camReturnDist * 0.3);
       // A zero-size window (innerWidth 0) makes the camera NaN, and a NaN length never ends the move (11-09, ego 창 0×0).
       const returnDuration = isCapture ? Number((camMoves && Number.isFinite(fullReturn) ? fullReturn : 0.22).toFixed(3)) : 0;
       const totalDuration = isCapture ? (tStrikeDone + returnDuration) : stdMoveDuration;
@@ -7127,6 +7194,8 @@ let engineStarted = false;
       setPostParams: (p) => postFx.setParams(p),
       setPostSamples: (n) => postFx.setSamples(n),
       debugPost: () => postFx.state(),
+      // 진영 몸 색조(시험용): setSideTone('b', [r, g, b])
+      setSideTone: (side, rgb) => { const u = animalLook[side === 'b' ? 'toneB' : 'toneW']; if (Array.isArray(rgb)) u.value.setRGB(rgb[0], rgb[1], rgb[2]); return u.value.toArray(); },
       // 판의 시간 · 밀물(WG-4 · WG-5)
       debugTime: () => ({ day: +dayNow.toFixed(3), name: dayLook(dayNow).name, tide: +tideNow.toFixed(3), override: timeOverride && { ...timeOverride } }),
       setTimeOverride: (o) => { timeOverride = o && typeof o === 'object' ? { ...o } : null; return timeOverride; },
@@ -7219,6 +7288,10 @@ let engineStarted = false;
       // 한 방 퍼즐(IR-3, 시험): 연습 열기 · 놓친 왕관 열기 · 상태.
       startPractice: (i = 0) => loadShellReel().then(() => startPractice(i)),
       startMissedCrown: () => startMissed(),
+      // 왕관 러시
+      startRush: () => startRush(),
+      closeRush: () => closeRush(),
+      debugRush: () => ({ rush: rush && { ...rush, order: undefined }, loading: rushLoading, store: rushStore, count: rushData ? rushData.length : 0, bar: rushBar ? rushBar.state() : null }),
       debugPuzzle: () => ({ loaded: Boolean(puzzleLib), count: puzzleData ? puzzleData.length : 0, puzzle: puzzle && { ...puzzle }, missed: missedOffer && { ply: missedOffer.ply, answers: missedOffer.answers.slice() }, practiceDone: Boolean(contractStore.practice), stats: { ...puzzleStats }, bar: puzzleBar ? puzzleBar.state() : null, resume: (() => { try { return window.localStorage.getItem(RESUME_KEY) !== null; } catch (e) { return null; } })() }),
       debugReel: () => ({ lab: contractLab, contract: contract && contract.id, games: contractGames, hops: reelHops.length, pending: reelPendingFor !== 0, loaded: Boolean(shellReel), ...(shellReel ? shellReel.state() : { active: false, waiting: false, plays: 0, stopped: [], goals: [] }) }),
       // Hand and brain (objective-layer OL-4): the kind the hand may move this turn, and what the brain needs to see.
@@ -7668,12 +7741,15 @@ let engineStarted = false;
     }
 
     function stepScene(dt, doRender = true) {
+      // 왕관 러시: 답을 두면 잡기 연출을 빨리 넘긴다(풀고 다음 문제까지 2.4초 → 1초 안, 11-19) — 러시의 재미는 다음 문제다
+      if (rush && !rush.over && isAnimatingMove) skipFast = true;
       if (skipFast) {
         if (isAnimatingMove || hitStopLeft > 0 || slowLeft > 0) dt *= SKIP_SPEED;
         else skipFast = false;
       }
       elapsedTotal += dt;
       stepDayAndTide(dt);
+      stepRush(dt);
       const prevCamPos = camera.position.clone();
 
       // Effects run on real time; the game itself holds during a hit stop and slows through a big capture.

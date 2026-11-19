@@ -26,13 +26,13 @@ const MERGE_MS = 1100;
 type Won = { id: string; animal: string; rarity: number; fresh: boolean; check?: boolean };
 type Fly = Won & { key: number; x: number; y: number };
 type Game = {
-  id: number; puzzle: boolean; lastPly: number; won: Won[]; started: number; captures: number;
+  id: number; puzzle: boolean; contract: boolean; lastPly: number; won: Won[]; started: number; captures: number;
   mission: any; missionState: string | null; quest: string | null; boost: boolean; ply: number;
   bounty: { on: Record<string, number> } | null; bountyAcorns: number; stampsOn: boolean; stampAcorns: number; questAcorns: number;
   rally: { active: string | null; offered: number; done: number } | null; rallyAcorns: number; scout: number; rewind: number; usedScout: boolean; usedRewind: boolean;
 };
 const freshGame = (id: number): Game => ({
-  id, puzzle: false, lastPly: 0, won: [], started: Date.now(), captures: 0,
+  id, puzzle: false, contract: false, lastPly: 0, won: [], started: Date.now(), captures: 0,
   mission: null, missionState: null, quest: null, boost: false, ply: 0, bounty: null, bountyAcorns: 0, stampsOn: false, stampAcorns: 0, questAcorns: 0, rally: null, rallyAcorns: 0, scout: 0, rewind: 0, usedScout: false, usedRewind: false
 });
 const engine = () => (window as any).wizardChess;
@@ -212,6 +212,9 @@ export default function CardLayer({ open, onOpen, onClose, lang }: { open: boole
         game.current.won = [...held.cards];
         setCount(held.cards.length);
       }
+      // 왕관 계약전 판에서는 부가 목표를 끈다(냉정 평가 2026-11-19 1단계): 미션 · 현상금 · 반격 목표 · 기술 도장 · 마을의 부탁이
+      // 계약의 세 표적과 같은 자리(「지금 무엇을 잡을까」)를 다툰다. 판 중에 볼 목표는 계약 하나다. 카드와 일일 퀘스트 진행은 그대로.
+      if (d.contract) { game.current.contract = true; setPlaying(true); return; }
       // Once a village resident is asking, its request replaces the card mission.
       const quest = loadVillage().quest;
       if (quest) {

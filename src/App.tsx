@@ -284,6 +284,11 @@ export default function App() {
           <button className={`hud-btn hud-btn-wide${contractOn ? ' active' : ''}`} id="btn-contract" aria-pressed={contractOn} title={en ? 'Crown Contract: first to fill two of three goals wins. Applies from the next new game.' : '왕관 계약전: 세 목표 가운데 둘을 먼저 채우면 이겨요. 다음 새 판부터 적용돼요.'} onClick={toggleContract}>
             {en ? `👑 Crown Contract: ${contractOn ? 'On' : 'Off'}` : `👑 왕관 계약전: ${contractOn ? '켬' : '끔'}`}
           </button>
+          {contractOn && (
+            <button className="hud-btn hud-btn-wide" id="btn-rush" title={en ? 'Crown Rush: finish as many one-move crowns as you can in 60 seconds' : '왕관 러시: 한 수로 왕관을 완성하는 문제를 60초 동안 연달아'} onClick={() => { setMobileSheetOpen(false); (window as any).wizardChess?.startRush?.(); }}>
+              {en ? '⚡ Crown Rush · 60s' : '⚡ 왕관 러시 · 60초'}
+            </button>
+          )}
           <div className="mobile-sheet-section-label">{en ? 'View' : '보기'}</div>
           <button className="hud-btn active" id="btn-cam-player" title={t.camPlayer}>{t.camPlayer}</button>
           <button className="hud-btn" id="btn-cam-top" title={t.camTop}>{t.camTop}</button>

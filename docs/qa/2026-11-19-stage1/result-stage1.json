@@ -1,0 +1,276 @@
+{
+ "url": "http://localhost:3000/",
+ "at": "2026-11-19T11:10:54.504Z",
+ "pass": 16,
+ "total": 16,
+ "rows": [
+  {
+   "item": "desk 계약전 판",
+   "want": "판 시작 사건에 contract=true · 미션 칩 없음 · 현상금 · 반격 없음",
+   "got": {
+    "mission": false,
+    "bounty": false,
+    "rally": false,
+    "blitz": false,
+    "start": {
+     "gameId": 4085074600,
+     "rivalId": null,
+     "color": "w",
+     "online": false,
+     "contract": true
+    }
+   },
+   "ok": true
+  },
+  {
+   "item": "desk 보통 체스는 그대로",
+   "want": "contract=false · 미션 칩 있음",
+   "got": {
+    "mission": true,
+    "bounty": false,
+    "rally": false,
+    "blitz": true,
+    "start": {
+     "gameId": 4085093806,
+     "rivalId": null,
+     "color": "w",
+     "online": false,
+     "contract": false
+    }
+   },
+   "ok": true
+  },
+  {
+   "item": "desk 러시 시작",
+   "want": "메뉴에 단추 · 누르면 시작 · 시계 60초 근처 · 점수 0 · 문제 75개 · 시계가 화면 안",
+   "got": {
+    "btn": true,
+    "clicked": true,
+    "started": true,
+    "left": 59.960800000000745,
+    "score": 0,
+    "count": 75,
+    "bar": {
+     "on": true,
+     "result": false,
+     "time": "60",
+     "score": "👑 0",
+     "low": false,
+     "big": "",
+     "best": "",
+     "note": "",
+     "rect": {
+      "x": 493,
+      "y": 78,
+      "w": 295,
+      "h": 55
+     }
+    }
+   },
+   "ok": true
+  },
+  {
+   "item": "desk 풀면 다음 문제",
+   "want": "셋을 풀어 3점 · 푼 뒤 다음 문제까지 1.5초 안 · 푸는 동안 시계는 거의 안 감",
+   "got": {
+    "solvedN": 3,
+    "score": 3,
+    "gapsMs": [
+     936,
+     807,
+     879
+    ],
+    "left": 59.0516000000015
+   },
+   "ok": true
+  },
+  {
+   "item": "desk 틀린 수",
+   "want": "수는 놓이지 않고 시계에서 3초쯤 깎임 · 틀린 수 1",
+   "got": {
+    "move": "Be5",
+    "before": 59.1,
+    "after": 54.2,
+    "wrong": 1,
+    "plies": 18,
+    "want": 18,
+    "alt": null
+   },
+   "ok": true
+  },
+  {
+   "item": "desk 러시 끝",
+   "want": "시간이 다 되면 결과 카드 · 👑 3 · 새 최고 기록 · 저장 best 3 · plays 1",
+   "got": {
+    "over": true,
+    "bar": {
+     "result": true,
+     "big": "👑 3",
+     "best": "새 최고 기록! (전 기록 0)",
+     "note": "틀린 수 1번 · 한 번에 3초씩 깎였어요"
+    },
+    "saved": {
+     "v": 1,
+     "best": 3,
+     "plays": 1,
+     "last": 3
+    }
+   },
+   "ok": true
+  },
+  {
+   "item": "desk 한 번 더 · 닫기",
+   "want": "한 번 더 = 새 러시(0점) · 닫기 = 시계 숨김 · 보통 새 판",
+   "got": {
+    "again": true,
+    "closed": true,
+    "bar": {
+     "on": false,
+     "result": false
+    },
+    "reel": "spin"
+   },
+   "ok": true
+  },
+  {
+   "item": "desk 오류 없음",
+   "want": "페이지 예외 0",
+   "got": [],
+   "ok": true
+  },
+  {
+   "item": "phone 계약전 판",
+   "want": "판 시작 사건에 contract=true · 미션 칩 없음 · 현상금 · 반격 없음",
+   "got": {
+    "mission": false,
+    "bounty": false,
+    "rally": false,
+    "blitz": false,
+    "start": {
+     "gameId": 4085191536,
+     "rivalId": null,
+     "color": "w",
+     "online": false,
+     "contract": true
+    }
+   },
+   "ok": true
+  },
+  {
+   "item": "phone 보통 체스는 그대로",
+   "want": "contract=false · 미션 칩 있음",
+   "got": {
+    "mission": true,
+    "bounty": false,
+    "rally": false,
+    "blitz": true,
+    "start": {
+     "gameId": 4085216417,
+     "rivalId": null,
+     "color": "w",
+     "online": false,
+     "contract": false
+    }
+   },
+   "ok": true
+  },
+  {
+   "item": "phone 러시 시작",
+   "want": "메뉴에 단추 · 누르면 시작 · 시계 60초 근처 · 점수 0 · 문제 75개 · 시계가 화면 안",
+   "got": {
+    "btn": true,
+    "clicked": true,
+    "started": true,
+    "left": 59.40889999999851,
+    "score": 0,
+    "count": 75,
+    "bar": {
+     "on": true,
+     "result": false,
+     "time": "60",
+     "score": "👑 0",
+     "low": false,
+     "big": "",
+     "best": "",
+     "note": "",
+     "rect": {
+      "x": 120,
+      "y": 104,
+      "w": 151,
+      "h": 55
+     }
+    }
+   },
+   "ok": true
+  },
+  {
+   "item": "phone 풀면 다음 문제",
+   "want": "셋을 풀어 3점 · 푼 뒤 다음 문제까지 1.5초 안 · 푸는 동안 시계는 거의 안 감",
+   "got": {
+    "solvedN": 3,
+    "score": 3,
+    "gapsMs": [
+     949,
+     815,
+     842
+    ],
+    "left": 57.61409999999775
+   },
+   "ok": true
+  },
+  {
+   "item": "phone 틀린 수",
+   "want": "수는 놓이지 않고 시계에서 3초쯤 깎임 · 틀린 수 1",
+   "got": {
+    "move": "Nc6",
+    "before": 57.6,
+    "after": 53.6,
+    "wrong": 1,
+    "plies": 16,
+    "want": 16,
+    "alt": null
+   },
+   "ok": true
+  },
+  {
+   "item": "phone 러시 끝",
+   "want": "시간이 다 되면 결과 카드 · 👑 3 · 새 최고 기록 · 저장 best 3 · plays 1",
+   "got": {
+    "over": true,
+    "bar": {
+     "result": true,
+     "big": "👑 3",
+     "best": "새 최고 기록! (전 기록 0)",
+     "note": "틀린 수 1번 · 한 번에 3초씩 깎였어요"
+    },
+    "saved": {
+     "v": 1,
+     "best": 3,
+     "plays": 1,
+     "last": 3
+    }
+   },
+   "ok": true
+  },
+  {
+   "item": "phone 한 번 더 · 닫기",
+   "want": "한 번 더 = 새 러시(0점) · 닫기 = 시계 숨김 · 보통 새 판",
+   "got": {
+    "again": true,
+    "closed": true,
+    "bar": {
+     "on": false,
+     "result": false
+    },
+    "reel": "spin"
+   },
+   "ok": true
+  },
+  {
+   "item": "phone 오류 없음",
+   "want": "페이지 예외 0",
+   "got": [],
+   "ok": true
+  }
+ ]
+}
