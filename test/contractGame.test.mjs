@@ -128,7 +128,7 @@ test('AI 에게 넘기는 계약 상태는 기보에서 센 진도와 남은 차
   const s = contractAiState(set, play(LINE.slice(0, 11)));
   assert.deepEqual(s.counts, { w: [1, 0, 1], b: [1, 1, 0] });
   assert.equal(s.left, CONTRACT_PLY_LIMIT - 11);
-  assert.equal(s.need, 2);
+  assert.deepEqual(s.need, { w: 2, b: 2 });   // 걸기(2단계) 뒤로는 색마다 따로 싣는다
   assert.deepEqual(JSON.parse(JSON.stringify(s)), s);     // 작업자 스레드로 건너갈 수 있는 평범한 데이터
 });
 

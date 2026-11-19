@@ -15,7 +15,7 @@ function cellsOf(chess, moved) {
 }
 
 /** What gets stored: enough to replay, nothing about cards or the island. */
-export function resumeRecord({ gameId, color, rivalId = null, history, contract = null }) {
+export function resumeRecord({ gameId, color, rivalId = null, history, contract = null, respun = false, wager = null }) {
   const record = {
     v: 1,
     gameId: gameId >>> 0,
@@ -24,7 +24,12 @@ export function resumeRecord({ gameId, color, rivalId = null, history, contract 
     moves: history.map((m) => (m.promotion ? { from: m.from, to: m.to, promotion: m.promotion } : { from: m.from, to: m.to }))
   };
   // 계약전(SC-1): 세트 이름만 둔다. 진도는 수에서 다시 센다 — 다시 접속해도 같은 계약, 같은 진도.
-  if (contract && contractById(contract)) record.contract = contract;
+  if (contract && contractById(contract)) {
+    record.contract = contract;
+    // 2단계: 다시 돌린 판(보상 0.7배)과 건 판(양쪽 다 보석 셋, 건 색)도 같이 둔다
+    if (respun) record.respun = true;
+    if (wager === 'w' || wager === 'b') record.wager = wager;
+  }
   return record;
 }
 
@@ -38,7 +43,11 @@ export function sanitizeResume(raw) {
     rivalId: typeof raw.rivalId === 'string' ? raw.rivalId : null,
     moves: raw.moves
   };
-  if (typeof raw.contract === 'string' && contractById(raw.contract)) record.contract = raw.contract;
+  if (typeof raw.contract === 'string' && contractById(raw.contract)) {
+    record.contract = raw.contract;
+    if (raw.respun === true) record.respun = true;
+    if (raw.wager === 'w' || raw.wager === 'b') record.wager = raw.wager;
+  }
   return replayResume(record) ? record : null;
 }
 

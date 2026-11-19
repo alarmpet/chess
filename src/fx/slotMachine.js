@@ -11,6 +11,8 @@ export const SLOT_STOPS = [1.3, 2.1, 3.3];    // 당긴 뒤 각 릴이 멈추는
 export const SLOT_DECEL = [0.55, 0.65, 1.25]; // 멈추기 전 감속 구간
 export const SLOT_HOLD = 1.9;                 // 마지막 멈춤 뒤 결과를 보여 주는 시간
 export const SLOT_HOLD_SKIPPED = 0.9;
+// 잠그고 다시 돌리기(2단계): 멈춘 뒤 이만큼 고를 시간을 준다. 칸을 잠그면 시계가 서고, 그냥 두면 이대로 시작한다.
+export const SLOT_CHOICE_SEC = 4;
 export const SLOT_LEAVE = 0.5;                // 기계가 빠지는 시간
 export const SLOT_TOTAL = SLOT_STOPS[2] + SLOT_HOLD + SLOT_LEAVE;
 export const SLOT_ORDER = ['p', 'n', 'b', 'r', 'q'];
@@ -114,6 +116,19 @@ const CSS = `
   background: linear-gradient(#fff0a8, #ffc233 55%, #f08a1c); box-shadow: 0 0.28em 0 #a3550c, 0 0.5em 0.9em rgba(0, 0, 0, 0.4); animation: sm-pulse 0.9s ease-in-out infinite; }
 #slot-machine .sm-pull:active { transform: translateY(0.2em); box-shadow: 0 0.08em 0 #a3550c; }
 #slot-machine.spin .sm-pull, #slot-machine.done .sm-pull { animation: none; opacity: 0.45; pointer-events: none; }
+#slot-machine .sm-choice { display: none; gap: 0.6em; }
+#slot-machine.choice .sm-pull { display: none; }
+#slot-machine.choice .sm-choice { display: flex; }
+#slot-machine .sm-choice button { position: relative; overflow: hidden; font: inherit; font-size: 1.02em; font-weight: 900; padding: 0.55em 1em; border: 0.14em solid #fff3c4; border-radius: 999px; color: #5a2d0c; cursor: pointer; white-space: nowrap; box-shadow: 0 0.2em 0 #a3550c; }
+#slot-machine .sm-keep { background: #ffd27a; }
+#slot-machine .sm-respin { background: #a6ecff; }
+#slot-machine .sm-respin small { font-size: 0.78em; font-weight: 800; opacity: 0.8; }
+#slot-machine .sm-keep-fill { position: absolute; inset: 0; background: rgba(255, 255, 255, 0.5); transform-origin: left center; pointer-events: none; }
+#slot-machine .sm-keep span { position: relative; }
+#slot-machine.choice .sm-reel { cursor: pointer; }
+#slot-machine.choice .sm-reel.nolock { cursor: not-allowed; }
+#slot-machine .sm-reel.locked { box-shadow: 0 0 0 0.24em #ffffff, 0 0 1.5em #ffffff; }
+#slot-machine .sm-reel.locked::after { content: '🔒'; position: absolute; left: 0.12em; top: 0.08em; z-index: 3; font-size: 1.5em; filter: drop-shadow(0 0.06em 0.1em rgba(0, 0, 0, 0.6)); }
 #slot-machine .sm-tray { position: relative; height: 1.15em; margin: 0.8em 3.2em 0; border-radius: 0.3em 0.3em 0.8em 0.8em; background: linear-gradient(#22090f, #5a1220); box-shadow: inset 0 0.25em 0.5em rgba(0, 0, 0, 0.85), 0 0.08em 0 rgba(255, 255, 255, 0.3); }
 
 #slot-machine .sm-lever { position: absolute; right: -3.5em; top: 7.6em; width: 3.4em; height: 12em; cursor: pointer; }
@@ -222,7 +237,18 @@ export function createSlotMachine({ sound = () => {}, artBase = './packs/legend/
   const pullBtn = el('button', 'sm-pull', '🎰 레버 당기기');
   pullBtn.type = 'button';
   pullBtn.id = 'slot-pull';
-  base.appendChild(pullBtn);
+  // 잠그고 다시 돌리기(2단계): 멈춘 뒤에 뜨는 두 단추. 「이대로 시작」에는 줄어드는 띠가 깔린다.
+  const choice = el('div', 'sm-choice');
+  const keepBtn = el('button', 'sm-keep');
+  keepBtn.type = 'button';
+  keepBtn.id = 'slot-keep';
+  const keepFill = el('i', 'sm-keep-fill');
+  keepBtn.append(keepFill, el('span', '', '이대로 시작'));
+  const respinBtn = el('button', 'sm-respin');
+  respinBtn.type = 'button';
+  respinBtn.id = 'slot-respin';
+  choice.append(keepBtn, respinBtn);
+  base.append(pullBtn, choice);
   const tray = el('div', 'sm-tray');
   body.append(msg, windows, plates, base, tray);
   const lever = el('div', 'sm-lever');
@@ -252,13 +278,19 @@ export function createSlotMachine({ sound = () => {}, artBase = './packs/legend/
   let plays = 0;
   let pulls = 0;
   let tickAt = 0;
+  let srcGoals = [];            // 세트 순서 그대로의 목표(릴 순서는 다시 돌린 뒤 달라질 수 있다)
+  let offer = null;             // { lockable: [참·거짓 ×3], pick(lock) → { set, order } | null }
+  let choosing = false;         // 멈춘 뒤 고르는 중
+  let held = false;             // 칸을 건드려 시계를 세웠다
+  let lock = null;              // 잠근 릴 번호
+  let respun = false;           // 이번 판에 이미 다시 돌렸다
   const still = () => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 
   const setPhase = (next) => {
     phase = next;
     root.classList.toggle('on', next !== 'idle');
     for (const name of ['wait', 'spin', 'done', 'leave']) root.classList.toggle(name, next === name);
-    if (next === 'idle') root.classList.remove('win', 'shake', 'jackpot');
+    if (next === 'idle') { root.classList.remove('win', 'shake', 'jackpot', 'choice'); choosing = false; }
   };
 
   function sparks(at, n, color, far) {
@@ -325,10 +357,11 @@ export function createSlotMachine({ sound = () => {}, artBase = './packs/legend/
         r.count.textContent = jackpot ? '' : `×${goal.count}`;
         plateEls[i].textContent = jackpot ? NAMES[goal.type] : `${NAMES[goal.type]} ×${goal.count}`;
         plateEls[i].classList.add('on');
-        if (!still()) sparks(r.reel, i === 2 ? 18 : 10, GEM_COLORS[goal.type] || '#ffd24a', i === 2 ? 9 : 6);
-        if (i === 1) msg.textContent = jackpot ? '같은 말이 둘…! 설마?!' : '두근두근… 마지막 하나!';
+        const spinning = reels.filter((x) => !x.stopped).length;
+        if (!still()) sparks(r.reel, spinning ? 10 : 18, GEM_COLORS[goal.type] || '#ffd24a', spinning ? 6 : 9);
+        if (spinning === 1) msg.textContent = jackpot ? '같은 말이 둘…! 설마?!' : '두근두근… 마지막 하나!';
         if (onStop) onStop(i, goal);
-        if (i === 2) win();
+        if (!spinning) win();
       }
     }
   }
@@ -336,7 +369,17 @@ export function createSlotMachine({ sound = () => {}, artBase = './packs/legend/
   function win() {
     setPhase('done');
     root.classList.add('win');
-    msg.textContent = jackpot ? `🎰 잭팟! ${NAMES[goals[0].type]} ${joker ? goals[1].count : goals[0].count + goals[1].count}마리 사냥 — 보상 2배` : '🎯 표적 확정! 먼저 둘을 잡으면 왕관 완성';
+    msg.textContent = jackpot ? `🎰 잭팟! ${NAMES[srcGoals[0].type]} ${joker ? srcGoals[1].count : srcGoals[0].count + srcGoals[1].count}마리 사냥 — 보상 2배` : '🎯 표적 확정! 먼저 둘을 잡으면 왕관 완성';
+    // 잭팟이 아니고 아직 다시 돌리지 않았으면 고를 시간을 준다
+    choosing = Boolean(offer && !respun && !jackpot);
+    if (choosing) {
+      held = false;
+      lock = null;
+      endAt = t + SLOT_CHOICE_SEC;
+      msg.textContent = '🎯 표적 확정! 아쉬우면 한 칸 잠그고 한 번 더';
+      root.classList.add('choice');
+      showChoice();
+    }
     sound('slotCoins', 1);
     if (jackpot) { root.classList.add('jackpot'); sound('slotCoins', 1.26); endAt += 0.9; }
     if (still()) return;
@@ -346,9 +389,101 @@ export function createSlotMachine({ sound = () => {}, artBase = './packs/legend/
     coins(jackpot ? 90 : 34);
   }
 
-  /** 기계를 띄우고 레버를 기다린다. `set` 은 계약 세트, `stop(i, goal)` 은 릴이 멈출 때마다 불린다. */
-  function play(set, stop = null) {
-    goals = set.goals.slice(0, 3);
+  function showChoice() {
+    for (const [i, r] of reels.entries()) {
+      r.reel.classList.toggle('locked', lock === i);
+      r.reel.classList.toggle('nolock', !offer?.lockable?.[i]);
+    }
+    respinBtn.innerHTML = '';
+    respinBtn.append(lock == null ? '🔁 셋 다 다시' : '🔁 나머지 둘 다시', ' ', el('small', '', '도토리 −30%'));
+    keepBtn.classList.toggle('held', held);
+    keepFill.style.display = held ? 'none' : '';
+  }
+  /** 고르는 중에 릴을 누른다: 그 칸을 잠그거나 푼다(한 칸만). 잠가도 갈 세트가 없는 칸은 못 잠근다. */
+  function lockReel(i) {
+    if (!choosing || !reels[i]) return false;
+    held = true;
+    if (!offer.lockable?.[i]) { msg.textContent = '이 칸은 잠가도 바꿀 표적이 없어요'; showChoice(); return false; }
+    lock = lock === i ? null : i;
+    msg.textContent = lock == null ? '잠금을 풀었어요 — 셋 다 다시 돌릴 수 있어요' : `🔒 ${NAMES[goals[i].type]}는 그대로 — 나머지 둘을 다시!`;
+    sound('slotTick', lock == null ? 0.8 : 1.3);
+    showChoice();
+    return true;
+  }
+  /** 이대로 시작한다. */
+  function keep() {
+    if (!choosing) return false;
+    choosing = false;
+    root.classList.remove('choice');
+    endAt = t;
+    leave();
+    return true;
+  }
+  /** 한 번 더 돌린다. 잠근 칸은 서 있고 나머지만 돈다. 새 세트는 엔진이 정한다(`offer.pick`). */
+  function respin() {
+    if (!choosing) return false;
+    const next = offer.pick(lock);
+    if (!next?.set) { msg.textContent = '지금은 다시 돌릴 수 없어요'; return false; }
+    respun = true;
+    choosing = false;
+    root.classList.remove('choice', 'win', 'shake');
+    fx.textContent = '';
+    srcGoals = next.set.goals.slice(0, 3);
+    goals = (next.order || [0, 1, 2]).map((gi) => ({ ...srcGoals[gi], index: gi }));
+    jackpot = slotIsJackpot(goals);
+    joker = jackpot && Boolean(next.set.joker);
+    const free = [0, 1, 2].filter((i) => i !== lock);
+    stops = [-1, -1, -1];
+    decel = [...SLOT_DECEL];
+    free.forEach((i, k) => {
+      const slot = free.length === 3 ? k : k + 1;   // 둘만 돌면 「쿵 · … 쾅」
+      stops[i] = SLOT_STOPS[slot] - (free.length === 3 ? 0 : 0.6);
+      decel[i] = SLOT_DECEL[slot];
+    });
+    const lastReel = free[free.length - 1];
+    if (jackpot) { stops[lastReel] += SLOT_JACKPOT_EXTRA; decel[lastReel] = SLOT_JACKPOT_DECEL; }
+    endAt = Math.max(...stops) + SLOT_HOLD;
+    skipped = false;
+    t = 0;
+    tickAt = 0;
+    pulls += 1;
+    for (const [i, r] of reels.entries()) {
+      r.reel.classList.remove('nolock');
+      if (i === lock) {
+        // 잠근 칸: 그림은 그대로. 잭팟이 되면 수량 표시만 맞춘다
+        r.count.textContent = jackpot ? '' : `×${goals[i].count}`;
+        plateEls[i].textContent = jackpot ? NAMES[goals[i].type] : `${NAMES[goals[i].type]} ×${goals[i].count}`;
+        continue;
+      }
+      r.stopped = false;
+      r.last = -1;
+      r.target = slotTarget(goals[i].type);
+      r.reel.classList.remove('stopped', 'fast');
+      r.count.textContent = '';
+      plateEls[i].textContent = '?';
+      plateEls[i].classList.remove('on');
+    }
+    lever.classList.remove('pulled');
+    void lever.offsetWidth;
+    lever.classList.add('pulled');
+    msg.textContent = '한 번 더… 돌아간다!';
+    sound('slotLever', 1.12);
+    setPhase('spin');
+    return true;
+  }
+
+  /**
+   * 기계를 띄우고 레버를 기다린다. `set` 은 계약 세트, `stop(i, goal)` 은 릴이 멈출 때마다 불린다(`goal.index` 는 세트 안의 자리).
+   * `opts.respin` = { lockable, pick } 을 주면 멈춘 뒤 「잠그고 다시 돌리기」를 고를 수 있다.
+   */
+  function play(set, stop = null, opts = {}) {
+    srcGoals = set.goals.slice(0, 3);
+    goals = srcGoals.map((g, index) => ({ ...g, index }));
+    offer = opts.respin || null;
+    choosing = false;
+    held = false;
+    lock = null;
+    respun = false;
     onStop = stop;
     jackpot = slotIsJackpot(goals);
     joker = jackpot && Boolean(set.joker);
@@ -368,12 +503,12 @@ export function createSlotMachine({ sound = () => {}, artBase = './packs/legend/
       r.stopped = false;
       r.last = -1;
       r.target = slotTarget(goals[i].type);
-      r.reel.classList.remove('stopped', 'fast');
+      r.reel.classList.remove('stopped', 'fast', 'locked', 'nolock');
       r.count.textContent = '';
       plateEls[i].textContent = '?';
       plateEls[i].classList.remove('on');
     }
-    root.classList.remove('win', 'shake', 'jackpot');
+    root.classList.remove('win', 'shake', 'jackpot', 'choice');
     setPhase('wait');
     measure();
     // 기다리는 동안은 띠가 조금씩 어긋난 채 서 있다
@@ -410,7 +545,7 @@ export function createSlotMachine({ sound = () => {}, artBase = './packs/legend/
       stops[i] = Math.min(stops[i], t + 0.14 + 0.13 * k);
       k += 1;
     }
-    endAt = stops[2] + SLOT_HOLD_SKIPPED;
+    endAt = Math.max(...stops) + SLOT_HOLD_SKIPPED;
     return true;
   }
 
@@ -437,6 +572,12 @@ export function createSlotMachine({ sound = () => {}, artBase = './packs/legend/
     if (phase === 'idle' || phase === 'wait') return;
     t += dt;
     if (phase === 'spin' || phase === 'done') draw();
+    if (phase === 'done' && choosing) {
+      if (held) return;                                   // 칸을 건드렸다 — 단추를 누를 때까지 기다린다
+      keepFill.style.transform = `scaleX(${Math.max(0, Math.min(1, (endAt - t) / SLOT_CHOICE_SEC)).toFixed(3)})`;
+      if (t >= endAt) keep();
+      return;
+    }
     if (phase === 'done' && t >= endAt) leave();
     else if (phase === 'leave' && t >= endAt + SLOT_LEAVE) { fx.textContent = ''; setPhase('idle'); }
   }
@@ -445,9 +586,14 @@ export function createSlotMachine({ sound = () => {}, artBase = './packs/legend/
   pullBtn.addEventListener('click', onPull);
   lever.addEventListener('pointerdown', onPull);
   root.addEventListener('pointerdown', (e) => { if (phase === 'spin') { e.preventDefault(); skip(); } });
+  keepBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); keep(); });
+  respinBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); respin(); });
+  for (const [i, r] of reels.entries()) r.reel.addEventListener('click', (e) => { if (!choosing) return; e.preventDefault(); e.stopPropagation(); lockReel(i); });
 
   return {
-    play, pull, skip, cancel, update,
+    play, pull, skip, cancel, update, keep, respin, lockReel,
+    /** 멈춘 뒤 「이대로 · 다시」를 고르는 중인가. */
+    choosing: () => choosing,
     /** 레버를 당긴 뒤 기계가 다 빠질 때까지. */
     active: () => phase === 'spin' || phase === 'done' || phase === 'leave',
     waiting: () => phase === 'wait',
@@ -456,6 +602,7 @@ export function createSlotMachine({ sound = () => {}, artBase = './packs/legend/
     /** 아직 표적을 다 공개하지 않았는가(건너뛰기가 뜻이 있는 동안). */
     revealing: () => phase === 'spin',
     state: () => ({ active: phase === 'spin' || phase === 'done' || phase === 'leave', waiting: phase === 'wait', phase, t: phase === 'idle' || phase === 'wait' ? null : +t.toFixed(3), skipped, plays, pulls,
-      jackpot, stopped: reels.map((r) => r.stopped), goals: goals.map((g) => `${g.type}${g.count}`), layout: 'machine' })
+      jackpot, stopped: reels.map((r) => r.stopped), goals: goals.map((g) => `${g.type}${g.count}`), layout: 'machine',
+      choosing, held, lock, respun, lockable: offer ? offer.lockable.slice() : null })
   };
 }

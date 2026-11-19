@@ -12,7 +12,7 @@ import { RESUME_KEY, replayResume, resumeRecord, sanitizeResume, takebackEntry }
 import { sfx } from './audio/sfx.js';
 import { createImpactFx, shakeAllowed } from './fx/impactFx.js';
 import { SIGNATURE_WORD, createSignatureFx } from './fx/signatureFx.js';
-import { contractById, contractProgress, contractStage, isJackpot, openGoals, pickContract } from './rules/contractSets.js';
+import { FIRST_GAMES, canWager, contractById, contractProgress, contractStage, isJackpot, openGoals, pickContract, respinLayout, respinPick, respinPool, wagerNeed } from './rules/contractSets.js';
 import { CONTRACT_PLY_LIMIT, CONTRACT_STORE_KEY, RUNG_FULL, RUNG_NAMES, addContractResult, contractAiState, contractCoins, contractVerdict, sanitizeContractStore } from './rules/contractGame.js';
 import { dangerSquares, finishersAt, oopsCheck } from './rules/contractGuard.js';
 import { buildSeaBiome, daylightEnvironment } from './fx/seaBiome.js';
@@ -977,10 +977,11 @@ export function initWizardChess() {
         const reason = extra.reason || (extra.resigned ? 'resign' : 'other');
         const plies = referee.history().length;
         const rungBefore = contractStore.rung;
-        contractStore = addContractResult(contractStore, { set: contract.id, result, reason, plies });
+        const mineWager = Boolean(contractWager[playerColor]);
+        contractStore = addContractResult(contractStore, { set: contract.id, result, reason, plies, offered: contractOffered, respun: contractRespun, wagerSeen, wager: mineWager });
         rungNote = contractStore.rung > rungBefore ? `다음 상대는 한 단계 위 「${RUNG_NAMES[contractStore.rung]}」이에요.` : contractStore.rung < rungBefore ? `다음 상대는 「${RUNG_NAMES[contractStore.rung]}」로 내려와요.` : '';
         try { window.localStorage.setItem(CONTRACT_STORE_KEY, JSON.stringify(contractStore)); } catch (e) { /* 저장이 막히면 기록만 잃는다 */ }
-        lastContractEnd = { gameId, set: contract.id, result, reason, plies, coins: contractCoins(result, reason, contract.id), jackpot: isJackpot(contract) };
+        lastContractEnd = { gameId, set: contract.id, result, reason, plies, coins: contractCoins(result, reason, contract.id, { respun: contractRespun, wager: mineWager }), jackpot: isJackpot(contract), respun: contractRespun, wager: mineWager };
         sfx.play(result === 'win' ? 'stingWin' : result === 'loss' ? 'stingLose' : 'draw', 0.25);
         // 놓친 왕관(IR-3): 진 판에서 실제로 지나친 결정타가 있을 때만 다시 보기를 권한다.
         try { missedOffer = result === 'loss' && puzzleLib ? puzzleLib.missedCrown(contract.id, referee.history(), playerColor) : null; } catch (e) { missedOffer = null; }
@@ -1125,7 +1126,7 @@ export function initWizardChess() {
         reelLib = lib;
         shellReel = shellReel || slotLib.createSlotMachine({ sound: (name, pitch = 1) => sfx.play(name, 0, pitch) });
         bountyTags = bountyTags || tagLib.createBountyTags(scene, { square: BOARD_SQ_SIZE });
-        contractHud = contractHud || hudLib.createContractHud();
+        if (!contractHud) { contractHud = hudLib.createContractHud(); contractHud.onWager(() => declareWager()); }
         return shellReel;
       });
     }
@@ -1149,6 +1150,11 @@ export function initWizardChess() {
     let contractState = null;         // contractProgress(contract, 기보)
     let contractStageNow = 'open';    // 'open' | 'matchPoint' | 'finalPoint' | 'done'
     let contractRevealed = [false, false, false];   // 릴이 공개한 목표에만 딱지가 붙는다
+    // 2단계: 잠그고 다시 돌리기 · 걸기. 둘 다 판마다 처음으로 돌아가고, 이어 하기 기록에 실린다.
+    let contractRespun = false;       // 이 판의 계약을 다시 돌렸다(도토리 0.7배)
+    let contractOffered = false;      // 이 판에 다시 돌리기를 고를 수 있었다(비율을 재려고 센다)
+    let contractWager = { w: false, b: false };   // 「셋 다 채우기」를 건 쪽
+    let wagerSeen = false;            // 이 판에 걸 기회가 한 번이라도 있었다
     const contractHot = new Set();    // 내 말이 지금 실제로 공격하고 있는 상대 말
     let contractSig = '';
     let contractWasAnimating = false;
@@ -2441,14 +2447,61 @@ let engineStarted = false;
       sfx.play('reelRise');
       // 기계가 내려와 레버를 기다린다. 릴이 멈출 때마다: 소리, 판 너머에서 번지는 파도타기, 그 종류의 상대 말에 딱지.
       const far = (playerCamSide === 'b' ? 1 : -1) * BOARD_SQ_SIZE * 4.5;
+      const offer = respinOffer();
+      contractOffered = contractOffered || Boolean(offer);
       shellReel.play(contract, (i, goal) => {
         sfx.play(i === 2 ? 'reelFinal' : 'reelStop', 0, 1 + i * 0.06);
         startReelWave(new THREE.Vector3((i - 1) * BOARD_SQ_SIZE * 2.3, BOARD_SURFACE_Y, far), REEL_TYPE[goal.type]);
-        contractRevealed[i] = true;     // 이 릴이 멈춘 순간부터 그 종류의 상대 말에 딱지가 붙는다
+        contractRevealed[goal?.index ?? i] = true;     // 이 릴이 멈춘 순간부터 그 종류의 상대 말에 딱지가 붙는다(다시 돌린 뒤에는 릴 순서와 세트 순서가 다를 수 있다)
         refreshContract(false);
-      });
+      }, offer ? { respin: offer } : {});
       window.dispatchEvent(new CustomEvent('contractrevealed', { detail: { gameId, setId: contract.id, goals: contract.goals } }));
       return contract.id;
+    }
+    // 잠그고 다시 돌리기(2단계): 첫 수 전에, 한 판에 한 번. 잭팟 판과 익히는 첫 두 판, 연습 문제에서는 없다.
+    function respinOffer() {
+      if (!contract || puzzle || contractRespun || isJackpot(contract) || contractStore.games < FIRST_GAMES || moveHistory.length) return null;
+      return { lockable: [0, 1, 2].map((i) => respinPool(contract, i).length > 0), pick: (lock) => respinContract(lock) };
+    }
+    /** 계약을 다시 뽑는다. `lock` 은 그대로 둘 목표 칸(없으면 셋 다). 바뀐 세트와 릴 차례를 돌려준다. */
+    function respinContract(lock = null) {
+      if (!contract || puzzle || contractRespun || gameOver || moveHistory.length) return null;
+      const from = contract;
+      const next = respinPick(from, lock, Math.random());
+      if (!next) return null;
+      const order = respinLayout(from, next, lock);
+      contract = next;
+      contractRespun = true;
+      contractRevealed = [false, false, false];
+      if (lock != null) contractRevealed[order[lock]] = true;   // 잠근 칸은 돌지 않는다 — 계속 보인다
+      contractStageNow = 'open';
+      refreshContract(false);
+      try { window.dispatchEvent(new CustomEvent('contractrevealed', { detail: { gameId, setId: contract.id, goals: contract.goals, respun: true, from: from.id, lock } })); } catch (e) {}
+      return { set: next, order };
+    }
+    /** 판 위에 남은 `color` 의 말 수(걸 수 있는지 볼 때). */
+    function piecesLeft(color) {
+      const out = { p: 0, n: 0, b: 0, r: 0, q: 0 };
+      const letter = { pawn: 'p', knight: 'n', bishop: 'b', rook: 'r', queen: 'q' };
+      for (const p of boardState.flat()) if (p && p.color === color && letter[p.type]) out[letter[p.type]] += 1;
+      return out;
+    }
+    /** 내가 지금 「셋 다 채우기」를 걸 수 있는가. */
+    function wagerOpen() {
+      if (!contract || puzzle || gameOver || !contractState || (playerColor !== 'w' && playerColor !== 'b')) return false;
+      if (contractStore.games < FIRST_GAMES || !contractRevealed.every(Boolean)) return false;
+      const other = playerColor === 'w' ? 'b' : 'w';
+      return canWager(contract, contractState, playerColor, contractWager, piecesLeft(other));
+    }
+    /** 건다: 이제 양쪽 다 보석 셋을 채워야 이긴다(판 키우기). 내가 셋을 채워 이기면 도토리 세 배. */
+    function declareWager() {
+      if (!wagerOpen()) return false;
+      contractWager = { w: true, b: true, by: playerColor };
+      sfx.play('reelFinal', 0, 1.2);
+      refreshContract(false);
+      saveResume();
+      try { window.dispatchEvent(new CustomEvent('contractwager', { detail: { gameId, setId: contract.id, color: playerColor, plies: moveHistory.length } })); } catch (e) {}
+      return true;
     }
     // 계약 진도를 기보에서 다시 세고, 내 말이 노리는 상대 말을 다시 찾고, 막이 바뀌었으면 알린다.
     // 수가 판에 놓였을 때와 되돌렸을 때 부른다. `announce` 가 false 면 소리·글자 없이 상태만 맞춘다.
@@ -2459,13 +2512,15 @@ let engineStarted = false;
       contractDanger.clear();
       if (!contract) { contractState = null; contractStageNow = 'open'; contractGems = null; crownGems?.clear(); return; }
       const played = referee.history();
-      contractState = contractProgress(contract, played);
+      const need = wagerNeed(contractWager);
+      contractState = contractProgress(contract, played, need);
       if (gemLib && crownGems) {
-        contractGems = gemLib.crownGemList(contract, played);
+        contractGems = gemLib.crownGemList(contract, played, need);
         crownGems.set(contractGems, {
           fly: announce, plies: played.length,
           pos: (sq) => { const { r, c } = squareRC(sq); const v = boardToWorld(r, c); v.y += BOARD_SQ_SIZE * 0.45; return v; },
-          land: () => sfx.play('reelStop', 0, 1.25)
+          land: () => sfx.play('reelStop', 0, 1.25),
+          need
         });
       }
       contractPliesLeft = Math.max(0, CONTRACT_PLY_LIMIT - played.length);
@@ -2553,7 +2608,9 @@ let engineStarted = false;
       }
       if (hudWide !== wide) { hudWide = wide; contractHud.layout(wide); }
       if (hudDirty && contractState) {
-        contractHud.update(contractState, contractPliesLeft, currentTurn, contractGems);
+        const canBet = wagerOpen();
+        wagerSeen = wagerSeen || canBet;
+        contractHud.update(contractState, contractPliesLeft, currentTurn, contractGems, { wagerOpen: canBet });
         hudDirty = false;
       }
       // 판이 끝나면 HUD 를 접고 종료 배너 안에 까닭과 최종 진도를 넣는다(IR-0). 되돌리면 다시 편다.
@@ -2562,7 +2619,7 @@ let engineStarted = false;
         hudEnded = ended;
         if (ended) {
           const me = playerColor === 'b' ? 'b' : 'w';
-          contractHud.finish({ reason: lastContractEnd.reason, result: lastContractEnd.result, mine: contractState[me], theirs: contractState[me === 'w' ? 'b' : 'w'], note: rungNote, coins: lastContractEnd.coins, jackpot: lastContractEnd.jackpot, work: lastContractEnd.work, gems: contractGems, missed: missedOffer ? () => startMissed() : null });
+          contractHud.finish({ reason: lastContractEnd.reason, result: lastContractEnd.result, mine: contractState[me], theirs: contractState[me === 'w' ? 'b' : 'w'], note: rungNote, coins: lastContractEnd.coins, jackpot: lastContractEnd.jackpot, respun: lastContractEnd.respun, wager: lastContractEnd.wager, work: lastContractEnd.work, gems: contractGems, missed: missedOffer ? () => startMissed() : null });
         } else contractHud.resume(wide);
       }
       contractHud.tick(dt);
@@ -3580,6 +3637,10 @@ let engineStarted = false;
       crownGems?.clear();
       contractStageNow = 'open';
       contractRevealed = [false, false, false];
+      contractRespun = false;
+      contractOffered = false;
+      contractWager = { w: false, b: false };
+      wagerSeen = false;
       contractHot.clear();
       finalPointShown = false;
       contractPliesLeft = CONTRACT_PLY_LIMIT;
@@ -3813,7 +3874,7 @@ let engineStarted = false;
           window.localStorage.removeItem(RESUME_KEY);
           return;
         }
-        window.localStorage.setItem(RESUME_KEY, JSON.stringify(resumeRecord({ gameId, color: playerColor, rivalId: activeRivalId, history, contract: contract ? contract.id : null })));
+        window.localStorage.setItem(RESUME_KEY, JSON.stringify(resumeRecord({ gameId, color: playerColor, rivalId: activeRivalId, history, contract: contract ? contract.id : null, respun: Boolean(contract && contractRespun), wager: contract && contractWager.w ? contractWager.by || playerColor : null })));
       } catch (e) { /* a blocked store only loses the resume */ }
     }
 
@@ -3850,6 +3911,10 @@ let engineStarted = false;
       moveHistory = back.before.map(takebackEntry);
       // 계약전을 이어 한다: 같은 세트, 진도는 수에서 다시 센다. 릴은 다시 돌지 않고 목표는 바로 다 보인다.
       contract = contractLab && record.contract ? contractById(record.contract) : null;
+      contractRespun = Boolean(contract && record.respun);
+      contractOffered = contractRespun;
+      contractWager = contract && record.wager ? { w: true, b: true, by: record.wager } : { w: false, b: false };
+      wagerSeen = Boolean(contractWager.w);
       contractRung = contractStore.rung;
       oopsKey = '';
       reelPendingFor = 0;
@@ -4218,7 +4283,7 @@ let engineStarted = false;
           try {
             const played = referee.history();
             const promo = options.promotion ? { queen: 'q', rook: 'r', bishop: 'b', knight: 'n' }[options.promotion] : (piece.type === 'pawn' && (toR === 0 || toR === 7) ? 'q' : undefined);
-            check = oopsCheck(referee.fen(), contract, { from: sqName(fromR, fromC), to: sqName(toR, toC), promotion: promo }, (m) => contractProgress(contract, [...played, m]));
+            check = oopsCheck(referee.fen(), contract, { from: sqName(fromR, fromC), to: sqName(toR, toC), promotion: promo }, (m) => contractProgress(contract, [...played, m], wagerNeed(contractWager)));
           } catch (e) { check = null; }
           if (check?.oops && check.avoidable && oopsStats.game === gameId && oopsStats.inGame >= 3) check = null;   // 한 판에 세 번까지만 — 잔소리가 되지 않게
           if (check?.oops && check.avoidable) {
@@ -5029,7 +5094,7 @@ let engineStarted = false;
       const history = referee.history().map((m) => positionKey(m.after));
       // 계약전(SC-1): AI 도 같은 게임을 안다 — 양쪽 진도와 남은 차례를 함께 넘긴다.
       // IR-1: 상대는 사다리 칸만큼만 계약을 안다 — 입문은 모르고, 초급은 제 목표만 노린다.
-      const contractOpt = contract ? contractAiState(contract, referee.history(), undefined, contractRung, color) : undefined;
+      const contractOpt = contract ? contractAiState(contract, referee.history(), undefined, contractRung, color, contractWager) : undefined;
       return { fen: referee.fen(), opts: { level, history, slip: rival ? rival.mistake : freePlay.mistake, blind: rival ? 0 : freePlay.blind, contract: contractOpt } };
     }
     function engineMoveOf(pick) {
@@ -6131,7 +6196,7 @@ let engineStarted = false;
       const stdReason = referee.turn() === currentTurn ? referee.gameOverReason() : null;
       // 계약전(SC-1, §3.2-1): 체크메이트 → 계약 2개 → 스테일메이트 → 반복 → 50수 → 킹만 남음 → 차례 상한.
       // 「킹만 남음」 말고는 기물 부족으로 끝내지 않는다 — 메이트가 안 돼도 목표 포획으로 이길 수 있다.
-      const verdict = contract && referee.turn() === currentTurn ? contractVerdict(contract, referee.history(), referee.contractStandard()) : null;
+      const verdict = contract && referee.turn() === currentTurn ? contractVerdict(contract, referee.history(), referee.contractStandard(), undefined, contractWager) : null;
       const endReason = verdict && stdReason === 'insufficient' ? null : stdReason;
 
       if (verdict?.over && (verdict.reason === 'contract' || verdict.reason === 'limit' || verdict.reason === 'kings')) {
@@ -7269,6 +7334,12 @@ let engineStarted = false;
       playReel: (setId) => loadShellReel().then(() => startContractReel(setId)),
       skipReel: () => Boolean(shellReel?.skip()),
       pullLever: () => Boolean(shellReel?.pull()),
+      // 2단계: 슬롯이 멈춘 뒤의 고르기(이대로 · 잠금 · 다시 돌리기)와 걸기
+      slotKeep: () => Boolean(shellReel?.keep()),
+      slotLock: (i) => Boolean(shellReel?.lockReel(i)),
+      slotRespin: () => Boolean(shellReel?.respin()),
+      wagerOpen: () => wagerOpen(),
+      declareWager: () => declareWager(),
       // 파도타기로 지금 가장 높이 뜬 말(칸 단위)과, 쉬는 높이에서 벗어나 있는 말의 수(움직이는 수가 없을 때 0 이어야 한다).
       debugReelHopMax: () => reelHops.reduce((m, h) => Math.max(m, (h.mesh.position.y - h.baseY) / BOARD_SQ_SIZE), 0),
       debugReelOffBase: () => boardState.flat().filter((p) => p?.mesh && p.rig !== 'statue' && Math.abs(p.mesh.position.y - BOARD_SURFACE_Y) > 1e-6).length,
@@ -7276,9 +7347,10 @@ let engineStarted = false;
       debugContract: () => ({
         stage: contractStageNow, mix: +stageMix.toFixed(3), revealed: contractRevealed.slice(), finalShown: finalPointShown, hotPieces: contractHot.size,
         set: contract ? contract.id : null, pliesLeft: contractPliesLeft, gameOver, end: lastContractEnd && { ...lastContractEnd },
+        respun: contractRespun, offered: contractOffered, wager: { ...contractWager }, wagerOpen: wagerOpen(), need: contractState ? { ...contractState.need } : null,
         store: { games: contractStore.games, win: contractStore.win, loss: contractStore.loss, draw: contractStore.draw },
         hud: contractHud ? contractHud.state() : null,
-        aiContract: contract ? contractAiState(contract, referee.history(), undefined, contractRung, playerColor === 'w' ? 'b' : 'w') || null : null,
+        aiContract: contract ? contractAiState(contract, referee.history(), undefined, contractRung, playerColor === 'w' ? 'b' : 'w', contractWager) || null : null,
         rung: contractRung, rungName: RUNG_NAMES[contractRung], storeRung: contractStore.rung, goldPieces: contractGold.size, dangerPieces: contractDanger.size, oops: { ...oopsStats },
         progress: contractState && { w: contractState.w, b: contractState.b, winner: contractState.winner, matchPoint: contractState.matchPoint },
         seaTime: +seaTime.toFixed(3), shallow: seaBiome?.ocean ? seaBiome.ocean.water.uShallow.value.getHexString() : null, zenith: seaBiome?.ocean?.sky ? seaBiome.ocean.sky.uZenith.value.getHexString() : null,

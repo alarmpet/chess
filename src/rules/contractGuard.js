@@ -7,11 +7,11 @@ import { Chess } from 'chess.js';
 import { CONTRACT_NEED } from './contractSets.js';
 
 /** 그 색이 `type` 을 하나 더 잡으면 계약이 완성되는가. */
-function completes(set, side, type) {
+function completes(set, side, type, need = CONTRACT_NEED) {
   // 그 종류의 목표 가운데 덜 찬 첫 칸(잭팟 세트는 같은 종류가 셋이다 — contractProgress 와 같은 규칙)
   const gi = set.goals.findIndex((g, k) => g.type === type && side.counts[k] < g.count);
   if (gi < 0) return false;
-  return side.counts[gi] + 1 === set.goals[gi].count && side.done + 1 >= CONTRACT_NEED;
+  return side.counts[gi] + 1 === set.goals[gi].count && side.done + 1 >= need;
 }
 
 /** 지금 둘 쪽의 결정타들: [{ from, to, san, captured, target }] — `target` 은 잡히는 말이 선 칸(앙파상은 옆 칸). */
@@ -20,7 +20,7 @@ export function finishers(chess, set, progress) {
   const me = chess.turn();
   const out = [];
   for (const m of chess.moves({ verbose: true })) {
-    if (!m.captured || !completes(set, progress[me], m.captured)) continue;
+    if (!m.captured || !completes(set, progress[me], m.captured, progress.need?.[me] || CONTRACT_NEED)) continue;
     const target = m.flags.includes('e') ? m.to[0] + m.from[1] : m.to;
     out.push({ from: m.from, to: m.to, san: m.san, captured: m.captured, target, ...(m.promotion ? { promotion: m.promotion } : {}) });
   }

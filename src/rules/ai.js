@@ -94,7 +94,10 @@ function contractContext(c) {
   c.goals.forEach((g, i) => { index[g.type] = i; });
   const doneOf = (side) => c.goals.reduce((n, g, i) => n + ((c.counts[side]?.[i] || 0) >= g.count ? 1 : 0), 0);
   return {
-    goals: c.goals, need: c.need || 2, index, undo: [], only: c.only === 'w' || c.only === 'b' ? c.only : null,
+    // 걸기(2단계): 색마다 필요한 보석 수가 다를 수 있다. 숫자 하나로 받으면 양쪽 같다.
+    need: typeof c.need === 'object' && c.need ? { w: c.need.w || 2, b: c.need.b || 2 } : { w: c.need || 2, b: c.need || 2 },
+    wager: { w: Boolean(c.wager?.w), b: Boolean(c.wager?.b) },
+    goals: c.goals, index, undo: [], only: c.only === 'w' || c.only === 'b' ? c.only : null,
     counts: { w: c.goals.map((_, i) => c.counts.w?.[i] || 0), b: c.goals.map((_, i) => c.counts.b?.[i] || 0) },
     done: { w: doneOf('w'), b: doneOf('b') },
     left: Number.isFinite(c.left) ? c.left : Infinity
@@ -113,7 +116,7 @@ function completesContract(m) {
   const gi = goalAt(m.color, m.captured);
   if (gi < 0) return false;
   const have = ctx.counts[m.color][gi];
-  return have + 1 === ctx.goals[gi].count && ctx.done[m.color] + 1 >= ctx.need;
+  return have + 1 === ctx.goals[gi].count && ctx.done[m.color] + 1 >= ctx.need[m.color];
 }
 /** 수를 놓는다. 둔 쪽이 이 수로 계약을 완성했으면 true. */
 function make(chess, m) {
@@ -131,7 +134,7 @@ function make(chess, m) {
   }
   ctx.left -= 1;
   ctx.undo.push(m.color, gi, filled);
-  return ctx.done[m.color] >= ctx.need;
+  return ctx.done[m.color] >= ctx.need[m.color];
 }
 function unmake(chess) {
   chess._undoMove();
@@ -149,7 +152,7 @@ function contractValue(side) {
   if (ctx.only && side !== ctx.only) return 0;
   let v = 0;
   for (let i = 0; i < ctx.goals.length; i++) v += (ctx.counts[side][i] / ctx.goals[i].count) * GOAL_VALUE;
-  return v + (ctx.done[side] >= ctx.need - 1 ? MATCH_POINT_VALUE : 0);
+  return v + (ctx.done[side] >= ctx.need[side] - 1 ? MATCH_POINT_VALUE : 0);
 }
 /** 차는 쪽에서 본 점수. 계약이 걸렸으면 진도 차이를 더한다. */
 function score(chess) {
@@ -162,6 +165,8 @@ function score(chess) {
 function limitValue(chess, mover, ply) {
   if (!chess._moves({ legal: true }).length && chess.inCheck()) return MATE - ply;
   const other = mover === 'w' ? 'b' : 'w';
+  // 걸기: 혼자 건 쪽은 상한까지 못 채우면 진다(contractVerdict 와 같은 규칙)
+  if (ctx.wager.w !== ctx.wager.b) return ctx.wager[mover] ? -(MATE - ply - 1) : MATE - ply - 1;
   const d = ctx.done[mover] - ctx.done[other];
   return d > 0 ? MATE - ply - 1 : d < 0 ? -(MATE - ply - 1) : 0;
 }

@@ -18,7 +18,7 @@ const clamp01 = (x) => Math.min(1, Math.max(0, x));
  *   { w: [{ type, goal(세트 안 자리), ply(채운 반수, 1부터), at(잡힌 칸) }], b: [...] }
  * 계약이 끝난 뒤의 수는 세지 않는다(contractProgress 와 같은 규칙). 많아야 NEED 개.
  */
-export function crownGemList(set, moves = []) {
+export function crownGemList(set, moves = [], need = null) {
   const out = { w: [], b: [] };
   if (!set) return out;
   const counts = { w: set.goals.map(() => 0), b: set.goals.map(() => 0) };
@@ -32,7 +32,7 @@ export function crownGemList(set, moves = []) {
     counts[m.color][gi] += 1;
     if (counts[m.color][gi] < set.goals[gi].count) continue;
     out[m.color].push({ type: m.captured, goal: gi, ply: i + 1, at: m.to });
-    if (out[m.color].length >= CONTRACT_NEED) break;
+    if (out[m.color].length >= (need?.[m.color] || CONTRACT_NEED)) break;
   }
   return out;
 }
@@ -64,7 +64,8 @@ export function createCrownGems(scene, { square }) {
 
   const ringMat = new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.92, depthWrite: false, fog: false, toneMapped: false });
   ringMat.userData = { outlineParameters: { visible: false } };
-  const rings = new THREE.InstancedMesh(new THREE.RingGeometry(0.6, 1, 24), ringMat, SIDES.length * CONTRACT_NEED);
+  const MAX_SLOTS = 3;                  // 걸면(2단계) 자리가 셋이 된다
+  const rings = new THREE.InstancedMesh(new THREE.RingGeometry(0.6, 1, 24), ringMat, SIDES.length * MAX_SLOTS);
   rings.frustumCulled = false;
   rings.count = 0;
   rings.visible = false;
@@ -75,7 +76,7 @@ export function createCrownGems(scene, { square }) {
   gemGeo.scale(0.78, 1, 0.78);
   const gemMat = new THREE.MeshStandardMaterial({ color: 0xffffff, flatShading: true, roughness: 0.22, metalness: 0.05, emissive: 0x3a3a3a, fog: false });
   gemMat.userData = { outlineParameters: { visible: false } };
-  const gems = new THREE.InstancedMesh(gemGeo, gemMat, SIDES.length * CONTRACT_NEED);
+  const gems = new THREE.InstancedMesh(gemGeo, gemMat, SIDES.length * MAX_SLOTS);
   gems.frustumCulled = false;
   gems.count = 0;
   gems.visible = false;
@@ -84,6 +85,7 @@ export function createCrownGems(scene, { square }) {
 
   // 색마다 박힌(또는 날아오는) 보석: { type, key, fly(0~1 | null), pop(박힌 뒤 초), from: Vector3 | null }
   const held = { w: [], b: [] };
+  const slots = { w: CONTRACT_NEED, b: CONTRACT_NEED };
   let t = 0;
   let landed = 0;
   let onLand = null;
@@ -100,8 +102,9 @@ export function createCrownGems(scene, { square }) {
    * 기보에서 센 보석 목록으로 맞춘다. 새로 생긴 보석이 방금 둔 수(`plies`)에서 나왔고 `fly` 면 잡은 칸(`pos(square)`)에서 날아온다.
    * 목록에서 빠진 보석(되돌리기)은 바로 사라진다.
    */
-  function set(lists, { fly = false, plies = 0, pos = null, land = null } = {}) {
+  function set(lists, { fly = false, plies = 0, pos = null, land = null, need = null } = {}) {
     onLand = land;
+    for (const side of SIDES) slots[side] = Math.min(MAX_SLOTS, Math.max(CONTRACT_NEED, need?.[side] || CONTRACT_NEED));
     for (const side of SIDES) {
       const want = lists?.[side] || [];
       const have = held[side];
@@ -125,8 +128,9 @@ export function createCrownGems(scene, { square }) {
     for (const side of SIDES) {
       const k = kings?.[side];
       if (!k) continue;
-      for (let i = 0; i < CONTRACT_NEED; i++) {
-        const off = (i - (CONTRACT_NEED - 1) / 2) * 2 * GAP;
+      const n = slots[side];
+      for (let i = 0; i < n; i++) {
+        const off = (i - (n - 1) / 2) * 2 * GAP;
         const sx = k.x + right.x * off;
         const sy = k.y + RISE + R;
         const sz = k.z + right.z * off;

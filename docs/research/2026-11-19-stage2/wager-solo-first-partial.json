@@ -1,0 +1,62 @@
+{
+ "seed": 9200,
+ "games": 40,
+ "policy": "first",
+ "rows": [
+  {
+   "id": "p2nb",
+   "games": 40,
+   "chances": 37,
+   "chanceRate": 0.93,
+   "chancePly": 14,
+   "base": {
+    "win": 0.62,
+    "loss": 0.35,
+    "plies": 20,
+    "coins": 15
+   },
+   "bet": {
+    "win": 0.03,
+    "crown3": 0.03,
+    "loss": 0.97,
+    "plies": 22,
+    "coins": 11.2,
+    "reasons": {
+     "loss:contract": 36,
+     "win:contract": 1
+    }
+   },
+   "flippedDown": 0.59,
+   "flippedUp": 0,
+   "sec": 70
+  },
+  {
+   "id": "p3nb",
+   "games": 40,
+   "chances": 36,
+   "chanceRate": 0.9,
+   "chancePly": 13,
+   "base": {
+    "win": 0.42,
+    "loss": 0.58,
+    "plies": 24,
+    "coins": 13.3
+   },
+   "bet": {
+    "win": 0.06,
+    "crown3": 0.06,
+    "loss": 0.94,
+    "plies": 25,
+    "coins": 12.4,
+    "reasons": {
+     "loss:contract": 33,
+     "win:contract": 2,
+     "loss:limit": 1
+    }
+   },
+   "flippedDown": 0.36,
+   "flippedUp": 0,
+   "sec": 92
+  }
+ ]
+}
