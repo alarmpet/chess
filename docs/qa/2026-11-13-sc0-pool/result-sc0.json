@@ -1,5 +1,5 @@
 {
- "at": "2026-11-19T10:15:11.580Z",
+ "at": "2026-11-19T16:35:36.545Z",
  "base": "http://localhost:3000/",
  "rows": [
   {
@@ -186,6 +186,7 @@
      true
     ],
     "hint": false,
+    "hill": null,
     "mine": [
      1,
      0,
@@ -199,6 +200,8 @@
     "mineDone": 0,
     "theirsDone": 0,
     "turnsLeft": 22,
+    "slots": 2,
+    "canWager": false,
     "crown": {
      "mine": [
       null,
@@ -261,6 +264,7 @@
      true
     ],
     "hint": false,
+    "hill": null,
     "mine": [
      1,
      0,
@@ -274,6 +278,8 @@
     "mineDone": 0,
     "theirsDone": 0,
     "turnsLeft": 22,
+    "slots": 2,
+    "canWager": false,
     "crown": {
      "mine": [
       null,

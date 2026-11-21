@@ -1,5 +1,5 @@
 {
- "at": "2026-11-19T10:35:55.360Z",
+ "at": "2026-11-19T17:03:09.848Z",
  "base": "http://localhost:4173/",
  "rows": [
   {
@@ -38,7 +38,7 @@
     "head": {
      "h": 62,
      "fits": true,
-     "text": "내 왕관정식 상대♞남은 차례 19",
+     "text": "내 왕관정식 상대♞🔥 보석 셋!남은 차례 19",
      "right": 146,
      "vw": 944
     }
@@ -74,6 +74,12 @@
      "plies": 13,
      "coins": 18,
      "jackpot": false,
+     "respun": false,
+     "wager": false,
+     "pot": 0,
+     "carried": 0,
+     "lostPot": 0,
+     "daily": null,
      "work": 0
     },
     "crown": {
@@ -180,7 +186,7 @@
     "head": {
      "h": 26,
      "fits": true,
-     "text": "내 왕관정식 상대♞남은 차례 19",
+     "text": "내 왕관정식 상대♞🔥 보석 셋!남은 차례 19",
      "right": 368,
      "vw": 375
     }
@@ -193,7 +199,7 @@
    "got": {
     "h": 26,
     "fits": true,
-    "text": "내 왕관정식 상대♞남은 차례 19",
+    "text": "내 왕관정식 상대♞🔥 보석 셋!남은 차례 19",
     "right": 368,
     "vw": 375
    },
@@ -212,7 +218,7 @@
      "♝",
      null
     ],
-    "calls": 55
+    "calls": 68
    },
    "ok": true
   },
@@ -228,6 +234,12 @@
      "plies": 13,
      "coins": 18,
      "jackpot": false,
+     "respun": false,
+     "wager": false,
+     "pot": 0,
+     "carried": 0,
+     "lostPot": 0,
+     "daily": null,
      "work": 0
     },
     "crown": {

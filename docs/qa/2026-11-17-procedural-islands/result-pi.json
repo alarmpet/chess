@@ -1,5 +1,5 @@
 {
- "at": "2026-11-19T10:54:40.291Z",
+ "at": "2026-11-19T17:43:25.499Z",
  "base": "http://localhost:3000/",
  "measured": {
   "desk": {
@@ -37,9 +37,9 @@
    },
    "panda": {
     "reef": {
-     "total": 82,
+     "total": 0,
      "onSand": 0,
-     "sig": 2035222571
+     "sig": 0
     },
     "key": "panda:1234",
     "on": true,
@@ -49,13 +49,13 @@
      "z": -4.7
     },
     "zenith": "a6ccf3",
-    "calls": 67
+    "calls": 54
    },
    "rhino": {
     "reef": {
-     "total": 82,
+     "total": 0,
      "onSand": 0,
-     "sig": 1916009800
+     "sig": 0
     },
     "key": "rhino:1234",
     "on": true,
@@ -65,7 +65,7 @@
      "z": -4.7
     },
     "zenith": "6c9ed1",
-    "calls": 67
+    "calls": 54
    },
    "tiger": {
     "reef": {
@@ -101,9 +101,9 @@
    },
    "crown": {
     "reef": {
-     "total": 82,
+     "total": 0,
      "onSand": 0,
-     "sig": 977419138
+     "sig": 0
     },
     "key": "crown:1234",
     "on": true,
@@ -113,7 +113,7 @@
      "z": -4.7
     },
     "zenith": "7c90f3",
-    "calls": 67
+    "calls": 54
    }
   },
   "phone": {
@@ -151,9 +151,9 @@
    },
    "panda": {
     "reef": {
-     "total": 82,
+     "total": 0,
      "onSand": 0,
-     "sig": 2035222571
+     "sig": 0
     },
     "key": "panda:1234",
     "on": true,
@@ -163,13 +163,13 @@
      "z": -4.7
     },
     "zenith": "a6ccf3",
-    "calls": 65
+    "calls": 52
    },
    "rhino": {
     "reef": {
-     "total": 82,
+     "total": 0,
      "onSand": 0,
-     "sig": 1916009800
+     "sig": 0
     },
     "key": "rhino:1234",
     "on": true,
@@ -179,7 +179,7 @@
      "z": -4.7
     },
     "zenith": "6c9ed1",
-    "calls": 65
+    "calls": 52
    },
    "tiger": {
     "reef": {
@@ -215,9 +215,9 @@
    },
    "crown": {
     "reef": {
-     "total": 82,
+     "total": 0,
      "onSand": 0,
-     "sig": 977419138
+     "sig": 0
     },
     "key": "crown:1234",
     "on": true,
@@ -227,7 +227,7 @@
      "z": -4.7
     },
     "zenith": "7c90f3",
-    "calls": 65
+    "calls": 52
    }
   }
  },
@@ -248,11 +248,11 @@
     "calls": [
      67,
      67,
+     54,
+     54,
      67,
      67,
-     67,
-     67,
-     67
+     54
     ]
    },
    "ok": true
@@ -345,11 +345,11 @@
     "calls": [
      52,
      65,
+     52,
+     52,
      65,
      65,
-     65,
-     65,
-     65
+     52
     ]
    },
    "ok": true

@@ -1,5 +1,5 @@
 {
- "at": "2026-11-19T10:38:31.333Z",
+ "at": "2026-11-19T17:07:04.083Z",
  "base": "http://localhost:3000/",
  "measured": {
   "desk": {
@@ -139,7 +139,7 @@
     "insOpen": true,
     "cls": "card-inspect g3",
     "grade": "★★★★ 영웅",
-    "w": 319,
+    "w": 315,
     "inView": true,
     "rays": 1,
     "spin": "ci-spin",
@@ -262,7 +262,7 @@
     "insOpen": true,
     "cls": "card-inspect g3",
     "grade": "★★★★ 영웅",
-    "w": 249,
+    "w": 250,
     "inView": true,
     "rays": 1,
     "spin": "ci-spin",

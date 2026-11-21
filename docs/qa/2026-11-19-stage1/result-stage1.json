@@ -1,6 +1,6 @@
 {
  "url": "http://localhost:3000/",
- "at": "2026-11-19T11:10:54.504Z",
+ "at": "2026-11-19T18:09:16.780Z",
  "pass": 16,
  "total": 16,
  "rows": [
@@ -13,7 +13,7 @@
     "rally": false,
     "blitz": false,
     "start": {
-     "gameId": 4085074600,
+     "gameId": 4110077120,
      "rivalId": null,
      "color": "w",
      "online": false,
@@ -31,7 +31,7 @@
     "rally": false,
     "blitz": true,
     "start": {
-     "gameId": 4085093806,
+     "gameId": 4110102364,
      "rivalId": null,
      "color": "w",
      "online": false,
@@ -47,7 +47,7 @@
     "btn": true,
     "clicked": true,
     "started": true,
-    "left": 59.960800000000745,
+    "left": 59.46460000000147,
     "score": 0,
     "count": 75,
     "bar": {
@@ -76,24 +76,25 @@
     "solvedN": 3,
     "score": 3,
     "gapsMs": [
-     936,
-     807,
-     879
+     892,
+     835,
+     782
     ],
-    "left": 59.0516000000015
+    "left": 58.587799999996996
    },
    "ok": true
   },
   {
    "item": "desk 틀린 수",
-   "want": "수는 놓이지 않고 시계에서 3초쯤 깎임 · 틀린 수 1",
+   "want": "수는 놓이지 않고 시계에서 3초(+ 그사이 흐른 시간)가 깎임 · 틀린 수 1",
    "got": {
-    "move": "Be5",
-    "before": 59.1,
-    "after": 54.2,
+    "move": "Bb5",
+    "before": 58.6,
+    "after": 53.4,
+    "elapsed": 2.1,
     "wrong": 1,
-    "plies": 18,
-    "want": 18,
+    "plies": 36,
+    "want": 36,
     "alt": null
    },
    "ok": true
@@ -147,7 +148,7 @@
     "rally": false,
     "blitz": false,
     "start": {
-     "gameId": 4085191536,
+     "gameId": 4110270468,
      "rivalId": null,
      "color": "w",
      "online": false,
@@ -165,7 +166,7 @@
     "rally": false,
     "blitz": true,
     "start": {
-     "gameId": 4085216417,
+     "gameId": 4110305169,
      "rivalId": null,
      "color": "w",
      "online": false,
@@ -181,7 +182,7 @@
     "btn": true,
     "clicked": true,
     "started": true,
-    "left": 59.40889999999851,
+    "left": 59.9,
     "score": 0,
     "count": 75,
     "bar": {
@@ -210,24 +211,25 @@
     "solvedN": 3,
     "score": 3,
     "gapsMs": [
-     949,
-     815,
-     842
+     1019,
+     802,
+     798
     ],
-    "left": 57.61409999999775
+    "left": 58.28160000000894
    },
    "ok": true
   },
   {
    "item": "phone 틀린 수",
-   "want": "수는 놓이지 않고 시계에서 3초쯤 깎임 · 틀린 수 1",
+   "want": "수는 놓이지 않고 시계에서 3초(+ 그사이 흐른 시간)가 깎임 · 틀린 수 1",
    "got": {
-    "move": "Nc6",
-    "before": 57.6,
-    "after": 53.6,
+    "move": "Rc8",
+    "before": 58.3,
+    "after": 54.3,
+    "elapsed": 0.9,
     "wrong": 1,
-    "plies": 16,
-    "want": 16,
+    "plies": 32,
+    "want": 32,
     "alt": null
    },
    "ok": true

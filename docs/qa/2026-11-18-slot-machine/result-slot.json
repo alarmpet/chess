@@ -1,6 +1,6 @@
 {
  "url": "http://localhost:3000/",
- "at": "2026-11-19T10:59:47.517Z",
+ "at": "2026-11-19T17:50:33.084Z",
  "pass": 42,
  "total": 42,
  "rows": [
@@ -46,10 +46,10 @@
      323
     ],
     "btn": [
-     351,
-     402,
-     550,
-     453
+     355,
+     403,
+     547,
+     452
     ],
     "vw": 944,
     "vh": 545,
@@ -87,19 +87,19 @@
    "want": "한 개씩 멈춤(1 → 2 → 3) · 멈출 때마다 HUD 칸이 하나씩 · 기계 시계로 1.3 · 2.1 · 3.3초(+0.5 안)",
    "got": [
     {
-     "t": 1.373,
+     "t": 1.366,
      "stopped": 1,
      "revealed": 1,
      "tags": 8
     },
     {
-     "t": 2.1,
+     "t": 2.13,
      "stopped": 2,
      "revealed": 2,
      "tags": 10
     },
     {
-     "t": 3.389,
+     "t": 3.381,
      "stopped": 3,
      "revealed": 3,
      "tags": 12
@@ -171,7 +171,7 @@
    "want": "기계가 떠 있는 동안 3D 드로우콜이 100 이하(기계는 DOM)",
    "got": {
     "idle": 56,
-    "during": 73,
+    "during": 60,
     "after": 73,
     "moved": true
    },
@@ -247,7 +247,7 @@
      "meerkat"
     ],
     "tease": "같은 말이 둘…! 설마?!",
-    "t": 4.203,
+    "t": 4.294,
     "cls": true,
     "coins": 90,
     "msg": "🎰 잭팟! 미어캣 3마리 사냥 — 보상 2배",
@@ -289,6 +289,12 @@
      "plies": 7,
      "coins": 36,
      "jackpot": true,
+     "respun": false,
+     "wager": false,
+     "pot": 0,
+     "carried": 0,
+     "lostPot": 0,
+     "daily": null,
      "work": 0
     },
     "payLine": "🎰 잭팟 판 2배 · 🌰 도토리 +36",
@@ -354,6 +360,12 @@
      "plies": 9,
      "coins": 36,
      "jackpot": true,
+     "respun": false,
+     "wager": false,
+     "pot": 0,
+     "carried": 0,
+     "lostPot": 0,
+     "daily": null,
      "work": 0
     },
     "crown": [
@@ -502,19 +514,19 @@
    "want": "한 개씩 멈춤(1 → 2 → 3) · 멈출 때마다 HUD 칸이 하나씩 · 기계 시계로 1.3 · 2.1 · 3.3초(+0.5 안)",
    "got": [
     {
-     "t": 1.396,
+     "t": 1.405,
      "stopped": 1,
      "revealed": 1,
      "tags": 8
     },
     {
-     "t": 2.118,
+     "t": 2.134,
      "stopped": 2,
      "revealed": 2,
      "tags": 10
     },
     {
-     "t": 3.403,
+     "t": 3.416,
      "stopped": 3,
      "revealed": 3,
      "tags": 12
@@ -597,7 +609,7 @@
    "want": "큰 단추로도 당겨짐 · 누른 뒤 1.2초 안에 다 멈춤 · 그림은 그대로 미어캣 · 캥거루 · 판다",
    "got": {
     "allStopped": true,
-    "skipMs": 574,
+    "skipMs": 568,
     "skipped": true,
     "phase": "done",
     "faces": [
@@ -662,7 +674,7 @@
      "meerkat"
     ],
     "tease": "같은 말이 둘…! 설마?!",
-    "t": 4.304,
+    "t": 4.315,
     "cls": true,
     "coins": 90,
     "msg": "🎰 잭팟! 미어캣 3마리 사냥 — 보상 2배",
@@ -704,6 +716,12 @@
      "plies": 7,
      "coins": 36,
      "jackpot": true,
+     "respun": false,
+     "wager": false,
+     "pot": 0,
+     "carried": 0,
+     "lostPot": 0,
+     "daily": null,
      "work": 0
     },
     "payLine": "🎰 잭팟 판 2배 · 🌰 도토리 +36",
@@ -769,6 +787,12 @@
      "plies": 9,
      "coins": 36,
      "jackpot": true,
+     "respun": false,
+     "wager": false,
+     "pot": 0,
+     "carried": 0,
+     "lostPot": 0,
+     "daily": null,
      "work": 0
     },
     "crown": [

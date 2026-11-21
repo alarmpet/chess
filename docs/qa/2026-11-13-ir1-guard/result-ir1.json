@@ -1,5 +1,5 @@
 {
- "at": "2026-11-19T10:23:21.124Z",
+ "at": "2026-11-19T18:45:02.672Z",
  "base": "http://localhost:3000/",
  "rows": [
   {
@@ -38,6 +38,12 @@
      "plies": 13,
      "coins": 18,
      "jackpot": false,
+     "respun": false,
+     "wager": false,
+     "pot": 0,
+     "carried": 0,
+     "lostPot": 0,
+     "daily": null,
      "work": 0
     },
     "storeRung": 1,
@@ -161,6 +167,12 @@
      "plies": 13,
      "coins": 18,
      "jackpot": false,
+     "respun": false,
+     "wager": false,
+     "pot": 0,
+     "carried": 0,
+     "lostPot": 0,
+     "daily": null,
      "work": 0
     },
     "storeRung": 1,
