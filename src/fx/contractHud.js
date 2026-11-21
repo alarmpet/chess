@@ -49,6 +49,11 @@ body.cinematic-ui-hidden #contract-hud { display: none; }
 .contract-result .ch-gem { border-color: #d9912b; }
 .contract-result .ch-gem.full { border-color: #8a5a00; }
 .contract-result .cr-pay { margin-top: 6px; font-size: 0.95rem; font-weight: 900; color: #8a5a00; }
+.contract-result .cr-daily { margin-top: 8px; padding-top: 8px; border-top: 2px dashed #e6c88a; }
+.contract-result .cr-daily-head { font-size: 0.8rem; font-weight: 800; color: #5a2d0c; }
+.contract-result .cr-daily-cells { margin: 5px 0 7px; font-size: 1rem; line-height: 1.25; letter-spacing: 1px; }
+.contract-result .cr-share { font: inherit; font-size: 0.86rem; font-weight: 800; color: #fff; background: #2f7d3a; border: 0; border-radius: 12px; padding: 9px 14px; min-height: 40px; cursor: pointer; pointer-events: auto; }
+.contract-result .cr-share.done { background: #1f5a8a; }
 .contract-result .cr-note { margin-top: 6px; font-size: 0.78rem; font-weight: 700; color: #1f5a8a; }
 .contract-result .cr-missed { margin-top: 8px; font: inherit; font-size: 0.86rem; font-weight: 800; color: #2b1d10; background: #ffd23f; border: 0; border-radius: 12px; padding: 9px 14px; min-height: 40px; cursor: pointer; pointer-events: auto; }
 #contract-hud .ch-goal { background: rgba(255, 248, 231, 0.94); border: 2px solid #d9912b; border-radius: 12px; padding: 5px 8px;
@@ -218,6 +223,28 @@ export function createContractHud(doc = document) {
     if (end.carried > 0) { const pay = el('div', 'cr-pay', `🌰 판돈 ${end.carried} — 다음 판을 이기면 다 가져가요`); pay.id = 'contract-pay'; box.appendChild(pay); }
     if (end.coins > 0) { const pay = el('div', 'cr-pay', `${end.pot > 0 ? `🏆 쌓인 판돈 +${end.pot} 포함 · ` : ''}${end.lostPot > 0 ? `쌓인 판돈 ${end.lostPot}은 상대에게 · ` : ''}${end.wager && end.result === 'win' && end.reason === 'contract' ? '🔥 판 키우기 성공 2배 · ' : ''}${end.jackpot ? '🎰 잭팟 판 2배 · ' : ''}${end.respun ? '🔁 다시 돌린 판 −30% · ' : ''}🌰 도토리 +${end.coins}${end.work > 0 ? ` · 🔨 공방 진도 +${end.work}일` : ''}`); pay.id = 'contract-pay'; box.appendChild(pay); }
     if (end.note) box.appendChild(el('div', 'cr-note', end.note));
+    // 오늘의 계약: 그날 첫 판의 칸 줄(여덟 칸씩)과 내보내기 단추. 다시 둔 판이면 「연습」이라고 말한다.
+    if (end.daily) {
+      const d = end.daily;
+      const wrap = el('div', 'cr-daily');
+      wrap.id = 'contract-daily';
+      const day = d.key.slice(5).replace('-', '/');
+      wrap.appendChild(el('div', 'cr-daily-head', `📅 오늘의 계약 ${day}${d.streak > 1 ? ` · 🔥 ${d.streak}일째` : ''}${d.first ? '' : ' · 연습(기록은 첫 판)'}`));
+      const cells = el('div', 'cr-daily-cells');
+      const chars = Array.from(d.cells);
+      for (let i = 0; i < chars.length; i += 8) cells.appendChild(el('div', '', chars.slice(i, i + 8).join('')));
+      wrap.appendChild(cells);
+      const share = el('button', 'cr-share', '📋 결과 복사 · 공유');
+      share.type = 'button';
+      share.id = 'contract-share';
+      share.addEventListener('click', async () => {
+        const r = await d.share();
+        share.textContent = r?.ok ? (r.how === 'share' ? '✅ 보냈어요' : '✅ 복사했어요 — 붙여 넣어 보내세요') : '복사하지 못했어요';
+        share.classList.toggle('done', Boolean(r?.ok));
+      });
+      wrap.appendChild(share);
+      box.appendChild(wrap);
+    }
     // 놓친 왕관(IR-3): 이 판에서 실제로 지나친 결정타가 있을 때만. 누르면 그 국면이 연습으로 열린다.
     if (end.missed) {
       const again = el('button', 'cr-missed', '👑 놓친 왕관 다시 보기');

@@ -285,6 +285,11 @@ export default function App() {
             {en ? `👑 Crown Contract: ${contractOn ? 'On' : 'Off'}` : `👑 왕관 계약전: ${contractOn ? '켬' : '끔'}`}
           </button>
           {contractOn && (
+            <button className="hud-btn hud-btn-wide" id="btn-daily" title={en ? 'Daily Contract: one contract a day, the same for everyone. Your first game of the day is recorded.' : '오늘의 계약: 하루에 하나, 모두 같은 계약 · 같은 상대. 그날의 첫 판이 기록에 남아요.'} onClick={() => { setMobileSheetOpen(false); (window as any).wizardChess?.startDaily?.(); }}>
+              {en ? '📅 Daily Contract' : '📅 오늘의 계약'}
+            </button>
+          )}
+          {contractOn && (
             <button className="hud-btn hud-btn-wide" id="btn-rush" title={en ? 'Crown Rush: finish as many one-move crowns as you can in 60 seconds' : '왕관 러시: 한 수로 왕관을 완성하는 문제를 60초 동안 연달아'} onClick={() => { setMobileSheetOpen(false); (window as any).wizardChess?.startRush?.(); }}>
               {en ? '⚡ Crown Rush · 60s' : '⚡ 왕관 러시 · 60초'}
             </button>

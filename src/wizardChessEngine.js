@@ -8,6 +8,7 @@ import { getCurrentLang, getTranslations, subscribeLanguage } from './i18n';
 import { fetchPackManifest, resolveClipName, toAttackProfile, normalizePromotion, modelNameFor, REQUIRED_CLIP_ROLES, OPTIONAL_CLIP_ROLES, ITEM_SLOTS, stageIds, stageModelFor, slotsFor, sanitizeCosmetics, capStage, sanitizeRivalProgress, nextRivalReward, trophyRole, rivalShowcase, rivalWearer } from './packs/packManifest.js';
 import { Referee, TYPE_FROM_LETTER, squareRC } from './rules/referee.js';
 import { chooseMove, positionKey } from './rules/ai.js';
+import { DAILY_KEY, addDailyResult, dailyDone, dailyMoveSeed, dailyRecord, dailySet, dailyShareText, dayKey, sanitizeDailyStore } from './rules/dailyContract.js';
 import { RESUME_KEY, replayResume, resumeRecord, sanitizeResume, takebackEntry } from './rules/resume.js';
 import { sfx } from './audio/sfx.js';
 import { createImpactFx, shakeAllowed } from './fx/impactFx.js';
@@ -15,6 +16,7 @@ import { SIGNATURE_WORD, createSignatureFx } from './fx/signatureFx.js';
 import { FIRST_GAMES, canWager, contractById, contractProgress, contractStage, isJackpot, openGoals, pickContract, respinLayout, respinPick, respinPool, wagerNeed } from './rules/contractSets.js';
 import { CONTRACT_PLY_LIMIT, CONTRACT_STORE_KEY, HILL_HOLD, HILL_OVERTIME, RUNG_FULL, RUNG_NAMES, addContractResult, contractAiState, contractCoins, contractVerdict, sanitizeContractStore } from './rules/contractGame.js';
 import { dangerSquares, finishersAt, oopsCheck } from './rules/contractGuard.js';
+import { SUMMON_KEY, SUMMON_NEED, pickArmy, SUMMON_ARMIES, sanitizeSummonStore, spinSummonReel, summonAiContract, summonDrops, summonFinished, summonLeverReady, summonSetup, summonStarted, summonVerdict } from './rules/summonGame.js';
 import { buildSeaBiome, daylightEnvironment } from './fx/seaBiome.js';
 import { ISLAND_LOOKS, ISLAND_SKY, PALETTES, coastProfile, islandHeightmap } from './village/islandNoise.js';
 import { createHorizonIsland } from './fx/horizonIsland.js';
@@ -968,6 +970,7 @@ export function initWizardChess() {
     }
     function reportGameEnd(result, extra = {}) {
       if (puzzle) { if (result === 'win') puzzleSolved(); return; }   // 연습: 기록·사다리·정산에 닿지 않는다
+      if (summonLab) return;   // 소환전(시험): 실력 점수 · 마을 정산에 섞지 않는다. 기록은 wildcrown.summon.v1 에만
       saveResume();
       if (gameReported || gameMode !== 'single' || scriptedGameActive || playerColor === 'spectator') return;
       gameReported = true;
@@ -977,13 +980,24 @@ export function initWizardChess() {
         const reason = extra.reason || (extra.resigned ? 'resign' : 'other');
         const plies = referee.history().length;
         const rungBefore = contractStore.rung;
+        const lossRunBefore = contractStore.lossRun;
         const mineWager = Boolean(contractWager[playerColor]);
         const potBefore = contractStore.pot || 0;   // 비긴 판들이 쌓아 둔 판돈 — 이기면 받는다
         contractStore = addContractResult(contractStore, { set: contract.id, result, reason, plies, offered: contractOffered, respun: contractRespun, wagerSeen, wager: mineWager });
+        // 오늘의 계약은 사다리를 움직이지 않는다(상대가 사다리 칸이 아니다). 그날의 첫 판만 기록에 남는다.
+        let daily = null;
+        if (dailyKey) {
+          contractStore = { ...contractStore, rung: rungBefore, lossRun: lossRunBefore };
+          const r = addDailyResult(dailyStore, dailyRecord(dailyKey, contract, referee.history(), playerColor, { result, reason }));
+          dailyStore = r.store;
+          try { window.localStorage.setItem(DAILY_KEY, JSON.stringify(dailyStore)); } catch (e) { /* 저장이 막히면 기록만 잃는다 */ }
+          const kept = dailyStore.days[dailyKey];
+          daily = { key: dailyKey, first: r.first, streak: r.streak, best: dailyStore.best, cells: kept.cells, text: dailyShareText(kept, r.streak) };
+        }
         rungNote = contractStore.rung > rungBefore ? `다음 상대는 한 단계 위 「${RUNG_NAMES[contractStore.rung]}」이에요.` : contractStore.rung < rungBefore ? `다음 상대는 「${RUNG_NAMES[contractStore.rung]}」로 내려와요.` : '';
         try { window.localStorage.setItem(CONTRACT_STORE_KEY, JSON.stringify(contractStore)); } catch (e) { /* 저장이 막히면 기록만 잃는다 */ }
         lastContractEnd = { gameId, set: contract.id, result, reason, plies, coins: contractCoins(result, reason, contract.id, { respun: contractRespun, wager: mineWager, pot: potBefore }), jackpot: isJackpot(contract), respun: contractRespun, wager: mineWager,
-          pot: result === 'win' ? potBefore : 0, carried: result === 'draw' ? contractStore.pot : 0, lostPot: result === 'loss' ? potBefore : 0 };
+          pot: result === 'win' ? potBefore : 0, carried: result === 'draw' ? contractStore.pot : 0, lostPot: result === 'loss' ? potBefore : 0, daily };
         sfx.play(result === 'win' ? 'stingWin' : result === 'loss' ? 'stingLose' : 'draw', 0.25);
         // 놓친 왕관(IR-3): 진 판에서 실제로 지나친 결정타가 있을 때만 다시 보기를 권한다.
         try { missedOffer = result === 'loss' && puzzleLib ? puzzleLib.missedCrown(contract.id, referee.history(), playerColor) : null; } catch (e) { missedOffer = null; }
@@ -1135,7 +1149,97 @@ export function initWizardChess() {
     // 왕관 계약전이 기본이다(HK-2, 2026-11-18). 메뉴에서 끄면(저장 on=false) 보통 체스. 주소의 ?lab=contract 는 늘 켜고 ?lab=classic 은 이 접속만 끈다(시험용).
     const contractSavedOn = () => { try { return JSON.parse(window.localStorage.getItem(CONTRACT_STORE_KEY) || 'null')?.on !== false; } catch (e) { return true; } };
     const labSwitch = new URLSearchParams(window.location.search).get('lab');
-    let contractLab = labSwitch === 'contract' || (labSwitch !== 'classic' && contractSavedOn());
+    // 슬롯 소환전 1단계(시험 스위치 ?lab=summon, docs/plans/2026-11-20-slot-summon-plan.md): 계약전 · 릴 대신 소환전 규칙으로 둔다.
+    const summonLab = labSwitch === 'summon';
+    let contractLab = !summonLab && (labSwitch === 'contract' || (labSwitch !== 'classic' && contractSavedOn()));
+    let summonHud = null;             // src/fx/summonHud.js(늦게 받는다)
+    let summonArmy = null;            // 이번 판 군단 id
+    let summonState = 'none';         // 'playing' | 'finished' — 기록이 「한 판 더」를 가르는 데 쓴다
+    let summonAtPull = { w: 0, b: 0 };   // 마지막으로 당겼을 때까지 잡은 수
+    let summonPulls = { w: 0, b: 0 };
+    let summonBusy = false;           // 릴이 돌고 말이 떨어지는 중 — 판을 누를 수 없다
+    let summonStore = sanitizeSummonStore((() => { try { return JSON.parse(window.localStorage.getItem(SUMMON_KEY) || 'null'); } catch (e) { return null; } })());
+    const saveSummonStore = () => { try { window.localStorage.setItem(SUMMON_KEY, JSON.stringify(summonStore)); } catch (e) { /* 막히면 기록만 잃는다 */ } };
+    const summonCaptures = () => ({ w: capturedByWhite, b: capturedByBlack });
+    if (summonLab) {
+      sfx.preload?.();
+      import('./fx/summonHud.js').then((m) => {
+        summonHud = m.createSummonHud({ onLever: () => pullSummonLever(playerColor), sound: (name, pitch = 1) => sfx.play(name, 0, pitch) });
+        summonHud.show();
+        refreshSummon();
+        if (summonArmy && summonState === 'playing' && !moveHistory.length) summonHud.rollArmy(SUMMON_ARMIES[summonArmy]);
+      });
+    }
+    /** 소환전 판을 차린다: 두 진영에 같은 군단. resetChessBoard 가 32칸 대신 부른다. */
+    function setupSummonBoard() {
+      summonStore = summonStarted(summonStore, (summonArmy = pickArmy(Math.random())), summonState === 'none' ? null : summonState);
+      saveSummonStore();
+      summonState = 'playing';
+      summonAtPull = { w: 0, b: 0 };
+      summonPulls = { w: 0, b: 0 };
+      summonBusy = false;
+      for (const p of summonSetup(summonArmy)) {
+        const { r, c } = squareRC(p.sq);
+        boardState[r][c] = instantiatePiece(TYPE_FROM_LETTER[p.type], p.color, r, c);
+      }
+      syncRefereeFromBoard('w');
+      summonHud?.rollArmy(SUMMON_ARMIES[summonArmy]);
+    }
+    /** 레버 단추와 보석 줄을 지금 판에 맞춘다. */
+    function summonCanPull(color) {
+      if (!summonLab || summonState !== 'playing' || gameOver || summonBusy || isAnimatingMove || currentTurn !== color) return false;
+      if (referee.inCheck(color)) return false;
+      return summonLeverReady(summonCaptures()[color], summonAtPull[color]);
+    }
+    function refreshSummon() {
+      if (!summonHud) return;
+      const cap = summonCaptures();
+      const me = playerColor === 'b' ? 'b' : 'w';
+      const them = me === 'w' ? 'b' : 'w';
+      const ready = summonCanPull(me);
+      const charged = summonState === 'playing' && summonLeverReady(cap[me], summonAtPull[me]);
+      const why = gameOver ? '판 끝' : charged && currentTurn !== me ? '내 차례에' : charged && referee.inCheck(me) ? '체크 중' : '잡으면 충전';
+      summonHud.update({ mineN: cap[me], theirsN: cap[them], need: SUMMON_NEED, ready, why });
+    }
+    /** 레버: 릴을 돌려 나온 말을 뒷줄에 떨어뜨린다. 공짜다 — 당긴 쪽이 이어서 수를 둔다. */
+    async function pullSummonLever(color) {
+      if (!summonCanPull(color)) return false;
+      summonBusy = true;
+      summonAtPull[color] = summonCaptures()[color];
+      summonPulls[color] += 1;
+      refreshSummon();
+      const spin = spinSummonReel(Math.random);
+      sfx.play('slotLever', 0, 1);
+      if (summonHud) await summonHud.rollLever(spin.types, { who: color === playerColor ? 'mine' : 'theirs', isStar: spin.star });
+      if (summonState !== 'playing' || gameOver) { summonBusy = false; return false; }   // 그 사이 새 판을 열었다
+      const drops = summonDrops(referee.fen(), color, spin.types);
+      for (const d of drops) {
+        const { r, c } = squareRC(d.sq);
+        const piece = instantiatePiece(TYPE_FROM_LETTER[d.type], color, r, c);
+        piece.hasMoved = true;
+        boardState[r][c] = piece;
+        if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches && piece.mesh) {
+          entranceDrops.push({ mesh: piece.mesh, y: piece.mesh.position.y, delay: entranceDrops.length * 0.12 });
+          piece.mesh.position.y += ENTRANCE_DROP;
+          piece.mesh.visible = false;
+          entranceT = 0;
+        }
+      }
+      syncRefereeFromBoard(currentTurn);
+      renderer.shadowMap.needsUpdate = true;
+      summonBusy = false;
+      lastSummonDrop = { color, types: spin.types, star: spin.star, squares: drops.map((d) => d.sq) };
+      updateTurnUI();
+      return true;
+    }
+    let lastSummonDrop = null;
+    function finishSummon(result, plies) {
+      if (summonState !== 'playing') return;
+      summonState = 'finished';
+      const ai = playerColor === 'w' ? 'b' : 'w';
+      summonStore = summonFinished(summonStore, { result, plies, pulls: summonPulls[playerColor] || 0, aiPulls: summonPulls[ai] || 0 });
+      saveSummonStore();
+    }
     if (contractLab) { loadShellReel(); sfx.preload?.(); }
     let contract = null;          // 이번 판의 계약 세트(시험 중에만)
     let contractGames = 0;        // 이 접속에서 시작한 계약 판 수 — 첫 두 판은 고정 세트
@@ -1180,6 +1284,10 @@ export function initWizardChess() {
     let hudDirty = false;
     let contractPliesLeft = CONTRACT_PLY_LIMIT;
     let lastContractEnd = null;
+    // 오늘의 계약(4단계): 하루에 하나, 모두 같은 세트 · 같은 상대. `dailyKey` 가 있으면 이 판이 그 날의 판이다.
+    let dailyKey = null;
+    let dailyPending = null;       // startDaily 가 적어 두면 다음 판 초기화가 가져간다
+    let dailyStore = (() => { try { return sanitizeDailyStore(JSON.parse(window.localStorage.getItem(DAILY_KEY) || 'null')); } catch (e) { return sanitizeDailyStore(null); } })();
     let hudWide = null;
     let hudEnded = false;
     // IR-1 「지기 전에 보인다」: 상대가 계약을 아는 정도(사다리), 금빛 결정타·위험 방패가 붙을 말, 아차 방지의 마지막 경고.
@@ -1272,6 +1380,37 @@ export function initWizardChess() {
       const ok = await loadRushPuzzle();
       if (!ok) { rush = null; rushBar.hide(); }
       return ok;
+    }
+    /** 오늘의 계약을 연다: 백으로, 그날의 세트로, 누구에게나 같은 상대와. 그날 첫 판만 기록에 남는다. */
+    function startDaily(force = false) {
+      if (!contractLab || gameMode !== 'single' || isAnimatingMove || rushLoading || scriptedGameActive) return false;
+      if (!force && askToQuit('daily')) return false;   // 두던 판이 있으면 먼저 묻는다(QuitDialog → quitNow('daily'))
+      if (rush) closeRush();
+      puzzle = null;
+      puzzleBar?.hide();
+      playerColor = 'w';
+      dailyPending = dayKey();
+      resetChessBoard(true, false);
+      return dailyKey;
+    }
+    /** 오늘의 기록을 글자로 내보낸다: 공유 창이 있으면 그것, 없으면 복사. 사용자가 단추를 눌렀을 때만 부른다. */
+    async function shareDaily() {
+      const key = lastContractEnd?.daily?.key || dayKey();
+      const rec = dailyStore.days[key];
+      if (!rec) return { ok: false, how: 'none', text: '' };
+      const text = dailyShareText(rec, dailyStore.last === key ? dailyStore.streak : 0);
+      if (typeof navigator.share === 'function' && matchMedia('(pointer: coarse)').matches) {
+        try { await navigator.share({ text }); return { ok: true, how: 'share', text }; } catch (e) { if (e?.name === 'AbortError') return { ok: false, how: 'share', text }; }
+      }
+      try { await navigator.clipboard.writeText(text); return { ok: true, how: 'copy', text }; } catch (e) { /* 아래 옛 방식으로 */ }
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text; ta.style.cssText = 'position:fixed;left:-999px;top:0;opacity:0';
+        document.body.appendChild(ta); ta.select();
+        const ok = document.execCommand('copy');
+        ta.remove();
+        return { ok, how: 'copy', text };
+      } catch (e) { return { ok: false, how: 'copy', text }; }
     }
     function endRush() {
       const prev = rushLib.sanitizeRushStore(rushStore).best;
@@ -2468,7 +2607,7 @@ let engineStarted = false;
     }
     // 잠그고 다시 돌리기(2단계): 첫 수 전에, 한 판에 한 번. 잭팟 판과 익히는 첫 두 판, 연습 문제에서는 없다.
     function respinOffer() {
-      if (!contract || puzzle || contractRespun || isJackpot(contract) || contractStore.games < FIRST_GAMES || moveHistory.length) return null;
+      if (!contract || puzzle || dailyKey || contractRespun || isJackpot(contract) || contractStore.games < FIRST_GAMES || moveHistory.length) return null;   // 오늘의 계약은 모두 같은 세트라 다시 돌리지 않는다
       return { lockable: [0, 1, 2].map((i) => respinPool(contract, i).length > 0), pick: (lock) => respinContract(lock) };
     }
     /** 계약을 다시 뽑는다. `lock` 은 그대로 둘 목표 칸(없으면 셋 다). 바뀐 세트와 릴 차례를 돌려준다. */
@@ -2549,7 +2688,7 @@ let engineStarted = false;
     }
     /** 내가 지금 「셋 다 채우기」를 걸 수 있는가. */
     function wagerOpen() {
-      if (!contract || puzzle || gameOver || !contractState || (playerColor !== 'w' && playerColor !== 'b')) return false;
+      if (!contract || puzzle || dailyKey || gameOver || !contractState || (playerColor !== 'w' && playerColor !== 'b')) return false;
       if (contractStore.games < FIRST_GAMES || !contractRevealed.every(Boolean)) return false;
       const other = playerColor === 'w' ? 'b' : 'w';
       return canWager(contract, contractState, playerColor, contractWager, piecesLeft(other));
@@ -2652,7 +2791,7 @@ let engineStarted = false;
       }
       const wide = camera.aspect > 1.05;
       if (hudGame !== gameId || hudSet !== contract) {
-        contractHud.show(contract, playerColor, wide, RUNG_NAMES[contractRung]);
+        contractHud.show(contract, playerColor, wide, dailyKey ? `오늘의 계약 ${dailyKey.slice(5).replace('-', '/')}` : RUNG_NAMES[contractRung]);
         hudGame = gameId;
         hudSet = contract;
         hudWide = wide;
@@ -2685,7 +2824,7 @@ let engineStarted = false;
         hudEnded = ended;
         if (ended) {
           const me = playerColor === 'b' ? 'b' : 'w';
-          contractHud.finish({ reason: lastContractEnd.reason, result: lastContractEnd.result, mine: contractState[me], theirs: contractState[me === 'w' ? 'b' : 'w'], note: rungNote, coins: lastContractEnd.coins, jackpot: lastContractEnd.jackpot, respun: lastContractEnd.respun, wager: lastContractEnd.wager, pot: lastContractEnd.pot, carried: lastContractEnd.carried, lostPot: lastContractEnd.lostPot, work: lastContractEnd.work, gems: contractGems, missed: missedOffer ? () => startMissed() : null });
+          contractHud.finish({ reason: lastContractEnd.reason, result: lastContractEnd.result, mine: contractState[me], theirs: contractState[me === 'w' ? 'b' : 'w'], note: rungNote, coins: lastContractEnd.coins, jackpot: lastContractEnd.jackpot, respun: lastContractEnd.respun, wager: lastContractEnd.wager, pot: lastContractEnd.pot, carried: lastContractEnd.carried, lostPot: lastContractEnd.lostPot, work: lastContractEnd.work, daily: lastContractEnd.daily ? { ...lastContractEnd.daily, share: () => shareDaily() } : null, gems: contractGems, missed: missedOffer ? () => startMissed() : null });
         } else contractHud.resume(wide);
       }
       contractHud.tick(dt);
@@ -3669,14 +3808,18 @@ let engineStarted = false;
         scriptCursor = 0;
       }
 
-      const backRow = ['rook', 'knight', 'bishop', 'queen', 'king', 'bishop', 'knight', 'rook'];
-      for (let c = 0; c < 8; c++) {
-        boardState[7][c] = instantiatePiece(backRow[c], 'w', 7, c);
-        boardState[6][c] = instantiatePiece('pawn', 'w', 6, c);
-        boardState[1][c] = instantiatePiece('pawn', 'b', 1, c);
-        boardState[0][c] = instantiatePiece(backRow[c], 'b', 0, c);
+      if (summonLab && gameMode === 'single' && !scriptedGameActive) {
+        setupSummonBoard();
+      } else {
+        const backRow = ['rook', 'knight', 'bishop', 'queen', 'king', 'bishop', 'knight', 'rook'];
+        for (let c = 0; c < 8; c++) {
+          boardState[7][c] = instantiatePiece(backRow[c], 'w', 7, c);
+          boardState[6][c] = instantiatePiece('pawn', 'w', 6, c);
+          boardState[1][c] = instantiatePiece('pawn', 'b', 1, c);
+          boardState[0][c] = instantiatePiece(backRow[c], 'b', 0, c);
+        }
+        referee.reset();
       }
-      referee.reset();
       saveResume();
 
       if (orientCamera) {
@@ -3697,6 +3840,10 @@ let engineStarted = false;
       contract = contractGame ? pickContract(Math.random(), contractStore.games) : null;
       if (contract) contractGames += 1;
       contractRung = contractStore.rung;
+      // 오늘의 계약: 세트는 날짜에서, 상대는 누구에게나 같은 칸(계약을 다 아는 상대)
+      dailyKey = contractGame && dailyPending ? dailyPending : null;
+      dailyPending = null;
+      if (dailyKey) { contract = dailySet(dailyKey); contractRung = RUNG_FULL; }
       rungNote = '';
       oopsKey = '';
       contractState = null;
@@ -3923,7 +4070,7 @@ let engineStarted = false;
 
     // Takes back the player's last move and the reply. The referee undoes the moves itself, so the game record stays whole.
     function takeBackMove() {
-      if (gameMode !== 'single' || scriptedGameActive || isAnimatingMove || gameOver || currentTurn !== playerColor || puzzle) return false;
+      if (gameMode !== 'single' || scriptedGameActive || isAnimatingMove || gameOver || currentTurn !== playerColor || puzzle || dailyKey || summonLab) return false;   // 오늘의 계약은 무르지 않는다(같은 상대 · 첫 판 기록)
       if (moveHistory.length < 2 || referee.history().length < 2) return false;
       referee.undo();
       referee.undo();
@@ -3938,13 +4085,14 @@ let engineStarted = false;
     // (src/rules/resume.js). A finished, multiplayer, scripted or empty game keeps nothing.
     function saveResume() {
       if (puzzle) return;   // 연습 국면은 이어 할 판이 아니다 — 남아 있던 기록도 그대로 둔다
+      if (summonLab) return;   // 소환전(시험): 증원은 수 목록에 없어 이어 하기가 되살리지 못한다 — 저장하지 않고, 보통 판의 기록도 건드리지 않는다
       try {
         const history = referee.history();
         if (gameMode !== 'single' || scriptedGameActive || playerColor === 'spectator' || gameOver || !history.length) {
           window.localStorage.removeItem(RESUME_KEY);
           return;
         }
-        window.localStorage.setItem(RESUME_KEY, JSON.stringify(resumeRecord({ gameId, color: playerColor, rivalId: activeRivalId, history, contract: contract ? contract.id : null, respun: Boolean(contract && contractRespun), wager: contract && contractWager.w ? contractWager.by || playerColor : null })));
+        window.localStorage.setItem(RESUME_KEY, JSON.stringify(resumeRecord({ gameId, color: playerColor, rivalId: activeRivalId, history, contract: contract ? contract.id : null, daily: contract ? dailyKey : null, respun: Boolean(contract && contractRespun), wager: contract && contractWager.w ? contractWager.by || playerColor : null })));
       } catch (e) { /* a blocked store only loses the resume */ }
     }
 
@@ -3986,6 +4134,9 @@ let engineStarted = false;
       contractWager = contract && record.wager ? { w: true, b: true, by: record.wager } : { w: false, b: false };
       wagerSeen = Boolean(contractWager.w);
       contractRung = contractStore.rung;
+      dailyKey = contract && record.daily && dailySet(record.daily) === contract ? record.daily : null;
+      dailyPending = null;
+      if (dailyKey) contractRung = RUNG_FULL;
       oopsKey = '';
       reelPendingFor = 0;
       shellReel?.cancel();
@@ -5165,6 +5316,10 @@ let engineStarted = false;
       // 계약전(SC-1): AI 도 같은 게임을 안다 — 양쪽 진도와 남은 차례를 함께 넘긴다.
       // IR-1: 상대는 사다리 칸만큼만 계약을 안다 — 입문은 모르고, 초급은 제 목표만 노린다.
       const contractOpt = contract ? contractAiState(contract, referee.history(), undefined, contractRung, color, contractWager) : undefined;
+      // 오늘의 계약: 단계 · 실수율은 고정, 무작위는 날짜와 반수에서 — 같은 수를 두면 누구에게나 같은 수가 돌아온다.
+      if (dailyKey && contract) return { fen: referee.fen(), opts: { level: 'normal', history, contract: contractOpt, seed: dailyMoveSeed(dailyKey, history.length) } };
+      // 소환전: 0단계 시뮬과 같은 상대(보통 단계, 킹 밖의 아무 말 셋)
+      if (summonLab && summonState === 'playing') return { fen: referee.fen(), opts: { level: 'normal', history, contract: summonAiContract(summonCaptures(), moveHistory.length) } };
       return { fen: referee.fen(), opts: { level, history, slip: rival ? rival.mistake : freePlay.mistake, blind: rival ? 0 : freePlay.blind, contract: contractOpt } };
     }
     function engineMoveOf(pick) {
@@ -5370,6 +5525,9 @@ let engineStarted = false;
       if (gameMode !== 'single' || !aiAutoPlay) return;
 
       const aiColor = playerColor === 'w' ? 'b' : 'w';
+      // 소환전: 상대도 레버가 차면 먼저 당기고(공짜) 나서 둔다
+      if (currentTurn === aiColor && summonCanPull(aiColor)) { pullSummonLever(aiColor).then(() => maybeScheduleAIMove()); return; }
+      if (currentTurn === aiColor && summonBusy) return;
       if (currentTurn === aiColor) {
         aiTimer = setTimeout(() => {
           aiTimer = null;
@@ -6268,8 +6426,25 @@ let engineStarted = false;
       // 「킹만 남음」 말고는 기물 부족으로 끝내지 않는다 — 메이트가 안 돼도 목표 포획으로 이길 수 있다.
       const verdict = contract && referee.turn() === currentTurn ? contractVerdict(contract, referee.history(), referee.contractStandard(), undefined, contractWager) : null;
       const endReason = verdict && stdReason === 'insufficient' ? null : stdReason;
+      // 소환전: 셋을 먼저 잡으면 왕관, 상한에서는 많이 잡은 쪽(체크메이트 · 스테일메이트는 아래 보통 판정)
+      const summonEnd = summonLab && summonState === 'playing' && !gameOver ? summonVerdict(summonCaptures(), moveHistory.length) : null;
 
-      if (verdict?.over && (verdict.reason === 'contract' || verdict.reason === 'hill' || verdict.reason === 'limit' || verdict.reason === 'kings')) {
+      if (summonEnd) {
+        gameOver = true;
+        const cap = summonCaptures();
+        const sideName = (c) => (c === playerColor ? '내' : '상대');
+        const result = !summonEnd.winner ? 'draw' : summonEnd.winner === playerColor ? 'win' : 'loss';
+        const line = summonEnd.reason === 'summon' ? `${sideName(summonEnd.winner)} 왕관 — 말 셋을 먼저 잡았습니다 (${cap.w} 대 ${cap.b})`
+          : summonEnd.winner ? `24차례 끝 — ${sideName(summonEnd.winner)} 승리 (${cap.w} 대 ${cap.b})` : `24차례 끝 — 무승부 (${cap.w} 대 ${cap.b})`;
+        turnText.textContent = summonEnd.reason === 'summon' ? `${sideName(summonEnd.winner)} 왕관` : '24차례 판정';
+        showDrawBanner(line);
+        document.getElementById('checkmate-crown').textContent = result === 'win' ? '👑' : result === 'loss' ? '🏳️' : '🤝';
+        document.getElementById('checkmate-title').textContent = result === 'win' ? '왕관 완성' : result === 'loss' ? '상대가 왕관' : t.drawTitle;
+        sfx.play(result === 'win' ? 'mate' : result === 'loss' ? 'lose' : 'draw', 0.25);
+        if (summonEnd.winner) playFlourish(kingOf(summonEnd.winner), 'roar');
+        finishSummon(result, moveHistory.length);
+        reportGameEnd(result, { reason: summonEnd.reason });
+      } else if (verdict?.over && (verdict.reason === 'contract' || verdict.reason === 'hill' || verdict.reason === 'limit' || verdict.reason === 'kings')) {
         if (!gameOver) {
           gameOver = true;
           const { w, b } = verdict.progress;
@@ -6299,14 +6474,17 @@ let engineStarted = false;
             if (!contract) awardRivalWin(currentTurn === 'w' ? 'b' : 'w');   // 계약전은 라이벌 사다리에 닿지 않는다
             triggerCheckmateSequence(currentTurn, currentTurn === 'w' ? 'b' : 'w');
           }
+          if (summonLab) finishSummon(currentTurn === playerColor ? 'loss' : 'win', moveHistory.length);
           reportGameEnd(currentTurn === playerColor ? 'loss' : 'win', { reason: 'checkmate' });
         } else if (endReason === 'stalemate' || legalMoves.length === 0) {
           turnText.textContent = t.stalemate;
           showDrawBanner(t.stalemate);
+          if (summonLab) finishSummon('draw', moveHistory.length);
           reportGameEnd('draw', { reason: 'stalemate' });
         } else {
           turnText.textContent = (t.drawBy && t.drawBy(endReason)) || t.stalemate;
           showDrawBanner(turnText.textContent);
+          if (summonLab) finishSummon('draw', moveHistory.length);
           reportGameEnd('draw', { reason: endReason });
         }
       } else {
@@ -6360,6 +6538,7 @@ let engineStarted = false;
         }
       }
       if (typeof updateScriptBarUI === 'function') updateScriptBarUI();
+      refreshSummon();
     }
 
     // =========================================================================
@@ -6490,7 +6669,7 @@ let engineStarted = false;
     function boardTap(target) {
       // 소라 릴이 도는 중에 누르면 바로 목표를 공개한다. 누르기는 삼키지 않는다 — 말 고르기는 그대로 된다.
       if (shellReel?.revealing()) shellReel.skip();
-      if (gameOver) return;
+      if (gameOver || summonBusy) return;   // 소환전: 증원이 떨어지는 동안은 판을 누를 수 없다
       // DR-2a: while waiting for the turn a tap on my piece (or its move) is a premove.
       if (premoveTap(target)) return;
       // DR-1c: a tap while a move plays hurries it along; it never selects anything.
@@ -7050,6 +7229,7 @@ let engineStarted = false;
     function quitNow(kind) {
       if (kind === 'resign') return resign();
       if (kind === 'side') return switchSide();
+      if (kind === 'daily') return startDaily(true);
       return resetChessBoard(true, false);
     }
 
@@ -7395,6 +7575,7 @@ let engineStarted = false;
       // 소라 릴(PP-1, 시험): 스위치 · 지금 릴 돌리기 · 상태.
       // 둘째 인자가 참이면 켜 둠을 저장한다(메뉴의 「왕관 계약전」). 다음 새 판부터 적용된다.
       setContractLab: (on, keep = false) => {
+        if (summonLab) return false;   // 소환전 시험 중에는 계약전을 켜지 않는다
         contractLab = Boolean(on);
         if (contractLab) { loadShellReel(); sfx.preload?.(); }
         if (keep) { contractStore = { ...contractStore, on: contractLab }; try { window.localStorage.setItem(CONTRACT_STORE_KEY, JSON.stringify(contractStore)); } catch (e) { /* */ } }
@@ -7415,10 +7596,14 @@ let engineStarted = false;
       debugReelHopMax: () => reelHops.reduce((m, h) => Math.max(m, (h.mesh.position.y - h.baseY) / BOARD_SQ_SIZE), 0),
       debugReelOffBase: () => boardState.flat().filter((p) => p?.mesh && p.rig !== 'statue' && Math.abs(p.mesh.position.y - BOARD_SURFACE_Y) > 1e-6).length,
       // 현상 딱지 · 매치 포인트 무대(PP-1 ②·⑤) 상태.
+      // 슬롯 소환전(?lab=summon): 상태 · 레버(검증 스크립트는 진짜 단추를 누르고, 이건 확인용)
+      debugSummon: () => ({ on: summonLab, army: summonArmy, state: summonState, captures: summonCaptures(), atPull: { ...summonAtPull }, pulls: { ...summonPulls }, busy: summonBusy,
+        ready: summonCanPull(playerColor), plies: moveHistory.length, last: lastSummonDrop, store: summonStore, hud: Boolean(summonHud), fen: referee.fen() }),
+      summonPull: () => pullSummonLever(playerColor),
       debugContract: () => ({
         stage: contractStageNow, mix: +stageMix.toFixed(3), revealed: contractRevealed.slice(), finalShown: finalPointShown, hotPieces: contractHot.size,
         set: contract ? contract.id : null, pliesLeft: contractPliesLeft, gameOver, end: lastContractEnd && { ...lastContractEnd },
-        respun: contractRespun, offered: contractOffered, wager: { ...contractWager }, wagerOpen: wagerOpen(), need: contractState ? { ...contractState.need } : null,
+        daily: dailyKey, respun: contractRespun, offered: contractOffered, wager: { ...contractWager }, wagerOpen: wagerOpen(), need: contractState ? { ...contractState.need } : null,
         hill: hillNow ? { sq: hillNow.sq, held: hillNow.held, winner: hillNow.winner, left: hillLeft, mark: Boolean(hillMark?.visible) } : null, pot: contractStore.pot || 0,
         store: { games: contractStore.games, win: contractStore.win, loss: contractStore.loss, draw: contractStore.draw },
         hud: contractHud ? contractHud.state() : null,
@@ -7434,6 +7619,10 @@ let engineStarted = false;
       startMissedCrown: () => startMissed(),
       // 왕관 러시
       startRush: () => startRush(),
+      // 오늘의 계약: 여는 것 · 상태(오늘 열쇠, 이 판이 그 판인가, 오늘 뒀나, 연속 일수) · 기록을 글자로 내보내기
+      startDaily: () => startDaily(),
+      dailyState: () => { const key = dayKey(); return { key, active: dailyKey, done: dailyDone(dailyStore, key), streak: dailyStore.last && (dailyStore.last === key || dailyStore.last === dayKey(Date.now() - 86400000)) ? dailyStore.streak : 0, best: dailyStore.best, today: dailyStore.days[key] ? { ...dailyStore.days[key] } : null, set: dailySet(key).id }; },
+      shareDaily: () => shareDaily(),
       closeRush: () => closeRush(),
       debugRush: () => ({ rush: rush && { ...rush, order: undefined }, loading: rushLoading, store: rushStore, count: rushData ? rushData.length : 0, bar: rushBar ? rushBar.state() : null }),
       debugPuzzle: () => ({ loaded: Boolean(puzzleLib), count: puzzleData ? puzzleData.length : 0, puzzle: puzzle && { ...puzzle }, missed: missedOffer && { ply: missedOffer.ply, answers: missedOffer.answers.slice() }, practiceDone: Boolean(contractStore.practice), stats: { ...puzzleStats }, bar: puzzleBar ? puzzleBar.state() : null, resume: (() => { try { return window.localStorage.getItem(RESUME_KEY) !== null; } catch (e) { return null; } })() }),

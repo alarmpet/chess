@@ -15,7 +15,7 @@ function cellsOf(chess, moved) {
 }
 
 /** What gets stored: enough to replay, nothing about cards or the island. */
-export function resumeRecord({ gameId, color, rivalId = null, history, contract = null, respun = false, wager = null }) {
+export function resumeRecord({ gameId, color, rivalId = null, history, contract = null, respun = false, wager = null, daily = null }) {
   const record = {
     v: 1,
     gameId: gameId >>> 0,
@@ -29,6 +29,8 @@ export function resumeRecord({ gameId, color, rivalId = null, history, contract 
     // 2단계: 다시 돌린 판(보상 0.7배)과 건 판(양쪽 다 보석 셋, 건 색)도 같이 둔다
     if (respun) record.respun = true;
     if (wager === 'w' || wager === 'b') record.wager = wager;
+    // 오늘의 계약: 그 판의 날짜 열쇠 — 이어 해도 같은 날의 판, 같은 상대
+    if (typeof daily === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(daily)) record.daily = daily;
   }
   return record;
 }
@@ -47,6 +49,7 @@ export function sanitizeResume(raw) {
     record.contract = raw.contract;
     if (raw.respun === true) record.respun = true;
     if (raw.wager === 'w' || raw.wager === 'b') record.wager = raw.wager;
+    if (typeof raw.daily === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.daily)) record.daily = raw.daily;
   }
   return replayResume(record) ? record : null;
 }

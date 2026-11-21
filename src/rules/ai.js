@@ -109,7 +109,7 @@ function contractContext(c) {
 function goalAt(color, type) {
   const goals = ctx.goals;
   const counts = ctx.counts[color];
-  for (let i = 0; i < goals.length; i++) if (goals[i].type === type && counts[i] < goals[i].count) return i;
+  for (let i = 0; i < goals.length; i++) if ((goals[i].type === type || goals[i].type === '*') && counts[i] < goals[i].count) return i;   // '*' = 킹 밖의 아무 말(소환전)
   return -1;
 }
 /** 이 수가 둔 쪽의 계약을 완성하는가(= 판이 끝나는 잡기). */
@@ -317,10 +317,17 @@ export function rootScores(fen, { depth = 2 } = {}) {
 export function chooseMove(fen, opts = {}) {
   ctx = contractContext(opts.contract);
   try {
-    return pickMove(fen, opts);
+    // 오늘의 계약: `seed`(정수)를 주면 무작위가 그 시드에서 나온다 — 같은 국면 · 같은 시드면 어디서나 같은 수.
+    // (함수는 워커로 못 넘어가서 숫자로 받는다.)
+    return pickMove(fen, Number.isFinite(opts.seed) ? { ...opts, rand: seedRand(opts.seed) } : opts);
   } finally {
     ctx = null;
   }
+}
+/** 시드 하나로 만드는 0 이상 1 미만의 난수열(mulberry32 — src/rules/dailyContract.js 의 seededRand 와 같은 식). */
+function seedRand(seed) {
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 function pickMove(fen, { level = 'normal', history = [], rand = Math.random, slip, only, blind = 0 } = {}) {
   const chess = new Chess(fen);

@@ -1,0 +1,290 @@
+{
+ "url": "http://localhost:3000/?lab=summon",
+ "at": "2026-11-21T07:03:29.294Z",
+ "pass": 12,
+ "total": 12,
+ "rows": [
+  {
+   "item": "desk 판 차리기",
+   "want": "?lab=summon → 소환전 · 군단 하나 · 킹 둘 + 말 열(양쪽 같은 군단, 거울) · 계약전 꺼짐 · 레버 단추는 보이되 「잡으면 충전」",
+   "got": {
+    "army": "nnbbp",
+    "state": "playing",
+    "pieces": 12,
+    "mirror": true,
+    "contractOff": true,
+    "lever": {
+     "on": true,
+     "ready": false,
+     "text": "🎰잡으면 충전",
+     "h": 84,
+     "inside": true,
+     "barInside": true,
+     "gems": [
+      "○○○",
+      "○○○"
+     ]
+    }
+   },
+   "ok": true
+  },
+  {
+   "item": "desk 레버를 진짜로 눌러 증원",
+   "want": "잡으면 레버가 빛남(「레버!」 · 높이 76 이상) → 눌러 릴이 돈다 → 뒷줄에 한 마리(★ 면 둘) · 아직 내 차례(공짜) · 다시 누를 수 없음",
+   "got": {
+    "lever": {
+     "on": true,
+     "ready": true,
+     "text": "🎰레버!",
+     "h": 84,
+     "inside": true,
+     "barInside": true,
+     "gems": [
+      "●○○",
+      "●○○"
+     ]
+    },
+    "pressed": true,
+    "spun": true,
+    "drop": {
+     "color": "w",
+     "types": [
+      "p"
+     ],
+     "star": false,
+     "squares": [
+      "d2"
+     ]
+    },
+    "before": 11,
+    "after": 12,
+    "turn": "w",
+    "plies": [
+     12,
+     12
+    ],
+    "ready": false
+   },
+   "ok": true
+  },
+  {
+   "item": "desk 상대도 레버를 당긴다",
+   "want": "상대가 잡으면 제 차례에 저절로 당기고 이어서 둔다(흑 증원)",
+   "got": {
+    "at": 10,
+    "last": {
+     "color": "b",
+     "types": [
+      "p"
+     ],
+     "star": false,
+     "squares": [
+      "d7"
+     ]
+    },
+    "pulls": {
+     "w": 0,
+     "b": 1
+    }
+   },
+   "ok": true
+  },
+  {
+   "item": "desk 판 끝",
+   "want": "셋을 먼저 잡거나 상한 · 결과 창에 왕관/상대가 왕관/무승부와 「말 셋」 · 기록에 끝난 판 1 · 이어 하기 · 실력 점수는 건드리지 않음 · 드로우콜 100 이하",
+   "got": {
+    "ended": true,
+    "captures": {
+     "w": 3,
+     "b": 1
+    },
+    "plies": 21,
+    "banner": {
+     "title": "왕관 완성",
+     "sub": "내 왕관 — 말 셋을 먼저 잡았습니다 (3 대 1)",
+     "crown": "👑"
+    },
+    "store": {
+     "started": 1,
+     "finished": 1,
+     "last": {
+      "result": "win",
+      "plies": 21,
+      "pulls": 1
+     },
+     "pulls": 1,
+     "aiPulls": 1
+    },
+    "stores": {
+     "resume": null,
+     "skill": null
+    },
+    "calls": 47,
+    "turns": 11
+   },
+   "ok": true
+  },
+  {
+   "item": "desk 한 판 더",
+   "want": "결과 창의 「새 판」을 진짜로 누르면 새 군단 판 · 기록의 again 1 · started 2",
+   "got": {
+    "pressed": true,
+    "army": "rnb2p",
+    "store": {
+     "started": 2,
+     "again": 1,
+     "quitMid": 0
+    },
+    "pieces": 12
+   },
+   "ok": true
+  },
+  {
+   "item": "desk 오류 없음",
+   "want": "페이지 예외 0",
+   "got": [],
+   "ok": true
+  },
+  {
+   "item": "phone 판 차리기",
+   "want": "?lab=summon → 소환전 · 군단 하나 · 킹 둘 + 말 열(양쪽 같은 군단, 거울) · 계약전 꺼짐 · 레버 단추는 보이되 「잡으면 충전」",
+   "got": {
+    "army": "rnn2p",
+    "state": "playing",
+    "pieces": 12,
+    "mirror": true,
+    "contractOff": true,
+    "lever": {
+     "on": true,
+     "ready": false,
+     "text": "🎰잡으면 충전",
+     "h": 76,
+     "inside": true,
+     "barInside": true,
+     "gems": [
+      "○○○",
+      "○○○"
+     ]
+    }
+   },
+   "ok": true
+  },
+  {
+   "item": "phone 레버를 진짜로 눌러 증원",
+   "want": "잡으면 레버가 빛남(「레버!」 · 높이 76 이상) → 눌러 릴이 돈다 → 뒷줄에 한 마리(★ 면 둘) · 아직 내 차례(공짜) · 다시 누를 수 없음",
+   "got": {
+    "lever": {
+     "on": true,
+     "ready": true,
+     "text": "🎰레버!",
+     "h": 76,
+     "inside": true,
+     "barInside": true,
+     "gems": [
+      "●○○",
+      "●○○"
+     ]
+    },
+    "pressed": true,
+    "spun": true,
+    "drop": {
+     "color": "w",
+     "types": [
+      "r"
+     ],
+     "star": false,
+     "squares": [
+      "d1"
+     ]
+    },
+    "before": 10,
+    "after": 11,
+    "turn": "w",
+    "plies": [
+     8,
+     8
+    ],
+    "ready": false
+   },
+   "ok": true
+  },
+  {
+   "item": "phone 상대도 레버를 당긴다",
+   "want": "상대가 잡으면 제 차례에 저절로 당기고 이어서 둔다(흑 증원)",
+   "got": {
+    "at": 10,
+    "last": {
+     "color": "b",
+     "types": [
+      "p"
+     ],
+     "star": false,
+     "squares": [
+      "d7"
+     ]
+    },
+    "pulls": {
+     "w": 1,
+     "b": 1
+    }
+   },
+   "ok": true
+  },
+  {
+   "item": "phone 판 끝",
+   "want": "셋을 먼저 잡거나 상한 · 결과 창에 왕관/상대가 왕관/무승부와 「말 셋」 · 기록에 끝난 판 1 · 이어 하기 · 실력 점수는 건드리지 않음 · 드로우콜 100 이하",
+   "got": {
+    "ended": true,
+    "captures": {
+     "w": 3,
+     "b": 1
+    },
+    "plies": 11,
+    "banner": {
+     "title": "왕관 완성",
+     "sub": "내 왕관 — 말 셋을 먼저 잡았습니다 (3 대 1)",
+     "crown": "👑"
+    },
+    "store": {
+     "started": 1,
+     "finished": 1,
+     "last": {
+      "result": "win",
+      "plies": 11,
+      "pulls": 1
+     },
+     "pulls": 1,
+     "aiPulls": 1
+    },
+    "stores": {
+     "resume": null,
+     "skill": null
+    },
+    "calls": 45,
+    "turns": 6
+   },
+   "ok": true
+  },
+  {
+   "item": "phone 한 판 더",
+   "want": "결과 창의 「새 판」을 진짜로 누르면 새 군단 판 · 기록의 again 1 · started 2",
+   "got": {
+    "pressed": true,
+    "army": "nnbbp",
+    "store": {
+     "started": 2,
+     "again": 1,
+     "quitMid": 0
+    },
+    "pieces": 12
+   },
+   "ok": true
+  },
+  {
+   "item": "phone 오류 없음",
+   "want": "페이지 예외 0",
+   "got": [],
+   "ok": true
+  }
+ ]
+}
