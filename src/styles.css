@@ -243,6 +243,8 @@ body.cinematic-ui-hidden #hud-bottom {
 }
 
 /* Gothic Cathedral Checkmate Proclamation Banner */
+/* 필살기 동안 결과 창을 잠깐 가린다(src/wizardChessEngine.js playLadder) */
+body.fx-hold #checkmate-overlay { opacity: 0 !important; pointer-events: none !important; }
 #checkmate-overlay {
   position: fixed;
   inset: 0;

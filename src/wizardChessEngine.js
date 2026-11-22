@@ -16,6 +16,7 @@ import { SIGNATURE_WORD, createSignatureFx } from './fx/signatureFx.js';
 import { FIRST_GAMES, canWager, contractById, contractProgress, contractStage, isJackpot, openGoals, pickContract, respinLayout, respinPick, respinPool, wagerNeed } from './rules/contractSets.js';
 import { CONTRACT_PLY_LIMIT, CONTRACT_STORE_KEY, HILL_HOLD, HILL_OVERTIME, RUNG_FULL, RUNG_NAMES, addContractResult, contractAiState, contractCoins, contractVerdict, sanitizeContractStore } from './rules/contractGame.js';
 import { dangerSquares, finishersAt, oopsCheck } from './rules/contractGuard.js';
+import { captureStreak, contractLadder, plainLadder, summonLadder } from './fx/fxLadder.js';
 import { SUMMON_KEY, SUMMON_NEED, pickArmy, SUMMON_ARMIES, sanitizeSummonStore, spinSummonReel, summonAiContract, summonDrops, summonFinished, summonLeverReady, summonSetup, summonStarted, summonVerdict } from './rules/summonGame.js';
 import { buildSeaBiome, daylightEnvironment } from './fx/seaBiome.js';
 import { ISLAND_LOOKS, ISLAND_SKY, PALETTES, coastProfile, islandHeightmap } from './village/islandNoise.js';
@@ -1093,6 +1094,79 @@ export function initWizardChess() {
     // 겹친 타격 불빛(GX-3): 늦게 받는다 — 받기 전의 잡기는 예전 효과만 난다.
     let hitGlow = null;
     import('./fx/hitGlow.js').then((m) => { hitGlow = m.createHitGlow(scene, { square: BOARD_SQ_SIZE }); }).catch(() => {});
+    // 필살기 · 도파민 사다리(docs/plans/2026-11-22-skill-fx-plan.md PR 1): 늦게 받는다 — 받기 전의 판은 예전 효과만 난다.
+    let finisherFx = null;
+    import('./fx/finisherFx.js').then((m) => { finisherFx = m.createFinisherFx(scene, camera, { square: BOARD_SQ_SIZE, surfaceY: BOARD_SURFACE_Y }); finisherTiming = m.FINISHER_TIMING; }).catch(() => {});
+    let finisherTiming = null;
+    let ladderLast = null;          // 마지막으로 고른 계단(확인용)
+    const ladderLog = [];           // 최근 계단들(확인용 — AI 의 답수가 마지막을 덮어써도 남는다)
+    const ladderCount = [0, 0, 0, 0, 0];
+    let fxHoldTimer = 0;
+    // 사다리를 그려도 되는가: 흔들림을 끄거나(흔들림 줄이기 포함) 화면 보정을 끄면 예전 효과만.
+    let ladderFxForcedOff = false;   // 확인용: 같은 장면을 연출만 빼고 견줄 때(setLadderFx(false))
+    const ladderFxOn = () => Boolean(finisherFx) && !ladderFxForcedOff && shakeAllowed() && fxSettings().post !== false;
+    /** 월드 자리 → 화면(client) 좌표. 화면 밖이면 null. */
+    const screenOf = (v) => {
+      const p = v.clone().project(camera);
+      if (p.z > 1 || Math.abs(p.x) > 1.2 || Math.abs(p.y) > 1.2) return null;
+      const r = renderer.domElement.getBoundingClientRect();
+      return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height };
+    };
+    let tideKick = null;   // 매치 포인트에서 밀물이 한 번 출렁인다 { t, amp }
+    const crownAbove = (color) => { const k = kingOf(color); if (!k?.mesh) return null; const v = k.mesh.position.clone(); v.y = BOARD_SURFACE_Y + BOARD_SQ_SIZE * 1.35; return v; };
+    /** 한 수의 계단을 고르고(fxLadder.js) 그 계단의 연출을 낸다. ground = 맞은 칸(판 위), attackerType = 엔진의 말 이름. */
+    function playLadder(ground, attackerType, moverColor, { capture = true } = {}) {
+      const history = referee.history();
+      const last = history.at(-1);
+      if (!last) return null;
+      let step;
+      if (summonLab && summonState === 'playing') step = summonLadder(capture, summonCaptures()[moverColor] + (capture ? 1 : 0), SUMMON_NEED, /#$/.test(last.san || ''));
+      else if (contract) step = contractLadder(contract, history, wagerNeed(contractWager));
+      else step = plainLadder(history);
+      if (step == null) return null;
+      ladderCount[step] += 1;
+      ladderLast = { step, ply: history.length, attacker: attackerType, mover: moverColor, drawn: false };
+      ladderLog.push(ladderLast);
+      if (ladderLog.length > 12) ladderLog.shift();
+      if (!ladderFxOn()) return step;
+      const crown = crownAbove(moverColor);
+      if (step === 1 || step === 3) {
+        // 보석: HUD 의 왕관 칸으로 날아간다(DOM). 잡을 때 카메라가 다가가 있어 3D 왕관은 화면 밖일 때가 많다 — HUD 가 없으면 3D 빛줄기로.
+        const mine = moverColor === playerColor;
+        const target = summonLab && summonState === 'playing'
+          ? document.querySelector(`#summon-bar .sb-side.${mine ? 'mine' : 'them'} .sb-gems`)
+          : document.querySelector(`#contract-hud .ch-crown${mine ? ':not(.theirs)' : '.theirs'}`);
+        const from = screenOf(ground.clone().setY(BOARD_SURFACE_Y + BOARD_SQ_SIZE * 0.4));
+        if (!(target && from && target.getBoundingClientRect().width > 0 && finisherFx.flyToHud(from, target, attackerType)) && crown) {
+          finisherFx.gem(ground.clone().setY(BOARD_SURFACE_Y + BOARD_SQ_SIZE * 0.4), crown, attackerType);
+        }
+        // 매치 포인트(3): 판 전체가 응답한다 — 원소 고리가 판 끝까지, 판 테두리 맥박, 밀물 한 번 출렁
+        if (step === 3) {
+          finisherFx.stage(new THREE.Vector3(0, BOARD_SURFACE_Y, 0), BOARD_SQ_SIZE * 4, attackerType);
+          tideKick = { t: 0, amp: 0.35 };
+        }
+        ladderLast.drawn = true;
+      } else if (step === 2) {
+        const n = captureStreak(history, moverColor);
+        finisherFx.streak(ground.clone().setY(BOARD_SURFACE_Y), attackerType, n);
+        impactFx.label(ground.clone().setY(BOARD_SURFACE_Y + BOARD_SQ_SIZE * 1.1), `${n}연속!`, 0.11);
+        ladderLast.drawn = true;
+        ladderLast.n = n;
+      } else if (step === 4) {
+        const loser = kingOf(moverColor === 'w' ? 'b' : 'w');
+        const mated = /#$/.test(last.san || '') && loser?.mesh ? new THREE.Vector3(loser.mesh.position.x, BOARD_SURFACE_Y, loser.mesh.position.z) : null;
+        const king = kingOf(moverColor)?.mesh ? kingOf(moverColor).mesh.position.clone().setY(BOARD_SURFACE_Y) : null;
+        const wordAt = ground.clone().setY(BOARD_SURFACE_Y + BOARD_SQ_SIZE * 1.2);
+        finisherFx.finisher(ground.clone().setY(BOARD_SURFACE_Y + BOARD_SQ_SIZE * 0.2), attackerType, king, mated, { word: (i) => { if (i === 2) impactFx.label(wordAt, '쾅!', 0.16); } });
+        ladderLast.drawn = true;
+        // 결과 창은 필살기가 끝난 뒤에 — 판정 · 기록은 그대로, 창만 잠깐 가린다
+        const hold = (finisherTiming?.hold || 1.9) * 1000 / hitFxSlow;
+        document.body.classList.add('fx-hold');
+        clearTimeout(fxHoldTimer);
+        fxHoldTimer = setTimeout(() => document.body.classList.remove('fx-hold'), hold);
+      }
+      return step;
+    }
     // 화면 가장자리 번쩍임(GX-2): 사건의 색으로 한 번 물든다. CSS 한 겹이라 드로우콜이 없다. 「화면 흔들림」을 끄면 같이 꺼진다.
     const hitFlashEl = document.createElement('div');
     hitFlashEl.id = 'hit-flash';
@@ -3775,6 +3849,8 @@ let engineStarted = false;
       rivalPaid = false;
       entranceDrops = [];
       gameReported = false;
+      clearTimeout(fxHoldTimer);
+      document.body.classList.remove('fx-hold');
       lastMoveMark.visible = false;
       gameId = (gameId + 1) >>> 0;
       clearPremove();   // DR-2a: a new game starts with no premove (the AI may be thinking with no timer pending)
@@ -4353,6 +4429,7 @@ let engineStarted = false;
       sfx.impact(tierId, attackerType, pitch);
       const swayed = attackerType === 'king' ? startRoar(ground, [captured, attacker]) : 0;
       lastSpecial = { mirror: isMirror(attackerType, captured.type), comboN, streak, pitch, swayed };
+      playLadder(ground, attackerType, hitterColor);
       reportCapture(captured, ground, attackerType);
       if (captured.rig !== 'statue' && captured.mesh) {
         impactFx.flash(captured.mesh);
@@ -4400,6 +4477,7 @@ let engineStarted = false;
         sfx.play('promote');
         playEvent('promote', ground, moverColor);
       }
+      if (san.endsWith('#') && quietMove) playLadder(ground, referee.history().at(-1)?.piece ? TYPE_FROM_LETTER[referee.history().at(-1).piece] : 'king', moverColor, { capture: false });
       if (san.endsWith('#')) {
         const playerLost = gameMode === 'single' && playerColor !== 'spectator' && moverColor !== playerColor;
         sfx.play(playerLost ? 'lose' : 'mate', 0.15);
@@ -7600,6 +7678,9 @@ let engineStarted = false;
       debugSummon: () => ({ on: summonLab, army: summonArmy, state: summonState, captures: summonCaptures(), atPull: { ...summonAtPull }, pulls: { ...summonPulls }, busy: summonBusy,
         ready: summonCanPull(playerColor), plies: moveHistory.length, last: lastSummonDrop, store: summonStore, hud: Boolean(summonHud), fen: referee.fen() }),
       summonPull: () => pullSummonLever(playerColor),
+      // 도파민 사다리 · 필살기(PR 1): 고른 계단 · 낸 연출 · 결과 창 가림
+      setLadderFx: (on) => { ladderFxForcedOff = !on; return !ladderFxForcedOff; },
+      debugLadder: () => ({ loaded: Boolean(finisherFx), on: ladderFxOn(), last: ladderLast, log: ladderLog.map((e) => ({ ...e })), count: [...ladderCount], hold: document.body.classList.contains('fx-hold'), fx: finisherFx?.state() || null, tide: seaBiome?.ocean?.tide?.() ?? null, kick: Boolean(tideKick) }),
       debugContract: () => ({
         stage: contractStageNow, mix: +stageMix.toFixed(3), revealed: contractRevealed.slice(), finalShown: finalPointShown, hotPieces: contractHot.size,
         set: contract ? contract.id : null, pliesLeft: contractPliesLeft, gameOver, end: lastContractEnd && { ...lastContractEnd },
@@ -8070,7 +8151,13 @@ let engineStarted = false;
       tideNow = timeOverride?.snap ? tideTarget : approach(tideNow, tideTarget, dt, 0.9);
       const look = dayLook(dayNow);
       postFx.setTint(look.tint, look.lift);
-      seaBiome?.ocean?.setTide?.(tideNow);
+      let kick = 0;
+      if (tideKick) {
+        tideKick.t += dt;
+        kick = tideKick.amp * Math.sin(tideKick.t * 8) * Math.exp(-tideKick.t * 2.2);
+        if (tideKick.t > 2.5) tideKick = null;
+      }
+      seaBiome?.ocean?.setTide?.(Math.max(0, tideNow + kick));
     }
 
     function stepScene(dt, doRender = true) {
@@ -8088,6 +8175,7 @@ let engineStarted = false;
       // Effects run on real time; the game itself holds during a hit stop and slows through a big capture.
       impactFx.update(dt);
       hitGlow?.update(dt * hitFxSlow);
+      finisherFx?.update(dt * hitFxSlow);
       signatureFx.update(dt, camera);
       if (reelPendingFor) {
         reelPendingAge += dt;

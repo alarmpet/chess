@@ -30,7 +30,7 @@
 
 ```bash
 npm run dev        # Vite, 3000 포트 (.claude/launch.json 의 dev)
-npm test           # 빠른 테스트 404개, 약 10초
+npm test           # 빠른 테스트 410개, 약 10초
 npm run test:slow  # 300판 시뮬 1개, 약 150초 (CI 에서 돈다)
 npm run build      # vite build → dist/
 npm run lint       # tsc --noEmit, 오류 0 (CI 포함)
@@ -49,7 +49,7 @@ npm run gate:drawcalls # 빌드 뒤 헤드리스 Chrome 으로 초기 국면·�
 | `src/rules/` | `chess.js` 심판 `referee.js`, AI, 이어 하기. 왕관 러시 `crownRush.js`(규칙) · `crownRushData.js`(만든 파일 — `PUZZLE_RUSH=1 node tools/crown_puzzles.mjs 450 9100 120`), 화면은 `src/fx/rushBar.js`, 시작은 `wizardChess.startRush()` |
 | `src/village/` | 섬 경제 `economy.js`, 장면 `islandScene.ts`, 저장 |
 | `src/cards/` | 카드 주머니·도감 |
-| `src/fx/`, `src/audio/` | 효과·바다·소리. 왕관 슬롯머신은 `src/fx/slotMachine.js`(DOM, 레버를 기다린다 — 검증 스크립트는 `wizardChess.pullLever()` 로 당긴다. 멈춘 뒤 4초 동안 「이대로 · 잠금 · 다시 돌리기」를 고른다 — `slotKeep()` · `slotLock(i)` · `slotRespin()`, 판 수 2 미만이면 없다). 걸기(판 키우기)는 `declareWager()` · `wagerOpen()`. 차례 상한에서 보석이 같으면 조커 낙하 연장(`src/rules/contractGame.js` `hillState`, 검증 국면은 `docs/qa/2026-11-19-joker-drop/gen-fixtures.mjs`). 오늘의 계약은 `src/rules/dailyContract.js`(날짜 시드 → 세트 · AI 시드 · 칸 줄 · 공유 글), 시작은 `wizardChess.startDaily()`, 상태 `dailyState()`, 내보내기 `shareDaily()` — AI 를 고치면 같은 날의 판이 빌드마다 달라진다. 슬롯 소환전(시험)은 `?lab=summon` — 규칙 `src/rules/summonGame.js`, 화면 `src/fx/summonHud.js`, 상태 `debugSummon()`, 레버 `summonPull()` |
+| `src/fx/`, `src/audio/` | 효과·바다·소리. 왕관 슬롯머신은 `src/fx/slotMachine.js`(DOM, 레버를 기다린다 — 검증 스크립트는 `wizardChess.pullLever()` 로 당긴다. 멈춘 뒤 4초 동안 「이대로 · 잠금 · 다시 돌리기」를 고른다 — `slotKeep()` · `slotLock(i)` · `slotRespin()`, 판 수 2 미만이면 없다). 걸기(판 키우기)는 `declareWager()` · `wagerOpen()`. 차례 상한에서 보석이 같으면 조커 낙하 연장(`src/rules/contractGame.js` `hillState`, 검증 국면은 `docs/qa/2026-11-19-joker-drop/gen-fixtures.mjs`). 오늘의 계약은 `src/rules/dailyContract.js`(날짜 시드 → 세트 · AI 시드 · 칸 줄 · 공유 글), 시작은 `wizardChess.startDaily()`, 상태 `dailyState()`, 내보내기 `shareDaily()` — AI 를 고치면 같은 날의 판이 빌드마다 달라진다. 슬롯 소환전(시험)은 `?lab=summon` — 규칙 `src/rules/summonGame.js`, 화면 `src/fx/summonHud.js`, 상태 `debugSummon()`, 레버 `summonPull()`. 도파민 사다리 · 필살기는 `src/fx/fxLadder.js`(한 수의 계단 0~4, 순수) · `src/fx/finisherFx.js`(늦게 받는 효과 묶음, 메시 넷), 상태 `debugLadder()`, 연출만 끄기 `setLadderFx(false)`(같은 장면 견주기용). 결정타 동안 결과 창은 `body.fx-hold` 로 1.9초 가린다 — 결과 창을 기다리는 검증은 그만큼 늦게 본다 |
 | `src/packs/packManifest.js` | 팩 매니페스트 로더·검사기 |
 | `src/net/`, `src/rank/`, `worker/` | 친구 대전 전송·기기 신분, 랭크 보고·Glicko-2, Cloudflare Worker `/api/rank` + D1 |
 | `public/packs/legend/` | 동물·건물·소품 GLB, `pack.json` |
