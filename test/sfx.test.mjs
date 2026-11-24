@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { IMPACT_SOUNDS, SOUNDS, STEPS, VOICES, pickTake, readMuted, recipeLength, stepTimes, writeMuted } from '../src/audio/recipes.js';
+import { IMPACT_SOUNDS, SIGNATURE_SOUNDS, SOUNDS, STEPS, VOICES, pickTake, readMuted, recipeLength, stepTimes, writeMuted } from '../src/audio/recipes.js';
 
 const ROLES = ['pawn', 'knight', 'bishop', 'rook', 'queen', 'king'];
 
@@ -21,7 +21,7 @@ test('voices stay short enough to hear forty times a game', () => {
 });
 
 test('all recipes are valid for Web Audio exponential ramps', () => {
-  const all = [...Object.values(VOICES).flat(), ...Object.values(STEPS).map((s) => s.tones), ...Object.values(IMPACT_SOUNDS), ...Object.values(SOUNDS)];
+  const all = [...Object.values(VOICES).flat(), ...Object.values(STEPS).map((s) => s.tones), ...Object.values(IMPACT_SOUNDS), ...Object.values(SIGNATURE_SOUNDS), ...Object.values(SOUNDS)];
   for (const tones of all) {
     for (const t of tones) {
       assert.ok(t.dur > 0 && t.gain > 0 && t.gain <= 1);

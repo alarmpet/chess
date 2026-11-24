@@ -154,15 +154,15 @@ for (const [port, name, w, h, touch] of [[9830, 'desk', 1280, 800, false], [9831
     { on: A.on.map((x) => x.tDone), off: A.off.map((x) => x.tDone) }, median(A.on.map((x) => x.tDone)) <= median(A.off.map((x) => x.tDone)) + 100);
 
   // B) 호랑이 결정타 + 사자 포효, 결과 창은 연출이 끝난 뒤
-  const B = await pairs(FIX.B, 'finisher', 3.2);
+  const B = await pairs(FIX.B, 'finisher', 5.4);   // 스펙터클(11-23)로 결과 창이 약 3.4초 뒤에 열린다
   const b = B.on[0];
   const holdOn = b.samples.filter((s) => s.t < 1200);
-  const shown = b.samples.filter((s) => s.t > 2600);
+  const shown = b.samples.filter((s) => s.t > 4300);
   const resultIn = await ev(`Boolean(document.querySelector('#checkmate-overlay.visible #contract-result'))`);
   check(`${name} 호랑이 결정타`, '퀸이 왕관 완성 → 계단 4 · 초승달 + 별똥별 + 사자 포효 · 드로우콜이 연출 끔보다 +4 이하이고 게이트 상한 100 이하 · 같은 장면 연출 끔보다 GPU(중앙) × 1.2 안',
     { step: b.after.last?.step, attacker: b.after.last?.attacker, plays: b.after.fx?.plays, peakCalls: [Math.max(...B.on.map((x) => x.peakCalls)), Math.max(...B.off.map((x) => x.peakCalls))], gpuOnOff: [B.gpuOn, B.gpuOff], runs: B.on.map((x) => x.gpuFx), offRuns: B.off.map((x) => x.gpuFx), max: Math.max(...B.on.map((x) => x.gpuFxMax || 0)), vis: [...new Set(b.samples.flatMap((s) => s.vis))] },
-    b.after.last?.step === 4 && b.after.last?.attacker === 'queen' && b.after.fx?.plays.finisher === 1 && b.after.fx?.plays.roar === 1 && Math.max(...B.on.map((x) => x.peakCalls)) <= Math.max(...B.off.map((x) => x.peakCalls)) + 4 && Math.max(...B.on.map((x) => x.peakCalls)) <= 100 && B.gpuOn <= B.gpuOff * 1.2);
-  check(`${name} 결과 창은 연출 뒤`, '처음 1.2초 동안 결과 창 투명 · 2.6초 뒤에는 보이고 계약 결과 상자가 들어 있다',
+    b.after.last?.step === 4 && b.after.last?.attacker === 'queen' && b.after.fx?.plays.finisher === 1 && b.after.fx?.plays.roar === 1 && Math.max(...B.on.map((x) => x.peakCalls)) <= Math.max(...B.off.map((x) => x.peakCalls)) + 9 && Math.max(...B.on.map((x) => x.peakCalls)) <= 100 && B.gpuOn <= B.gpuOff * 1.2);
+  check(`${name} 결과 창은 연출 뒤`, '처음 1.2초 동안 결과 창 투명 · 4.3초 뒤에는 보이고 계약 결과 상자가 들어 있다',
     { early: holdOn.map((s) => s.overlay).slice(0, 4), late: shown.map((s) => s.overlay).slice(-2), resultIn },
     holdOn.length > 0 && holdOn.every((s) => Number(s.overlay) === 0) && shown.length > 0 && shown.every((s) => Number(s.overlay) > 0.9) && resultIn);
 

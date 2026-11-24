@@ -87,6 +87,18 @@ try {
   await c.ready;
   await c.evaluate('new Promise((ok) => { const t = setInterval(() => { if (window.wizardChess?.debugRenderCalls) { clearInterval(t); ok(true); } }, 250); })');
   if (SCENE === 'village') {
+    await c.evaluate(`new Promise((resolve, reject) => {
+      const deadline = performance.now() + 60000;
+      const timer = setInterval(() => {
+        if (window.wizardChess?.isStarted() && document.getElementById('btn-village')) {
+          clearInterval(timer);
+          resolve(true);
+        } else if (performance.now() >= deadline) {
+          clearInterval(timer);
+          reject(new Error('마을 버튼을 찾지 못했다'));
+        }
+      }, 250);
+    })`);
     const fixture = JSON.parse(readFileSync(new URL('./fixtures/village-full.json', import.meta.url), 'utf8'));
     await c.evaluate(`(() => { const f = ${JSON.stringify(fixture)}; for (const [k, v] of Object.entries(f)) localStorage.setItem(k, JSON.stringify(v)); document.getElementById('btn-village').click(); return true; })()`);
     await c.evaluate('new Promise((ok) => { const t = setInterval(() => { if (window.wildcrownIsland && window.wildcrownIsland.pending() === 0) { clearInterval(t); ok(true); } }, 250); })');

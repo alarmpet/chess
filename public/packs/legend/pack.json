@@ -5,7 +5,7 @@
     "ko": "레전드 — 두 발로 선 동물들",
     "en": "Legend — animals on two legs"
   },
-  "credits": "All six final-cast pieces are own assets made locally (ComfyUI Flux schnell concept -> local TRELLIS -> biped_rig.py), 2026-10-29. Attack/Hit/Kneel clips by tools/legend_add_clips.py. Kingdom colours by tools/kingdom_variant.py, starlit stage by tools/starlit_variant.py, trinkets by tools/make_prop.py. Village buildings by tools/make_building.py (Google Flow concept -> local TRELLIS). Remaining extra bipeds (wolf, zebra, unicorn, ...) are study-game characters.",
+  "credits": "All six remastered pieces are original assets developed from ImageGen concepts with local TRELLIS and Blender (2026-11-23). Growth proportions and animation retargeting by tools/grow_legend_piece.py. Kingdom colours by tools/kingdom_variant.py, starlit textures by tools/starlit_variant.py, trinkets by tools/make_prop.py. Village buildings by tools/make_building.py (Google Flow concept -> local TRELLIS). Remaining extra bipeds (wolf, zebra, unicorn, ...) are study-game characters.",
   "assetBase": "./packs/legend/",
   "environment": {
     "type": "procedural",
@@ -16,19 +16,19 @@
     },
     "sea": {
       "depth": 0.34,
-      "deep": "#0a4c92",
-      "shallow": "#46e2d2",
-      "foam": "#f2fff8",
-      "sand": "#f0cf85",
-      "lagoon": "#a2efe2",
-      "reef": "#9fb7a4",
-      "floor": "#2f8fa8",
+      "deep": "#13667e",
+      "shallow": "#40ccb6",
+      "foam": "#f4ffed",
+      "sand": "#e6b97a",
+      "lagoon": "#81ddd1",
+      "reef": "#82aeaa",
+      "floor": "#2f8897",
       "caustic": "#cffff2",
       "sky": "#bfe8fb",
       "zenith": "#3f9fe8",
-      "islets": 9,
+      "islets": 6,
       "ambient": 0.7,
-      "exposure": 1.05
+      "exposure": 1.02
     },
     "ground": {
       "color": "#55803d",
@@ -61,16 +61,16 @@
     }
   },
   "board": {
-    "light": "#e2cf97",
-    "dark": "#5e7f3c",
-    "rim": "#9a6a3c",
+    "light": "#e4c994",
+    "dark": "#607f45",
+    "rim": "#aa7855",
     "matte": true
   },
   "pedestal": {
-    "w": "#f3e6c8",
-    "b": "#232845",
-    "bandW": "#ffc93c",
-    "bandB": "#ff4f6d",
+    "w": "#f1d69f",
+    "b": "#322b4a",
+    "bandW": "#eeb75a",
+    "bandB": "#e87a93",
     "radius": 0.36,
     "height": 0.09
   },
@@ -354,7 +354,7 @@
     "knight": "캥거루 (자체 제작 2026-10-29)",
     "pawn": "미어캣 (자체 제작 2026-10-29)",
     "kingdoms": "진영은 모델 자체로 구분(tools/kingdom_variant.py, 2026-10-29): 해의 왕국(w) 밝고 따뜻한 털 + 금색 띠, 달의 왕국(b) 어둡고 차가운 털 + 보라 띠. 런타임 teamTint 없음.",
-    "looks": "외형 단계 4개(아기·자람·의젓함·별빛 털)와 비무기 장식 4개(리본·꽃핀·밀짚모자·방울), 2026-10-29. 단계 2·3 은 1단계 콘셉트를 몸만 늘려(tools/stage_warp.py) img2img 로 다듬어 같은 얼굴을 유지, 4 는 3단계 + 별 무늬 굽기(tools/starlit_variant.py). 킹은 왕관이 있어 머리 슬롯 없음(§14.3).",
+    "looks": "외형 단계 4개(아기·자람·의젓함·별빛 털)와 비무기 장식. 2026-11-23 리마스터 기본 모델에서 여섯 종의 자람·의젓함 비율과 리그를 종별로 조정(tools/grow_legend_piece.py)하고 의젓함 표면에 별빛 무늬와 발광 텍스처를 굽는다(tools/starlit_variant.py). 킹은 왕관이 있어 머리 슬롯 없음(§14.3).",
     "fusion": "역할 퓨전(2026-10-30, PLAN §2.2.4): 정수리 = 스탠턴 표식 — 킹 십자 왕관 · 퀸 구슬 왕관 · 비숍 갈라진 주교관 · 나이트 말갈기·굴레 · 룩 성가퀴 관 · 폰 둥근 머리+털 고리. 발밑 상아/흑단 받침대. 콘셉트 Google Flow Nano Banana 2.1. 킹·비숍·룩은 표식을 가리지 않게 머리 슬롯 없음."
   },
   "looks": {

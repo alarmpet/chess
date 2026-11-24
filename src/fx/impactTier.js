@@ -60,9 +60,9 @@ export const PIECE_SPARK = {
 // 엔진은 이 표를 읽어 낸다(playEvent). 소리는 사건마다 고르는 조건이 달라 엔진에 남겼다.
 export const EVENT_FX = {
   castle: { burst: ['king', 'small'], ring: null, word: '짝!', wordSize: 0.09, flash: null, glow: null },
-  promote: { burst: ['queen', 'big'], ring: 'big', word: '승급!', wordSize: 0.11, flash: { tone: 'side', alpha: 0.26, ms: 320 }, glow: 'big' },
-  mate: { burst: ['king', 'big'], ring: 'big', word: '메이트!', wordSize: 0.14, flash: { tone: 'side', alpha: 0.42, ms: 520 }, glow: 'big' },
-  check: { burst: null, ring: null, word: '체크!', wordSize: 0.09, flash: { tone: 'orange', alpha: 0.2, ms: 260 }, glow: null }
+  promote: { burst: null, ring: null, word: '승급!', wordSize: 0.095, flash: { tone: 'side', alpha: 0.15, ms: 330 }, glow: 'medium' },
+  mate: { burst: null, ring: null, word: '메이트!', wordSize: 0.12, flash: { tone: 'side', alpha: 0.28, ms: 480 }, glow: 'medium' },
+  check: { burst: null, ring: null, word: '체크!', wordSize: 0.073, flash: { tone: 'orange', alpha: 0.12, ms: 250 }, glow: null }
 };
 
 /** 화면 가장자리 번쩍임의 색(r, g, b). 내가 잘되면 금빛, 내가 당하면 붉은빛, 체크는 주황. */

@@ -13,7 +13,7 @@ const CAP = 128;
 const GRAVITY = 2.6;
 /** 원소 색(말 종류별): [바탕, 밝은 쪽] */
 export const ELEMENT = {
-  queen: [0xff3d9a, 0xffe3f1],    // 호랑이 — 분홍 발톱 · 별빛
+  queen: [0xad368f, 0xffbeb1],    // 호랑이 — 자주색 발톱 · 산호색 날
   knight: [0xffc800, 0xfff7c2],   // 캥거루 — 번개
   bishop: [0x2fcf73, 0xf3fff0],   // 판다 — 대나무 빛
   rook: [0x22b8ff, 0xe8fbff],     // 코뿔소 — 물
@@ -21,8 +21,14 @@ export const ELEMENT = {
   king: [0xffa400, 0xfff1b8]      // 사자 — 금빛
 };
 /** 결정타 한 번의 시간표(초). 결과 창은 hold 동안 가린다. */
-export const FINISHER_TIMING = { crescent: 0.7, rainFrom: 0.15, rainFor: 0.55, roarAt: 0.85, roar: 0.75, mark: 1.5, hold: 1.9 };
+export const FINISHER_TIMING = { crescent: 0.52, rainFrom: 0.13, rainFor: 0.38, gemAt: 0.28, gemFlight: 0.43, roarAt: 0.88, roar: 0.75, mark: 1.2, hold: 1.9 };
 export const GEM_TIMING = { beam: 0.38, ring: 0.5, mark: 1.1 };
+const FINISHER_MARK = {
+  pawn: { mode: 4, scale: 2.05, duration: 0.64, count: 16, spread: 0.8, lift: 1.35 },
+  bishop: { mode: 5, scale: 2.65, duration: 0.81, count: 17, spread: 2.6, lift: 0.88 },
+  rook: { mode: 6, scale: 3.05, duration: 0.82, count: 21, spread: 1.4, lift: 0.9 },
+  king: { mode: 7, scale: 2.85, duration: 0.77, count: 18, spread: 6.28, lift: 1.04 }
+};
 
 const VERT_BILLBOARD = `
   varying vec2 vUv;
@@ -35,14 +41,15 @@ const FRAG_STAND = `
     float r = length(q), ang = atan(q.y, q.x);
     float a = 0.0; vec3 col = uA;
     if (uMode < 0.5) {
-      // 초승달: 큰 원에서 옆으로 비킨 원을 뺀다. 각도를 따라 쓸고 지나가며 그려진다.
-      float outer = smoothstep(0.9, 0.84, r);
-      float inner = smoothstep(0.74, 0.8, length(q - vec2(0.24, 0.1)));
-      float sweep = smoothstep(-0.05, 0.05, mix(-3.3, 3.3, min(1.0, uT * 1.6)) - ang);
-      float fade = 1.0 - smoothstep(0.65, 1.0, uT);
-      a = outer * inner * sweep * fade;
-      col = mix(uA, uB, smoothstep(0.78, 0.88, r));
-      a = min(1.0, a * 1.4);
+      // 부채꼴 안쪽을 비워 표적이 보이고, 얇은 날 두 줄이 주 발톱의 방향을 따른다.
+      float sweep = smoothstep(q.y - 0.12, q.y + 0.08, mix(-0.85, 1.0, min(uT * 2.8, 1.0)));
+      float fade = 1.0 - smoothstep(0.44, 1.0, uT);
+      float outer = 1.0 - smoothstep(0.83, 0.91, r);
+      float inner = smoothstep(0.66, 0.74, length(q + vec2(0.22, 0.03)));
+      float echo = (1.0 - smoothstep(0.018, 0.055, abs(length(q + vec2(0.19, 0.045)) - 0.61)))
+        * smoothstep(0.13, 0.28, q.x) * (1.0 - smoothstep(0.43, 0.67, abs(q.y)));
+      a = max(outer * inner, 0.5 * echo) * sweep * fade;
+      col = mix(uA, uB, smoothstep(0.72, 0.88, r));
     } else {
       // 사자 갈기: 뾰족한 털이 둘레로 퍼지는 해. 가운데는 비운다(사자가 보이게).
       float spikes = 0.5 + 0.5 * cos(ang * 14.0 + uT * 4.0);
@@ -61,11 +68,53 @@ const FRAG_GROUND = `
   uniform float uT; uniform float uGain; uniform vec3 uA; uniform vec3 uB; uniform float uRings; uniform float uMark; uniform float uMode;
   varying vec2 vUv;
   float star(vec2 p, float s) { p /= s; float a = atan(p.y, p.x), r = length(p); float k = 0.55 + 0.45 * cos(a * 5.0); return smoothstep(0.55 * k + 0.12, 0.5 * k + 0.08, r); }
+  float stroke(float d, float w) { return 1.0 - smoothstep(w * 0.5, w, d); }
+  float segment(vec2 p, vec2 a, vec2 b, float w) {
+    vec2 delta = b - a;
+    return stroke(length(p - a - delta * clamp(dot(p - a, delta) / dot(delta, delta), 0.0, 1.0)), w);
+  }
+  float animalMark(vec2 p, float r, float t) {
+    if (uMode < 4.5) { // 미어캣: 발자국 둘에 이어 방향성 있는 작은 별이 터진다.
+      float first = stroke(length((p - vec2(-0.58, -0.26)) * vec2(0.72, 1.0)), 0.22);
+      float second = stroke(length((p - vec2(-0.21, 0.29)) * vec2(0.72, 1.0)), 0.23);
+      float pop = star((p - vec2(0.43, 0.0)) * vec2(0.83, 1.0), 0.62 + t * 0.16);
+      return max(max(first, second * smoothstep(0.0, 0.13, t)) * 0.83, pop * smoothstep(0.04, 0.2, t));
+    }
+    if (uMode < 5.5) { // 판다: 중앙을 비운 옥빛 잎 여섯 장과 마름모 인장.
+      float leaves = 0.0;
+      for (int i = 0; i < 6; i++) {
+        float a = float(i) * 1.0472 + 0.3 + t * 0.55;
+        vec2 q = mat2(cos(a), sin(a), -sin(a), cos(a)) * p - vec2(0.65, 0.0);
+        leaves = max(leaves, stroke(length(q * vec2(1.0, 2.35)), 0.24));
+      }
+      return max(leaves, stroke(abs(abs(p.x) + abs(p.y) - 0.66), 0.07) * 0.8);
+    }
+    if (uMode < 6.5) { // 코뿔소: 돌진 축을 따라 금이 뻗고 양쪽으로 가지가 난다.
+      vec2 a = vec2(-0.89, 0.06), b = vec2(-0.26, -0.13), c = vec2(0.31, 0.13), d = vec2(0.92, -0.08);
+      float crack = max(segment(p, a, b, 0.11), max(segment(p, b, c, 0.13), segment(p, c, d, 0.1)));
+      float limbs = max(segment(p, b, vec2(0.08, 0.58), 0.075), segment(p, c, vec2(0.54, -0.63), 0.08));
+      return max(crack, limbs * 0.72) * (1.0 - smoothstep(-0.85 + t * 3.8, -0.62 + t * 3.8, p.x));
+    }
+    // 사자: 갈기 둘레가 인접 칸 쪽으로 두 겹으로 울린다.
+    float radius = 0.32 + t * 0.47;
+    float wave = 0.075 * cos(atan(p.y, p.x + 0.0001) * 12.0);
+    return max(stroke(abs(r - radius - wave), 0.115), stroke(abs(r - radius + 0.23), 0.06) * 0.69);
+  }
   void main() {
     vec2 q = vUv * 2.0 - 1.0;
     float r = length(q);
     float a = 0.0;
-    if (uMode > 1.5) {
+    if (uMode > 3.5) {
+      a = animalMark(q, r, uT) * (1.0 - smoothstep(0.42, 1.0, uT));
+    } else if (uMode > 2.5) {
+      for (int i = 0; i < 3; i++) {
+        float offset = float(i - 1) * 0.24;
+        float line = abs(q.y - offset - q.x * 0.1 + q.x * q.x * 0.09);
+        float taper = 1.0 - smoothstep(0.26, 0.84 - abs(offset) * 0.45, abs(q.x));
+        a += (1.0 - smoothstep(0.02, 0.065, line)) * taper;
+      }
+      a *= (1.0 - smoothstep(0.27, 1.0, uT));
+    } else if (uMode > 1.5) {
       // 매치 포인트 무대: 판 테두리가 두 번 맥박 치고, 가운데서 원소 고리 둘이 판 끝까지 퍼진다
       float d = max(abs(q.x), abs(q.y));
       float pulse = 0.55 + 0.45 * sin(uT * 12.566);
@@ -139,10 +188,10 @@ function shaderMat(frag, extra = {}, additive = false) {
 const HUD_CSS = `
 .fx-gem-fly { position: fixed; z-index: 47; left: 0; top: 0; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; pointer-events: none;
   background: radial-gradient(circle at 35% 30%, #fff 0 18%, var(--c) 45%, rgba(255,255,255,0) 72%); box-shadow: 0 0 22px 10px var(--c), 0 0 0 3px #fff; }
+.fx-gem-fly.final { width: 31px; height: 31px; margin: -15.5px 0 0 -15.5px; border-radius: 7px; border: 2px solid #fff5bb;
+  background: linear-gradient(135deg, #fff6cc 12%, var(--c) 45%, #24183d 100%); box-shadow: 0 0 16px 4px var(--c); }
 .fx-plus { position: fixed; z-index: 47; left: 0; top: 0; transform: translate(-50%, -50%); pointer-events: none; font: 900 28px/1 system-ui, 'Malgun Gothic', sans-serif; color: #fff;
   text-shadow: 0 2px 0 var(--c), 0 0 10px var(--c); white-space: nowrap; }
-.fx-hud-pulse { animation: fx-hud-pulse 0.55s ease-out; }
-@keyframes fx-hud-pulse { 0% { transform: scale(1); filter: brightness(1); } 35% { transform: scale(1.45); filter: brightness(1.6); } 100% { transform: scale(1); filter: brightness(1); } }
 `;
 const css = (hex) => `#${hex.toString(16).padStart(6, '0')}`;
 
@@ -188,10 +237,12 @@ export function createFinisherFx(scene, camera, { square = 0.34, surfaceY = 0 } 
   const live = [];          // 입자
   const timeline = [];      // { at, run } — 정해진 때에 부른다
   const tracks = [];        // { mesh, t, dur, update(u) } — 진행 중인 판
+  const hudAnimations = new Map();
   let clock = 0;
-  let plays = { gem: 0, finisher: 0, roar: 0, stage: 0, streak: 0, hud: 0 };
+  const plays = { gem: 0, finisher: 0, roar: 0, stage: 0, streak: 0, hud: 0, proof: 0 };
   let landed = 0;
   let last = null;
+  let lastProof = null;
   let gainScale = 1;
   const m4 = new THREE.Matrix4();
   const q = new THREE.Quaternion();
@@ -199,8 +250,15 @@ export function createFinisherFx(scene, camera, { square = 0.34, surfaceY = 0 } 
   const p = new THREE.Vector3();
   const col = new THREE.Color();
   const up = new THREE.Vector3(0, 1, 0);
+  const screenStart = new THREE.Vector3();
+  const screenEnd = new THREE.Vector3();
 
-  const later = (at, run) => timeline.push({ at: clock + at, run });
+  function later(delay, run) {
+    const at = clock + delay;
+    const next = timeline.findIndex((cue) => cue.at > at);
+    if (next < 0) timeline.push({ at, run });
+    else timeline.splice(next, 0, { at, run });
+  }
   function track(mesh, dur, update) {
     for (let i = tracks.length - 1; i >= 0; i--) if (tracks[i].mesh === mesh) tracks.splice(i, 1);   // 같은 판은 새 것이 이긴다
     tracks.push({ mesh, t: 0, dur, update });
@@ -215,6 +273,7 @@ export function createFinisherFx(scene, camera, { square = 0.34, surfaceY = 0 } 
     ground.material.uniforms.uRings.value = rings;
     ground.material.uniforms.uMark.value = 0;
     ground.material.uniforms.uMode.value = 0;
+    ground.rotation.set(-Math.PI / 2, 0, 0);
     ground.position.set(at.x, surfaceY + 0.012, at.z);
     ground.scale.setScalar(radius * 2);
     track(ground, dur, (u) => { ground.material.uniforms.uT.value = u; ground.material.uniforms.uGain.value = gain * gainScale; });
@@ -227,10 +286,10 @@ export function createFinisherFx(scene, camera, { square = 0.34, surfaceY = 0 } 
       spark({ x: at.x + Math.cos(ang) * rr, y: surfaceY + 0.025, z: at.z + Math.sin(ang) * rr, vx: 0, vy: 0, vz: 0, size: square * (0.22 + 0.12 * Math.random()), life: dur, total: dur, color: i % 2 ? a : b, fall: false, still: true });
     }
   }
-  function burst(at, kind, n, { speed = 1, up: lift = 1, size = 1, life = 0.6 } = {}) {
+  function burst(at, kind, n, { speed = 1, up: lift = 1, size = 1, life = 0.6, heading = 0, spread = Math.PI * 2 } = {}) {
     const [a, b] = ELEMENT[kind] || ELEMENT.king;
     for (let i = 0; i < n; i++) {
-      const ang = Math.random() * Math.PI * 2;
+      const ang = heading + (Math.random() - 0.5) * spread;
       const sp = (0.6 + Math.random() * 0.9) * square * 2.4 * speed;
       const l = life * (0.7 + Math.random() * 0.5);
       spark({ x: at.x, y: at.y, z: at.z, vx: Math.cos(ang) * sp, vy: (0.6 + Math.random()) * square * 3 * lift, vz: Math.sin(ang) * sp, size: square * (0.18 + Math.random() * 0.16) * size, life: l, total: l, color: i % 3 ? a : b, fall: true });
@@ -238,10 +297,11 @@ export function createFinisherFx(scene, camera, { square = 0.34, surfaceY = 0 } 
   }
 
   /** 보석 착지(1 계단): 잡은 칸 → 왕관으로 빛줄기, 왕 둘레 고리 + 반짝, 잡은 칸에 별 자국. */
-  function gem(from, crown, kind) {
+  function gem(from, crown, kind, onLand) {
     plays.gem += 1;
     last = { kind: 'gem', element: kind, at: clock };
     const [a, b] = ELEMENT[kind] || ELEMENT.king;
+    beam.material.uniforms.uMode.value = 0;
     beam.material.uniforms.uA.value.set(a);
     beam.material.uniforms.uB.value.set(b);
     const dir = p.copy(crown).sub(from);
@@ -265,6 +325,7 @@ export function createFinisherFx(scene, camera, { square = 0.34, surfaceY = 0 } 
       ring({ x: crown.x, z: crown.z }, square * 2.2, kind, { rings: 2, dur: GEM_TIMING.ring, gain: 0.85 });
       burst(crown, kind, 28, { speed: 0.7, up: 0.8, size: 1.1, life: 0.6 });
       mark({ x: from.x, z: from.z }, kind, GEM_TIMING.mark);
+      onLand?.();
     });
   }
 
@@ -274,6 +335,7 @@ export function createFinisherFx(scene, camera, { square = 0.34, surfaceY = 0 } 
     last = { kind: 'stage', element: kind, at: clock };
     setColors(ground.material, kind);
     ground.material.uniforms.uMode.value = 2;
+    ground.rotation.set(-Math.PI / 2, 0, 0);
     ground.material.uniforms.uMark.value = 0;
     ground.position.set(center.x, surfaceY + 0.014, center.z);
     ground.scale.setScalar(half * 2 * 1.09);
@@ -290,38 +352,68 @@ export function createFinisherFx(scene, camera, { square = 0.34, surfaceY = 0 } 
    * 보석이 HUD 의 왕관 칸으로 날아간다(DOM — 카메라가 다가가 있어 3D 왕관이 화면 밖이어도 보인다).
    * from = 화면 좌표 { x, y }, target = 받을 요소. 도착하면 그 요소가 한 번 튀고 「+1」이 떠오른다.
    */
-  function flyToHud(from, target, kind, text = '+1') {
-    if (!target || typeof document === 'undefined') return false;
+  function animateHud(element, keyframes, options, { remove = false, finish } = {}) {
+    const animation = element.animate(keyframes, options);
+    hudAnimations.set(animation, { element, remove });
+    animation.onfinish = () => {
+      hudAnimations.delete(animation);
+      if (remove) element.remove();
+      finish?.();
+    };
+  }
+  function flyToHud(from, target, kind, text = '+1', { final = false, onLand } = {}) {
+    if (!target?.isConnected || !target.animate || typeof document === 'undefined') return false;
+    const r = target.getBoundingClientRect();
+    if (!r.width || !r.height) return false;
     plays.hud += 1;
+    if (final) {
+      plays.proof += 1;
+      lastProof = { target: 'hud', launchedAt: clock, landedAt: null };
+    }
     if (!document.getElementById('fx-hud-css')) { const st = document.createElement('style'); st.id = 'fx-hud-css'; st.textContent = HUD_CSS; document.head.appendChild(st); }
     const c = css((ELEMENT[kind] || ELEMENT.king)[0]);
-    const r = target.getBoundingClientRect();
     const to = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
     const gemEl = document.createElement('div');
-    gemEl.className = 'fx-gem-fly';
+    gemEl.className = final ? 'fx-gem-fly final' : 'fx-gem-fly';
     gemEl.style.setProperty('--c', c);
     document.body.appendChild(gemEl);
-    const mid = { x: (from.x + to.x) / 2, y: Math.min(from.y, to.y) - 80 };
-    const anim = gemEl.animate([
-      { transform: `translate(${from.x}px, ${from.y}px) scale(0.4)`, opacity: 0.2 },
-      { transform: `translate(${from.x}px, ${from.y - 30}px) scale(1.7)`, opacity: 1, offset: 0.18 },
-      { transform: `translate(${mid.x}px, ${mid.y}px) scale(1.3)`, opacity: 1, offset: 0.55 },
-      { transform: `translate(${to.x}px, ${to.y}px) scale(0.7)`, opacity: 1 }
-    ], { duration: 620, easing: 'cubic-bezier(.45,0,.55,1)' });
-    anim.onfinish = () => {
-      gemEl.remove();
-      target.classList.remove('fx-hud-pulse');
-      void target.offsetWidth;
-      target.classList.add('fx-hud-pulse');
-      const plus = document.createElement('div');
-      plus.className = 'fx-plus';
-      plus.textContent = text;
-      plus.style.setProperty('--c', c);
-      document.body.appendChild(plus);
-      plus.animate([{ left: `${to.x}px`, top: `${to.y}px`, opacity: 0, offset: 0 }, { left: `${to.x}px`, top: `${to.y + 22}px`, opacity: 1, offset: 0.2 }, { left: `${to.x}px`, top: `${to.y + 40}px`, opacity: 0 }], { duration: 700, easing: 'ease-out' }).onfinish = () => plus.remove();
+    const mid = { x: (from.x + to.x) / 2, y: Math.max(26, Math.min(from.y, to.y) - 68) };
+    const pose = (x, y, k) => `translate(${x}px, ${y}px) rotate(${final ? 45 : 0}deg) scale(${k})`;
+    animateHud(gemEl, [
+      { transform: pose(from.x, from.y, 0.4), opacity: 0.2 },
+      { transform: pose(from.x, from.y - 30, final ? 1.25 : 1.7), opacity: 1, offset: 0.18 },
+      { transform: pose(mid.x, mid.y, 1.3), opacity: 1, offset: 0.55 },
+      { transform: pose(to.x, to.y, 0.7), opacity: 1 }
+    ], { duration: final ? FINISHER_TIMING.gemFlight * 1000 : 620, easing: 'cubic-bezier(.45,0,.55,1)' }, { remove: true, finish: () => {
       landed += 1;
-    };
+      if (final && lastProof) lastProof.landedAt = clock;
+      if (target.isConnected) {
+        animateHud(target, [{ scale: '1' }, { scale: '1.42', offset: 0.35, filter: 'brightness(1.45)' }, { scale: '1' }], { duration: 500, easing: 'ease-out' });
+        const plus = document.createElement('div');
+        plus.className = 'fx-plus';
+        plus.textContent = text;
+        plus.style.setProperty('--c', c);
+        document.body.appendChild(plus);
+        animateHud(plus, [{ left: `${to.x}px`, top: `${to.y}px`, opacity: 0 }, { left: `${to.x}px`, top: `${to.y + 22}px`, opacity: 1, offset: 0.2 }, { left: `${to.x}px`, top: `${to.y + 40}px`, opacity: 0 }], { duration: 530, easing: 'ease-out' }, { remove: true });
+      }
+      onLand?.();
+    } });
     return true;
+  }
+
+  // 막타의 번개나 균열을 덮지 않도록 기존 입자 풀의 보석 한 점을 왕관으로 띄운다.
+  function carryToCrown(from, crown, kind, onLand) {
+    const duration = FINISHER_TIMING.gemFlight;
+    plays.proof += 1;
+    lastProof = { target: 'crown', launchedAt: clock, landedAt: null };
+    spark({ x: from.x, y: from.y, z: from.z, size: square * 0.63, color: (ELEMENT[kind] || ELEMENT.king)[1],
+      life: duration, total: duration, travel: { from: from.clone(), to: crown.clone() } });
+    later(duration, () => {
+      landed += 1;
+      lastProof.landedAt = clock;
+      burst(crown, kind, 9, { speed: 0.7, up: 0.55, size: 0.77, life: 0.3 });
+      onLand?.();
+    });
   }
   /** 캥거루 번개 세 발: 하늘에서 착지 칸으로 0.25초 간격. word(i) 는 박자마다 부르는 낱말(엔진이 낸다). */
   function lightning(at, word) {
@@ -354,6 +446,7 @@ export function createFinisherFx(scene, camera, { square = 0.34, surfaceY = 0 } 
     const big = square * 5.2;
     track(stand, FINISHER_TIMING.roar, (u) => {
       const pop = u < 0.25 ? 0.6 + 1.8 * u : 1.05 - 0.05 * Math.min(1, (u - 0.25) / 0.75);
+      stand.quaternion.copy(camera.quaternion);
       stand.scale.setScalar(big * pop);
       stand.material.uniforms.uT.value = u;
       stand.material.uniforms.uGain.value = 0.95 * gainScale;
@@ -365,47 +458,89 @@ export function createFinisherFx(scene, camera, { square = 0.34, surfaceY = 0 } 
 
   /**
    * 결정타(4 계단). at = 맞은 칸(판 위), attacker = 결정타를 낸 말 종류, king = 이긴 쪽 사자 자리, center = 파동 중심(메이트면 진 왕).
-   * 호랑이(퀸)는 초승달 + 별똥별 비. 다른 동물의 필살기는 다음 PR — 지금은 원소 색 고리와 별만 내고 사자 포효로 닫는다.
+   * 출발 칸과 접촉 칸 사이가 작품의 방향이다. 보석 운반과 포효는 타격 뒤에 순서대로 낸다.
    */
-  function finisher(at, attacker, king, center = null, { word = null } = {}) {
+  function finisher(at, attacker, king, center = null, { word, from, onProof, onRoar } = {}) {
     plays.finisher += 1;
     last = { kind: 'finisher', element: attacker, at: clock };
+    lastProof = null;
     const T = FINISHER_TIMING;
+    const direction = from ? new THREE.Vector3().subVectors(at, from).setY(0) : new THREE.Vector3();
+    if (direction.lengthSq() < 1e-5) direction.set(1, 0, 0);
+    direction.normalize();
+    const heading = Math.atan2(direction.z, direction.x);
     if (attacker === 'queen') {
       setColors(stand.material, 'queen');
       stand.material.uniforms.uMode.value = 0;
-      stand.position.set(at.x, at.y + square * 0.7, at.z);
       track(stand, T.crescent, (u) => {
-        stand.scale.setScalar(square * (4.2 + 2.0 * u));
+        stand.position.set(at.x, at.y + square * 0.7, at.z).addScaledVector(direction, square * (u - 0.65));
+        screenStart.copy(stand.position).project(camera);
+        screenEnd.copy(stand.position).add(direction).project(camera);
+        const angle = Math.atan2(screenEnd.y - screenStart.y, (screenEnd.x - screenStart.x) * camera.aspect);
+        stand.quaternion.copy(camera.quaternion);
+        stand.rotateZ(angle);
+        stand.scale.setScalar(square * (2.9 + u * 0.85));
         stand.material.uniforms.uT.value = u;
-        stand.material.uniforms.uGain.value = 0.95 * gainScale;
+        stand.material.uniforms.uGain.value = 0.86 * gainScale;
       });
-      // 별똥별 비: 맞은 칸 둘레 반지름 1.2(월드)에서 비스듬히 떨어진다
+      // 발톱 뒤를 따라 성기게 날리고 타격 칸에 세 줄 자국을 남긴다.
       const [a, b] = ELEMENT.queen;
-      for (let i = 0; i < 36; i++) {
-        later(T.rainFrom + (i / 36) * T.rainFor, () => {
-          const ang = Math.random() * Math.PI * 2;
-          const rr = Math.sqrt(Math.random()) * 1.2;
-          const gx = at.x + Math.cos(ang) * rr, gz = at.z + Math.sin(ang) * rr;
-          const fall = 0.45;
-          spark({ x: gx - 0.35, y: surfaceY + 1.5, z: gz - 0.2, vx: 0.35 / fall, vy: -1.5 / fall, vz: 0.2 / fall, size: square * 0.75, life: fall, total: fall, color: i % 2 ? a : b, fall: false,
-            land: { x: gx, y: surfaceY + 0.03, z: gz } });
+      const fragments = 14;
+      for (let i = 0; i < fragments; i++) {
+        later(T.rainFrom + (i / fragments) * T.rainFor, () => {
+          const side = (Math.random() - 0.5) * square;
+          const drift = square * (1.2 + Math.random());
+          const life = 0.34 + Math.random() * 0.16;
+          spark({ x: at.x - direction.z * side, y: at.y + square * 0.3, z: at.z + direction.x * side,
+            vx: direction.x * drift, vy: square * (1.5 + Math.random()), vz: direction.z * drift,
+            size: square * 0.36, life, total: life, color: i % 2 ? a : b, fall: true });
         });
       }
-      ring({ x: at.x, z: at.z }, 1.25, 'queen', { rings: 2, dur: 0.75, gain: 0.85 });
-      mark({ x: at.x, z: at.z }, 'queen', T.mark);
+      ring(at, square * 1.6, 'queen', { rings: 1, dur: 0.33, gain: 0.7 });
+      later(0.21, () => {
+        setColors(ground.material, 'queen');
+        ground.material.uniforms.uMode.value = 3;
+        ground.position.set(at.x, surfaceY + 0.013, at.z);
+        ground.rotation.set(-Math.PI / 2, 0, 0);
+        ground.rotateZ(-heading);
+        ground.scale.setScalar(square * 0.91);
+        track(ground, T.mark, (u) => {
+          ground.material.uniforms.uT.value = u;
+          ground.material.uniforms.uGain.value = 0.75 * gainScale;
+        });
+      });
     } else if (attacker === 'knight') {
       lightning(at, word);
     } else {
-      ring({ x: at.x, z: at.z }, 1.0, attacker, { rings: 3, dur: 0.7, gain: 0.85 });
-      burst({ x: at.x, y: at.y + square * 0.4, z: at.z }, attacker, 40, { speed: 1.3, up: 1.2, life: 0.75 });
+      const mark = FINISHER_MARK[attacker] || FINISHER_MARK.king;
+      setColors(ground.material, attacker);
+      ground.material.uniforms.uMode.value = mark.mode;
+      ground.position.set(at.x, surfaceY + 0.029, at.z);
+      ground.rotation.set(-Math.PI / 2, 0, 0);
+      ground.rotateZ(-heading);
+      track(ground, mark.duration, (u) => {
+        ground.scale.setScalar(square * mark.scale * (0.83 + 0.17 * Math.min(1, u * 4)));
+        ground.material.uniforms.uT.value = u;
+        ground.material.uniforms.uGain.value = 0.94 * gainScale;
+      });
+      later(0.08, () => burst({ x: at.x, y: surfaceY + square * 0.43, z: at.z }, attacker, mark.count,
+        { heading, spread: mark.spread, speed: 1.2, up: mark.lift, life: 0.52 }));
     }
-    if (king) later(T.roarAt, () => roar(king, center));
+    let proofFinished = !onProof;
+    let roarDue = false;
+    const roarAfterProof = () => {
+      if (!king || !proofFinished || !roarDue) return;
+      if (lastProof) lastProof.roaredAt = clock;
+      roar(king, center);
+      onRoar?.();
+    };
+    if (onProof) later(T.gemAt, () => onProof(() => { proofFinished = true; roarAfterProof(); }));
+    if (king) later(T.roarAt, () => { roarDue = true; roarAfterProof(); });
   }
 
   function update(dt) {
     clock += dt;
-    for (let i = timeline.length - 1; i >= 0; i--) if (timeline[i].at <= clock) { const e = timeline.splice(i, 1)[0]; e.run(); }
+    while (timeline[0]?.at <= clock) timeline.shift().run();
     for (let i = tracks.length - 1; i >= 0; i--) {
       const tr = tracks[i];
       tr.t += dt;
@@ -422,11 +557,17 @@ export function createFinisherFx(scene, camera, { square = 0.34, surfaceY = 0 } 
       o.life -= dt;
       if (o.life <= 0) {
         live.splice(i, 1);
-        if (o.land) burst({ ...o.land }, 'queen', 5, { speed: 0.6, up: 0.6, size: 0.9, life: 0.4 });   // 별똥별이 닿으면 작게 튄다
         continue;
       }
-      if (o.fall) o.vy -= GRAVITY * dt;
-      o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt;
+      if (o.travel) {
+        const u = 1 - o.life / o.total;
+        const { from, to } = o.travel;
+        p.lerpVectors(from, to, u);
+        o.x = p.x; o.y = p.y + Math.sin(u * Math.PI) * square * 1.35; o.z = p.z;
+      } else {
+        if (o.fall) o.vy -= GRAVITY * dt;
+        o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt;
+      }
     }
     for (const o of live) {
       const u = 1 - o.life / o.total;
@@ -441,10 +582,23 @@ export function createFinisherFx(scene, camera, { square = 0.34, surfaceY = 0 } 
     if (parts.instanceColor) parts.instanceColor.needsUpdate = true;
   }
 
+  function clear() {
+    timeline.length = tracks.length = live.length = 0;
+    for (const [animation, { element, remove }] of hudAnimations) {
+      animation.onfinish = null;
+      animation.cancel();
+      if (remove) element.remove();
+    }
+    hudAnimations.clear();
+    parts.count = 0;
+    for (const mesh of [parts, stand, ground, beam]) mesh.visible = false;
+  }
+
   return {
-    gem, finisher, roar, stage, streak, flyToHud, lightning, update,
+    gem, finisher, roar, stage, streak, flyToHud, carryToCrown, lightning, update, clear,
     setGain: (k) => { gainScale = k; },
-    busy: () => tracks.length > 0 || timeline.length > 0 || live.length > 0,
-    state: () => ({ plays: { ...plays }, landed, last, live: live.length, tracks: tracks.map((t) => t.mesh.name), queued: timeline.length, visible: [parts, stand, ground, beam].filter((m) => m.visible).map((m) => m.name) })
+    busy: () => tracks.length > 0 || timeline.length > 0 || live.length > 0 || hudAnimations.size > 0,
+    state: () => ({ plays: { ...plays }, landed, last, lastProof, hudActive: hudAnimations.size, groundMode: ground.material.uniforms.uMode.value,
+      live: live.length, tracks: tracks.map((t) => t.mesh.name), queued: timeline.length, visible: [parts, stand, ground, beam].filter((m) => m.visible).map((m) => m.name) })
   };
 }

@@ -1,6 +1,6 @@
 {
  "url": "http://localhost:3000/",
- "at": "2026-11-19T18:09:16.780Z",
+ "at": "2026-11-22T12:18:59.815Z",
  "pass": 16,
  "total": 16,
  "rows": [
@@ -13,7 +13,7 @@
     "rally": false,
     "blitz": false,
     "start": {
-     "gameId": 4110077120,
+     "gameId": 53374117,
      "rivalId": null,
      "color": "w",
      "online": false,
@@ -31,7 +31,7 @@
     "rally": false,
     "blitz": true,
     "start": {
-     "gameId": 4110102364,
+     "gameId": 53395816,
      "rivalId": null,
      "color": "w",
      "online": false,
@@ -47,7 +47,7 @@
     "btn": true,
     "clicked": true,
     "started": true,
-    "left": 59.46460000000147,
+    "left": 59.49130000000075,
     "score": 0,
     "count": 75,
     "bar": {
@@ -76,11 +76,11 @@
     "solvedN": 3,
     "score": 3,
     "gapsMs": [
-     892,
-     835,
-     782
+     1004,
+     772,
+     739
     ],
-    "left": 58.587799999996996
+    "left": 58.6843999999985
    },
    "ok": true
   },
@@ -88,13 +88,13 @@
    "item": "desk 틀린 수",
    "want": "수는 놓이지 않고 시계에서 3초(+ 그사이 흐른 시간)가 깎임 · 틀린 수 1",
    "got": {
-    "move": "Bb5",
-    "before": 58.6,
-    "after": 53.4,
-    "elapsed": 2.1,
+    "move": "Nb5",
+    "before": 58.7,
+    "after": 54.2,
+    "elapsed": 1.4,
     "wrong": 1,
-    "plies": 36,
-    "want": 36,
+    "plies": 18,
+    "want": 18,
     "alt": null
    },
    "ok": true
@@ -148,7 +148,7 @@
     "rally": false,
     "blitz": false,
     "start": {
-     "gameId": 4110270468,
+     "gameId": 53509149,
      "rivalId": null,
      "color": "w",
      "online": false,
@@ -166,7 +166,7 @@
     "rally": false,
     "blitz": true,
     "start": {
-     "gameId": 4110305169,
+     "gameId": 53526937,
      "rivalId": null,
      "color": "w",
      "online": false,
@@ -182,7 +182,7 @@
     "btn": true,
     "clicked": true,
     "started": true,
-    "left": 59.9,
+    "left": 59.9505,
     "score": 0,
     "count": 75,
     "bar": {
@@ -211,11 +211,11 @@
     "solvedN": 3,
     "score": 3,
     "gapsMs": [
-     1019,
-     802,
-     798
+     998,
+     751,
+     784
     ],
-    "left": 58.28160000000894
+    "left": 58.34620000000298
    },
    "ok": true
   },
@@ -223,13 +223,13 @@
    "item": "phone 틀린 수",
    "want": "수는 놓이지 않고 시계에서 3초(+ 그사이 흐른 시간)가 깎임 · 틀린 수 1",
    "got": {
-    "move": "Rc8",
+    "move": "Ba6",
     "before": 58.3,
-    "after": 54.3,
+    "after": 54.4,
     "elapsed": 0.9,
     "wrong": 1,
-    "plies": 32,
-    "want": 32,
+    "plies": 14,
+    "want": 14,
     "alt": null
    },
    "ok": true

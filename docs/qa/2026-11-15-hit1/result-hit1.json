@@ -1,13 +1,13 @@
 {
- "at": "2026-11-19T18:58:17.685Z",
+ "at": "2026-11-22T12:48:01.999Z",
  "base": "http://localhost:3000/",
  "measured": {
   "desk-big": {
    "shotAt": {
     "live": 18,
-    "ms": 1862
+    "ms": 5872
    },
-   "maxCalls": 58,
+   "maxCalls": 73,
    "flash": {
     "kind": "capture",
     "tone": "gold",
@@ -20,9 +20,9 @@
   "phone-big": {
    "shotAt": {
     "live": 18,
-    "ms": 2014
+    "ms": 1749
    },
-   "maxCalls": 52,
+   "maxCalls": 68,
    "flash": {
     "kind": "capture",
     "tone": "gold",
@@ -53,9 +53,9 @@
     },
     "shotAt": {
      "live": 18,
-     "ms": 1862
+     "ms": 5872
     },
-    "maxCalls": 58
+    "maxCalls": 73
    },
    "ok": true
   },
@@ -96,9 +96,9 @@
     },
     "shotAt": {
      "live": 2,
-     "ms": 1469
+     "ms": 1510
     },
-    "maxCalls": 60
+    "maxCalls": 73
    },
    "ok": true
   },
@@ -165,8 +165,8 @@
    "want": "불빛 조각이 떠 있고 화면 가장자리가 물들어 있다",
    "got": {
     "live": 18,
-    "opacity": 0.247915,
-    "calls": 69
+    "opacity": 0.247895,
+    "calls": 72
    },
    "ok": true
   },
@@ -189,9 +189,9 @@
     },
     "shotAt": {
      "live": 18,
-     "ms": 2014
+     "ms": 1749
     },
-    "maxCalls": 52
+    "maxCalls": 68
    },
    "ok": true
   },
@@ -232,9 +232,9 @@
     },
     "shotAt": {
      "live": 2,
-     "ms": 1355
+     "ms": 1289
     },
-    "maxCalls": 58
+    "maxCalls": 72
    },
    "ok": true
   },
@@ -301,8 +301,8 @@
    "want": "불빛 조각이 떠 있고 화면 가장자리가 물들어 있다",
    "got": {
     "live": 18,
-    "opacity": 0.246921,
-    "calls": 63
+    "opacity": 0.246929,
+    "calls": 66
    },
    "ok": true
   }

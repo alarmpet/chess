@@ -15,14 +15,18 @@
 
 | 묶음 | 출처 | 라이선스 · 비고 |
 | :-- | :-- | :-- |
-| `public/packs/legend/` 기물 6종(사자·호랑이·코뿔소·판다·캥거루·미어캣), 외형 단계, 소품 | 우리가 만듦: ComfyUI + FLUX.1 schnell 콘셉트 → 로컬 TRELLIS → `tools/biped_rig.py`·`build_looks.py` 등 | 자체 에셋. 도구: FLUX.1 schnell(Apache-2.0), TRELLIS(MIT, Microsoft) |
+| `public/packs/legend/` 기물 성장·별빛 외형, 소품 | 리마스터 기본 모델의 체형·리그를 Blender에서 종별로 조정하고 별빛 텍스처를 제작. 소품은 `tools/make_prop.py`로 제작 | 자체 에셋 · [성장 외형 검증](docs/qa/2026-11-23-growth-looks/README.md) |
 | `public/packs/legend/town/` 건물 · `sea/` 바다 생물 | 우리가 만듦: Google Flow 콘셉트 → 로컬 TRELLIS → `tools/make_building.py` | 자체 에셋. Flow 이용 약관의 산출물 조항은 출시 전에 다시 확인한다(재 보지 않았다) |
 | `public/packs/legend/` 예비 두 발 동물(wolf · zebra · unicorn …) | `D:\study-game` 의 우리 캐릭터 | 자체 에셋. 지금 게임에서 쓰지 않아 배포(`dist`)에서 뺀다(`tools/prune_dist.mjs`) |
 | `public/packs/legend/cards/` 카드 그림 | 우리가 만듦(로컬 생성) | 자체 에셋 |
+| `public/packs/legend/board-walnut.png` 체스판·슬롯머신 나뭇결 | Blender 절차적 노이즈와 `tools/bake_board_wood.py`로 제작 | 자체 텍스처 |
+| `public/packs/legend/slot/` 슬롯 초상 5종 | 내장 ImageGen으로 만든 자체 동물 원화의 얼굴과 기물 표식을 잘라 WebP로 변환 | [제작 기준 및 원화](docs/plans/2026-11-22-diorama-upgrade-plan.md) |
+| `public/packs/legend/` 기물 기본 모델 6종(사자·호랑이·코뿔소·판다·캥거루·미어캣) | 자체 ImageGen 원화 → 로컬 TRELLIS → Blender 메시 감량·리그·왕국색 | [전체 검증](docs/qa/2026-11-23-animal-cast/README.md) · [호랑이 퀸 검증](docs/qa/2026-11-23-tiger-queen/README.md) |
 | `public/packs/savanna/` 네 발 동물(시험용 대체 팩, `?pack=savanna`) | Quaternius Animated Animal Pack (poly.pizza) | **CC0** |
 | `public/packs/cathedral/` 석상(대체 팩) | 초기 프로토타입 | 출처를 다시 확인해야 한다(이 문서를 만들 때 확인하지 못했다) |
 | 소리 대부분 | `src/audio/recipes.js` 의 합성 레시피 | 오디오 파일이 아니다 — 라이선스 대상 없음 |
 | 계약전 음원 6개 | `public/audio/*.ogg`(릴 솟음·멈춤·마지막 멈춤, 매치 포인트, 승리·패배 스팅어) | ElevenLabs 웹 앱의 효과음 생성으로 직접 만든 것(2026-11-12, 프롬프트는 `audio/manifest.json`). **생성 당시 요금제의 상업 이용 조건은 확인하지 않았다** — 공개 배포 전에 계정의 요금제를 확인한다 |
+| 결정타 스펙터클 음원 7개 | `public/audio/spec-*.ogg`(기 모으기 · 여섯 동물의 원소) | ElevenLabs 웹 앱의 효과음 화면에서 직접 만든 것(2026-11-24, 사용자 계정 · 모델 v3 · 프롬프트는 `audio/manifest.json` 의 `spectacle`). 이용 약관 1(c)(2026-10-09 판): 유료 요금제는 상업 이용 가능, 무료 요금제는 비상업만. 사용자 계정은 **Starter(유료)** — 2026-11-24 구독 화면에서 확인 |
 
 ## 읽고 구조만 배운 것 (코드를 가져오지 않음)
 

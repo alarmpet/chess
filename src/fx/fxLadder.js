@@ -41,13 +41,13 @@ export function ladderStep(e) {
  * 계약전의 마지막 수(history 의 끝)를 계단으로. history 는 chess.js 자세한 기록, need 는 { w, b }.
  * 체크메이트는 `san` 의 '#' 로 본다.
  */
-export function contractLadder(set, history = [], need = null) {
+export function contractMoveCue(set, history = [], need = null) {
   const last = history[history.length - 1];
-  if (!last) return null;
+  if (!last) return { step: null, gems: 0 };
   const before = contractProgress(set, history.slice(0, -1), need);
   const after = contractProgress(set, history, need);
   const mover = last.color;
-  return ladderStep({
+  const step = ladderStep({
     captured: Boolean(last.captured),
     gemsBefore: before[mover].done,
     gemsAfter: after[mover].done,
@@ -56,6 +56,11 @@ export function contractLadder(set, history = [], need = null) {
     over: Boolean(after.winner) && !before.winner || /#$/.test(last.san || ''),
     streak: captureStreak(history, mover)
   });
+  return { step, gems: Math.max(0, after[mover].done - before[mover].done) };
+}
+
+export function contractLadder(set, history = [], need = null) {
+  return contractMoveCue(set, history, need).step;
 }
 
 /** 보통 체스: 메이트면 4, 잡기면 연속 여부로 2 · 0. */

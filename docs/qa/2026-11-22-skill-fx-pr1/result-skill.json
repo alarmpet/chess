@@ -1,6 +1,6 @@
 {
  "url": "http://localhost:3000/",
- "at": "2026-11-22T12:01:09.215Z",
+ "at": "2026-11-22T13:13:48.093Z",
  "fixture": {
   "set": "nbr",
   "seed": 26,
@@ -8,31 +8,31 @@
  },
  "shots": {
   "desk-gem": {
-   "frames": 145,
-   "hitAt": 1076,
-   "first": 55,
-   "last": 3488
+   "frames": 148,
+   "hitAt": 1225,
+   "first": 101,
+   "last": 3633
   },
   "desk-finisher": {
-   "frames": 195,
-   "hitAt": 1021,
-   "first": 74,
-   "last": 4235
+   "frames": 155,
+   "hitAt": 1252,
+   "first": 94,
+   "last": 4470
   },
   "phone-gem": {
-   "frames": 150,
-   "hitAt": 1114,
-   "first": 61,
-   "last": 3526
+   "frames": 151,
+   "hitAt": 1133,
+   "first": 73,
+   "last": 3539
   },
   "phone-finisher": {
-   "frames": 196,
-   "hitAt": 1059,
-   "first": 52,
-   "last": 4267
+   "frames": 161,
+   "hitAt": 1067,
+   "first": 64,
+   "last": 4296
   }
  },
- "pass": 10,
+ "pass": 12,
  "total": 12,
  "rows": [
   {
@@ -50,35 +50,35 @@
      "hud": 1
     },
     "peakCalls": [
-     84,
-     83
+     71,
+     70
     ],
     "gpuOnOff": [
-     20.8,
-     20.72
+     18.94,
+     18.52
     ],
     "runs": [
-     20.8
+     18.94
     ],
     "offRuns": [
-     20.72
+     18.52
     ],
     "offDrawn": false,
     "vis": [
      "finisher-ground"
     ]
    },
-   "ok": false
+   "ok": true
   },
   {
    "item": "desk 입력 막힘 그대로",
    "want": "내 수를 눌러 다시 누를 수 있게 되기까지(AI 생각 빼고) 연출 끔보다 0.1초 넘게 늘지 않는다",
    "got": {
     "on": [
-     1970
+     2107
     ],
     "off": [
-     2080
+     2077
     ]
    },
    "ok": true
@@ -98,20 +98,20 @@
      "hud": 0
     },
     "peakCalls": [
-     92,
+     91,
      89
     ],
     "gpuOnOff": [
-     18.46,
-     18.4
+     22.34,
+     21.51
     ],
     "runs": [
-     18.46
+     22.34
     ],
     "offRuns": [
-     18.4
+     21.51
     ],
-    "max": 29.06,
+    "max": 33.04,
     "vis": [
      "finisher-stand",
      "finisher-ground",
@@ -169,35 +169,35 @@
      "hud": 1
     },
     "peakCalls": [
-     77,
-     76
+     64,
+     63
     ],
     "gpuOnOff": [
-     22.16,
-     22.17
+     20.47,
+     20.86
     ],
     "runs": [
-     22.16
+     20.47
     ],
     "offRuns": [
-     22.17
+     20.86
     ],
     "offDrawn": false,
     "vis": [
      "finisher-ground"
     ]
    },
-   "ok": false
+   "ok": true
   },
   {
    "item": "phone 입력 막힘 그대로",
    "want": "내 수를 눌러 다시 누를 수 있게 되기까지(AI 생각 빼고) 연출 끔보다 0.1초 넘게 늘지 않는다",
    "got": {
     "on": [
-     2111
+     2136
     ],
     "off": [
-     2232
+     2208
     ]
    },
    "ok": true
@@ -221,16 +221,16 @@
      80
     ],
     "gpuOnOff": [
-     20.44,
-     20.69
+     23.14,
+     23.14
     ],
     "runs": [
-     20.44
+     23.14
     ],
     "offRuns": [
-     20.69
+     23.14
     ],
-    "max": 33.18,
+    "max": 34.72,
     "vis": [
      "finisher-stand",
      "finisher-ground",

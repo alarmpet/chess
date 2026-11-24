@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Chess } from 'chess.js';
 import { contractById } from '../src/rules/contractSets.js';
-import { captureStreak, contractLadder, flashAllowed, ladderStep, plainLadder, summonLadder } from '../src/fx/fxLadder.js';
+import { captureStreak, contractLadder, contractMoveCue, flashAllowed, ladderStep, plainLadder, summonLadder } from '../src/fx/fxLadder.js';
 
 const play = (sans) => { const g = new Chess(); for (const s of sans) g.move(s); return g.history({ verbose: true }); };
 
@@ -53,6 +53,13 @@ test('계약전 결정타: 둘째 보석으로 왕관 완성이면 4', () => {
   // 폰 보석 뒤 비숍을 잡는 수
   const h2 = play(['e4', 'd5', 'exd5', 'Bg4', 'f3', 'e6', 'fxg4']);
   assert.equal(contractLadder(set, h2), 4);
+});
+
+test('보석 비행은 결정타나 매치 포인트의 실제 증가량을 받는다', () => {
+  const set = contractById('pbq');
+  assert.deepEqual(contractMoveCue(set, play(['e4', 'd5', 'exd5'])), { step: 3, gems: 1 });
+  assert.deepEqual(contractMoveCue(set, play(['e4', 'd5', 'exd5', 'Bg4', 'f3', 'e6', 'fxg4'])), { step: 4, gems: 1 });
+  assert.deepEqual(contractMoveCue(set, play(['f3', 'e5', 'g4', 'Qh4#'])), { step: 4, gems: 0 });
 });
 
 test('보통 체스와 소환전', () => {

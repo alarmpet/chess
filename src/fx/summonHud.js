@@ -9,12 +9,12 @@ export const SUMMON_ARMY_MS = 1500;     // 판 시작 군단 릴
 
 const CSS = `
 #summon-bar { position: fixed; z-index: 44; left: 50%; top: 78px; transform: translateX(-50%); display: none; align-items: center; gap: 10px; padding: 6px 14px;
-  border-radius: 18px; background: rgba(20, 30, 44, 0.9); color: #fff8e7; font-weight: 900; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); pointer-events: none; white-space: nowrap; }
+  border: 1px solid var(--wc-brass, #ac8050); border-radius: 15px; background: var(--wc-dark-panel, #183438); color: #fff2d7; font-weight: 900; box-shadow: 0 6px 18px #17333765; pointer-events: none; white-space: nowrap; }
 #summon-bar.on { display: flex; }
 #summon-bar .sb-side { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; opacity: 0.9; min-width: 4.4em; }
 #summon-bar .sb-gems { font-size: 18px; letter-spacing: 2px; color: #ffd24a; }
 #summon-bar .sb-side.them .sb-gems { color: #ff9d8a; }
-#summon-bar .sb-reel { position: relative; width: 58px; height: 58px; border-radius: 12px; overflow: hidden; background: #fff4d6; border: 3px solid #ffcf5a; }
+#summon-bar .sb-reel { position: relative; width: 58px; height: 58px; border-radius: 9px; overflow: hidden; background: #fff4d6; border: 2px solid var(--wc-gold, #e9bd77); }
 #summon-bar .sb-reel img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 #summon-bar .sb-reel .sb-star { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; font-size: 34px; color: #ff9d3c; background: rgba(255, 244, 214, 0.85); }
 #summon-bar .sb-reel.star .sb-star { display: flex; }
@@ -26,7 +26,7 @@ const CSS = `
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35); cursor: default; pointer-events: auto; }
 #summon-lever.on { display: flex; }
 #summon-lever .sl-icon { font-size: 30px; line-height: 1; filter: grayscale(0.8); }
-#summon-lever.ready { background: radial-gradient(circle at 35% 30%, #fff2a8, #ffb020); cursor: pointer; animation: sl-glow 0.9s ease-in-out infinite; }
+#summon-lever.ready { background: radial-gradient(circle at 35% 30%, #fff3c8, #e9b569); cursor: pointer; animation: sl-glow 0.9s ease-in-out infinite; }
 #summon-lever.ready .sl-icon { filter: none; }
 #summon-lever:disabled { opacity: 0.85; }
 #summon-toast { position: fixed; z-index: 45; left: 50%; top: 42%; transform: translate(-50%, -50%); display: none; padding: 12px 20px; border-radius: 18px; background: #fff8e4; color: #5a2d0c;

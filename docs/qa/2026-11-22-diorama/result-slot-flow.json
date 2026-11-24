@@ -1,0 +1,380 @@
+{
+ "url": "http://127.0.0.1:3012/",
+ "at": "2026-11-22T13:33:42.336Z",
+ "pass": 22,
+ "total": 22,
+ "rows": [
+  {
+   "item": "desk 고르기가 뜬다",
+   "want": "멈춘 뒤 두 단추가 화면 안 · 레버 단추는 숨음 · 잠글 수 있는 칸이 규칙과 같음 · 아직 한 수도 안 뒀다",
+   "got": {
+    "up": true,
+    "set": "pbq",
+    "phase": "done",
+    "btns": {
+     "keep": {
+      "w": 127,
+      "h": 45,
+      "inside": true
+     },
+     "respin": {
+      "w": 236,
+      "h": 45,
+      "inside": true
+     },
+     "pull": "none",
+     "msg": "🎯 표적 확정! 아쉬우면 한 칸 잠그고 한 번 더"
+    },
+    "lockable": [
+     true,
+     true,
+     true
+    ],
+    "plies": 0
+   },
+   "ok": true
+  },
+  {
+   "item": "desk 가만히 두면 이대로",
+   "want": "4초쯤 뒤 기계가 빠지고 세트는 그대로 · 다시 돌린 판이 아님 · 고를 수 있었던 판으로 셈",
+   "got": {
+    "left": true,
+    "waited": 4.6,
+    "set": "pbq",
+    "respun": false,
+    "offered": true,
+    "revealed": [
+     true,
+     true,
+     true
+    ]
+   },
+   "ok": true
+  },
+  {
+   "item": "desk 이대로 시작",
+   "want": "단추를 누르면 1.5초 안에 기계가 빠진다",
+   "got": {
+    "pressed": true,
+    "sec": 0.7
+   },
+   "ok": true
+  },
+  {
+   "item": "desk 잠그면 시계가 선다",
+   "want": "셋째 릴(판다)이 잠기고, 고를 시간이 지나도 기다린다",
+   "got": {
+    "pressed": true,
+    "lock": 2,
+    "held": true,
+    "stillChoosing": true,
+    "phase": "done"
+   },
+   "ok": true
+  },
+  {
+   "item": "desk 다시 돌리기",
+   "want": "잠근 릴은 서 있고 둘만 돈다 · 새 세트는 p2nb 가 아니고 판다 ×1 을 가진다 · 다시 고르기는 없다 · HUD 가 새 세트",
+   "got": {
+    "pressed": true,
+    "spun": true,
+    "midStopped": [
+     false,
+     false,
+     true
+    ],
+    "set": "j-b",
+    "respun": true,
+    "choosing": false,
+    "pulls": 2,
+    "revealed": [
+     true,
+     true,
+     true
+    ],
+    "hud": [
+     "조커 ★",
+     "판다 ×1",
+     "판다 ×1"
+    ]
+   },
+   "ok": true
+  },
+  {
+   "item": "desk 다시 돌린 판을 이어 한다",
+   "want": "다시 열어도 j-b · 다시 돌린 판",
+   "got": {
+    "set": "j-b",
+    "respun": true
+   },
+   "ok": true
+  },
+  {
+   "item": "desk 못 잠그는 칸",
+   "want": "미어캣 ×3 은 잠기지 않고 까닭을 말한다",
+   "got": {
+    "pressed": true,
+    "lock": null,
+    "lockable": [
+     false,
+     true,
+     true
+    ],
+    "msg": "이 칸은 잠가도 바꿀 표적이 없어요"
+   },
+   "ok": true
+  },
+  {
+   "item": "desk 첫 판에는 없다",
+   "want": "판 수 0: 고르기 없이 p2nb 로 시작",
+   "got": {
+    "set": "p2nb",
+    "offered": false
+   },
+   "ok": true
+  },
+  {
+   "item": "desk 걸기",
+   "want": "보석 1 대 1 에서 단추가 뜨고(화면 안 · 가려지지 않음) 누르면 필요 보석이 양쪽 다 셋 · 왕관 자리 셋 · 단추는 사라짐 · AI 도 셋으로 안다",
+   "got": {
+    "open": true,
+    "need0": {
+     "w": 2,
+     "b": 2
+    },
+    "pressed": true,
+    "box": {
+     "w": 132,
+     "h": 58
+    },
+    "wager": {
+     "w": true,
+     "b": true,
+     "by": "w"
+    },
+    "need": {
+     "w": 3,
+     "b": 3
+    },
+    "openAfter": false,
+    "gems": [
+     3,
+     3
+    ],
+    "ai": {
+     "w": 3,
+     "b": 3
+    }
+   },
+   "ok": true
+  },
+  {
+   "item": "desk 건 판을 이어 한다",
+   "want": "다시 열어도 필요 보석 셋",
+   "got": {
+    "wager": {
+     "w": true,
+     "b": true,
+     "by": "w"
+    },
+    "need": {
+     "w": 3,
+     "b": 3
+    }
+   },
+   "ok": true
+  },
+  {
+   "item": "desk 오류 없음",
+   "want": "페이지 예외 0",
+   "got": [],
+   "ok": true
+  },
+  {
+   "item": "phone 고르기가 뜬다",
+   "want": "멈춘 뒤 두 단추가 화면 안 · 레버 단추는 숨음 · 잠글 수 있는 칸이 규칙과 같음 · 아직 한 수도 안 뒀다",
+   "got": {
+    "up": true,
+    "set": "p2n2b",
+    "phase": "done",
+    "btns": {
+     "keep": {
+      "w": 91,
+      "h": 44,
+      "inside": true
+     },
+     "respin": {
+      "w": 167,
+      "h": 44,
+      "inside": true
+     },
+     "pull": "none",
+     "msg": "🎯 표적 확정! 아쉬우면 한 칸 잠그고 한 번 더"
+    },
+    "lockable": [
+     true,
+     true,
+     true
+    ],
+    "plies": 0
+   },
+   "ok": true
+  },
+  {
+   "item": "phone 가만히 두면 이대로",
+   "want": "4초쯤 뒤 기계가 빠지고 세트는 그대로 · 다시 돌린 판이 아님 · 고를 수 있었던 판으로 셈",
+   "got": {
+    "left": true,
+    "waited": 4.7,
+    "set": "p2n2b",
+    "respun": false,
+    "offered": true,
+    "revealed": [
+     true,
+     true,
+     true
+    ]
+   },
+   "ok": true
+  },
+  {
+   "item": "phone 이대로 시작",
+   "want": "단추를 누르면 1.5초 안에 기계가 빠진다",
+   "got": {
+    "pressed": true,
+    "sec": 0.72
+   },
+   "ok": true
+  },
+  {
+   "item": "phone 잠그면 시계가 선다",
+   "want": "셋째 릴(판다)이 잠기고, 고를 시간이 지나도 기다린다",
+   "got": {
+    "pressed": true,
+    "lock": 2,
+    "held": true,
+    "stillChoosing": true,
+    "phase": "done"
+   },
+   "ok": true
+  },
+  {
+   "item": "phone 다시 돌리기",
+   "want": "잠근 릴은 서 있고 둘만 돈다 · 새 세트는 p2nb 가 아니고 판다 ×1 을 가진다 · 다시 고르기는 없다 · HUD 가 새 세트",
+   "got": {
+    "pressed": true,
+    "spun": true,
+    "midStopped": [
+     false,
+     false,
+     true
+    ],
+    "set": "p2br",
+    "respun": true,
+    "choosing": false,
+    "pulls": 2,
+    "revealed": [
+     true,
+     true,
+     true
+    ],
+    "hud": [
+     "미어캣 ×2",
+     "판다 ×1",
+     "코뿔소 ×1"
+    ]
+   },
+   "ok": true
+  },
+  {
+   "item": "phone 다시 돌린 판을 이어 한다",
+   "want": "다시 열어도 p2br · 다시 돌린 판",
+   "got": {
+    "set": "p2br",
+    "respun": true
+   },
+   "ok": true
+  },
+  {
+   "item": "phone 못 잠그는 칸",
+   "want": "미어캣 ×3 은 잠기지 않고 까닭을 말한다",
+   "got": {
+    "pressed": true,
+    "lock": null,
+    "lockable": [
+     false,
+     true,
+     true
+    ],
+    "msg": "이 칸은 잠가도 바꿀 표적이 없어요"
+   },
+   "ok": true
+  },
+  {
+   "item": "phone 첫 판에는 없다",
+   "want": "판 수 0: 고르기 없이 p2nb 로 시작",
+   "got": {
+    "set": "p2nb",
+    "offered": false
+   },
+   "ok": true
+  },
+  {
+   "item": "phone 걸기",
+   "want": "보석 1 대 1 에서 단추가 뜨고(화면 안 · 가려지지 않음) 누르면 필요 보석이 양쪽 다 셋 · 왕관 자리 셋 · 단추는 사라짐 · AI 도 셋으로 안다",
+   "got": {
+    "open": true,
+    "need0": {
+     "w": 2,
+     "b": 2
+    },
+    "pressed": true,
+    "box": {
+     "w": 375,
+     "h": 46
+    },
+    "wager": {
+     "w": true,
+     "b": true,
+     "by": "w"
+    },
+    "need": {
+     "w": 3,
+     "b": 3
+    },
+    "openAfter": false,
+    "gems": [
+     3,
+     3
+    ],
+    "ai": {
+     "w": 3,
+     "b": 3
+    }
+   },
+   "ok": true
+  },
+  {
+   "item": "phone 건 판을 이어 한다",
+   "want": "다시 열어도 필요 보석 셋",
+   "got": {
+    "wager": {
+     "w": true,
+     "b": true,
+     "by": "w"
+    },
+    "need": {
+     "w": 3,
+     "b": 3
+    }
+   },
+   "ok": true
+  },
+  {
+   "item": "phone 오류 없음",
+   "want": "페이지 예외 0",
+   "got": [],
+   "ok": true
+  }
+ ]
+}

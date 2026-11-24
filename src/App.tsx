@@ -32,6 +32,7 @@ import { getCurrentLang, getTranslations, setAppLanguage, subscribeLanguage, Lan
 
 export default function App() {
   const initializedRef = useRef(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
   const [lang, setLang] = useState<Language>(getCurrentLang());
   const [lookOpen, setLookOpen] = useState(false);
@@ -73,7 +74,11 @@ export default function App() {
 
   useEffect(() => {
     if (!mobileSheetOpen) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMobileSheetOpen(false);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setMobileSheetOpen(false);
+      menuButtonRef.current?.focus();
+    };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [mobileSheetOpen]);
@@ -235,6 +240,7 @@ export default function App() {
             type="button"
             className={`hud-btn quick-btn menu-trigger ${mobileSheetOpen ? 'active' : ''}`}
             id="btn-mobile-controls"
+            ref={menuButtonRef}
             aria-expanded={mobileSheetOpen}
             aria-controls="hud-right"
             onClick={() => setMobileSheetOpen((prev) => !prev)}
@@ -252,7 +258,7 @@ export default function App() {
           aria-hidden="true"
         ></div>
 
-        <div className={`hud-group ${mobileSheetOpen ? 'mobile-sheet-open' : ''}`} id="hud-right" role="menu">
+        <div className={`hud-group ${mobileSheetOpen ? 'mobile-sheet-open' : ''}`} id="hud-right" role="group" aria-label={en ? 'Game menu' : '대국 메뉴'} inert={!mobileSheetOpen}>
           <div className="mobile-sheet-header">
             <span className="mobile-sheet-title">{en ? 'Menu' : '메뉴'}</span>
             <button
@@ -262,6 +268,7 @@ export default function App() {
               onClick={(e) => {
                 e.stopPropagation();
                 setMobileSheetOpen(false);
+                menuButtonRef.current?.focus();
               }}
               aria-label={t.close}
             >

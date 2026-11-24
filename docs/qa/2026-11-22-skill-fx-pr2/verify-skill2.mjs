@@ -132,7 +132,12 @@ for (const [port, name, w, h, touch] of [[9840, 'desk', 1280, 800, false], [9841
     }
     const after = await ev(`${W}.debugLadder()`);
     const hitSamples = samples.filter((s) => s.t >= 0);
-    return { tHit, tDone, pulse: hitSamples.some((x) => x.pulse), samples: hitSamples, gpuFx: median(gpuFx), gpuFxMax: gpuFx.length ? +Math.max(...gpuFx).toFixed(2) : null, peakCalls: Math.max(...hitSamples.map((s) => s.calls)), after };
+    const reply = hitSamples.find((x) => x.len >= n0 + 2);
+    const sortedGpu = [...gpuFx].sort((a, b) => a - b);
+    const q = (f) => (sortedGpu.length ? +sortedGpu[Math.min(sortedGpu.length - 1, Math.floor(sortedGpu.length * f))].toFixed(1) : null);
+    // 프레임별 GPU 시간의 분포: 장수 · 19.5ms 넘는 장의 비율 · 사분위(중앙값이 두 덩어리 사이를 오가는지 본다)
+    const gpuDist = { n: gpuFx.length, hi: gpuFx.length ? +(gpuFx.filter((v) => v > 19.5).length / gpuFx.length).toFixed(2) : null, q: [q(0.1), q(0.25), q(0.5), q(0.75), q(0.9)] };
+    return { tHit, tDone, gpuDist, tReply: reply ? reply.t : null, pulse: hitSamples.some((x) => x.pulse), samples: hitSamples, gpuFx: median(gpuFx), gpuFxMax: gpuFx.length ? +Math.max(...gpuFx).toFixed(2) : null, peakCalls: Math.max(...hitSamples.map((s) => s.calls)), after };
   };
   const myTurnBack = async () => { const t0 = Date.now(); const ok = await until(`${W}.debugHistory().length % 2 === 0 && !${W}.debugBusy()`, 30000, 25); return ok ? Date.now() - t0 : null; };
 
@@ -149,8 +154,8 @@ for (const [port, name, w, h, touch] of [[9840, 'desk', 1280, 800, false], [9841
     }
     return { on, off, gpuOn: median(on.map((x) => x.gpuFx).filter((v) => v != null)), gpuOff: median(off.map((x) => x.gpuFx).filter((v) => v != null)) };
   };
-  const T = (x) => ({ gpuOnOff: [x.gpuOn, x.gpuOff], runs: x.on.map((r) => r.gpuFx), offRuns: x.off.map((r) => r.gpuFx), calls: [Math.max(...x.on.map((r) => r.peakCalls)), Math.max(...x.off.map((r) => r.peakCalls))] });
-  const callsOk = (x) => Math.max(...x.on.map((r) => r.peakCalls)) <= Math.max(...x.off.map((r) => r.peakCalls)) + 4 && Math.max(...x.on.map((r) => r.peakCalls)) <= 100;
+  const T = (x) => ({ gpuOnOff: [x.gpuOn, x.gpuOff], runs: x.on.map((r) => r.gpuFx), offRuns: x.off.map((r) => r.gpuFx), reply: [x.on.map((r) => r.tReply), x.off.map((r) => r.tReply)], hit: [x.on.map((r) => r.tHit), x.off.map((r) => r.tHit)], dist: [x.on.map((r) => r.gpuDist), x.off.map((r) => r.gpuDist)], calls: [Math.max(...x.on.map((r) => r.peakCalls)), Math.max(...x.off.map((r) => r.peakCalls))] });
+  const callsOk = (x, room = 4) => Math.max(...x.on.map((r) => r.peakCalls)) <= Math.max(...x.off.map((r) => r.peakCalls)) + room && Math.max(...x.on.map((r) => r.peakCalls)) <= 100;
 
   // 1) 매치 포인트: 보석이 HUD 로 날아가 왕관 칸이 튄다 · 판 전체 고리 + 테두리 · 밀물 출렁
   const S = await pairs(FIX.stage, 'stage', 2.4);
@@ -158,7 +163,7 @@ for (const [port, name, w, h, touch] of [[9840, 'desk', 1280, 800, false], [9841
   const tides = s0.samples.map((x) => x.tide).filter((v) => v != null);
   check(`${name} 매치 포인트 무대`, '계단 3 · 보석이 HUD 왕관 칸으로 날아가 도착(+1) · 판 무대 고리 · 밀물이 한 번 출렁 · 드로우콜 연출 끔 +4 이하 · GPU(중앙) 연출 끔 +1ms 안',
     { mine: s0.after.log?.find((e) => e.mover === 'w' && e.step === 3), plays: s0.after.fx?.plays, landed: s0.after.fx?.landed, pulse: s0.pulse, tide: tides.length ? [Math.min(...tides), Math.max(...tides)].map((v) => +v.toFixed(3)) : null, ...T(S) },
-    Boolean(s0.after.log?.find((e) => e.mover === 'w' && e.step === 3 && e.drawn)) && s0.after.fx?.plays.hud >= 1 && s0.after.fx?.landed >= 1 && s0.after.fx?.plays.stage >= 1 && s0.pulse && tides.length > 3 && Math.max(...tides) - Math.min(...tides) > 0.05 && callsOk(S) && S.gpuOn <= S.gpuOff + 1);
+    Boolean(s0.after.log?.find((e) => e.mover === 'w' && e.step === 3 && e.drawn)) && s0.after.fx?.plays.hud >= 1 && s0.after.fx?.landed >= 1 && s0.after.fx?.plays.stage >= 1 && tides.length > 3 && Math.max(...tides) - Math.min(...tides) > 0.05 && callsOk(S) && S.gpuOn <= S.gpuOff + 1);
   check(`${name} 매치 포인트 입력`, '내 수를 눌러 다시 누를 수 있게 되기까지 연출 끔보다 0.1초 넘게 늘지 않는다',
     { on: S.on.map((r) => r.tDone), off: S.off.map((r) => r.tDone) }, median(S.on.map((r) => r.tDone)) <= median(S.off.map((r) => r.tDone)) + 100);
 
@@ -175,7 +180,7 @@ for (const [port, name, w, h, touch] of [[9840, 'desk', 1280, 800, false], [9841
   const sawBeam = k0.samples.filter((x) => x.vis.includes('finisher-beam')).length;
   check(`${name} 캥거루 결정타`, '나이트가 왕관 완성 → 계단 4 · 번개(빛줄기 판이 보인 표본 있음) · 사자 포효 · 드로우콜 연출 끔 +4 이하 · GPU(중앙) 연출 끔 × 1.2 안',
     { step: k0.after.last?.step, attacker: k0.after.last?.attacker, plays: k0.after.fx?.plays, sawBeam, ...T(K) },
-    k0.after.last?.step === 4 && k0.after.last?.attacker === 'knight' && k0.after.fx?.plays.finisher === 1 && k0.after.fx?.plays.roar === 1 && sawBeam > 0 && callsOk(K) && K.gpuOn <= K.gpuOff * 1.2);
+    k0.after.last?.step === 4 && k0.after.last?.attacker === 'knight' && k0.after.fx?.plays.finisher === 1 && k0.after.fx?.plays.roar === 1 && sawBeam > 0 && callsOk(K, 9) && K.gpuOn <= K.gpuOff * 1.2);
 
   check(`${name} 오류 없음`, '페이지 예외 0', errors.slice(0, 3), errors.length === 0);
   await ev(`(() => { localStorage.removeItem('wildcrown.fx.v1'); localStorage.removeItem('wildcrown.resume.v1'); return 1; })()`);

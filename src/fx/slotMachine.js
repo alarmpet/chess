@@ -41,14 +41,13 @@ const GLYPHS = { p: '♟', n: '♞', b: '♝', r: '♜', q: '♛' };
 const GEM_COLORS = { p: '#ffc233', n: '#35d6b8', b: '#a877ff', r: '#ff7a5c', q: '#ff7ec0' };
 const TILES = 15;
 const CENTER = 9;
-const BULBS = 13;
 
 const CSS = `
 #slot-machine { position: fixed; inset: 0; z-index: 45; display: none; align-items: center; justify-content: center; overflow: hidden;
-  background: radial-gradient(circle at 50% 46%, rgba(14, 26, 58, 0.3), rgba(5, 9, 24, 0.82)); touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+  background: radial-gradient(ellipse at 50% 44%, #14454543, #061b20e8); touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 #slot-machine.on { display: flex; }
 #slot-machine .sm-rays { position: absolute; left: 50%; top: 46%; width: 170vmax; height: 170vmax; margin: -85vmax 0 0 -85vmax; pointer-events: none; opacity: 0.5;
-  background: repeating-conic-gradient(from 0deg, rgba(255, 221, 120, 0.16) 0deg 9deg, rgba(255, 221, 120, 0) 9deg 22deg); animation: sm-spin 26s linear infinite; }
+  background: radial-gradient(ellipse at center, #ffd58640, transparent 43%); }
 #slot-machine.win .sm-rays { opacity: 1; animation-duration: 5s; }
 #slot-machine .sm-cab { --w: min(540px, 78vw, 70vh); position: relative; width: var(--w); font-size: calc(var(--w) / 27); transform: translateX(-1.5em);
   font-family: inherit; color: #3b2408; animation: sm-drop 0.5s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
@@ -57,26 +56,16 @@ const CSS = `
 #slot-machine.leave { transition: background-color ${SLOT_LEAVE}s; background: rgba(5, 9, 24, 0); }
 #slot-machine.leave .sm-rays { opacity: 0; transition: opacity 0.3s; }
 
-#slot-machine .sm-crown { position: absolute; left: 50%; top: -2.1em; transform: translateX(-50%); font-size: 2.6em; line-height: 1; filter: drop-shadow(0 0.08em 0.1em rgba(0, 0, 0, 0.5)); animation: sm-bob 1.6s ease-in-out infinite; z-index: 3; }
-#slot-machine .sm-sign { position: relative; z-index: 2; margin: 0 1.4em; padding: 0.75em 0 0.6em; text-align: center; border: 0.28em solid #ffcf5a; border-radius: 3.2em 3.2em 0.7em 0.7em;
-  background: linear-gradient(#1e6fa8, #0d3d73 60%, #0a2a56); box-shadow: 0 0.3em 0.8em rgba(0, 0, 0, 0.45), inset 0 0.25em 0.5em rgba(255, 255, 255, 0.25); }
-#slot-machine .sm-brand { font-size: 0.82em; font-weight: 800; letter-spacing: 0.42em; color: #ffe27a; margin-right: -0.42em; }
-#slot-machine .sm-title { font-size: 2.15em; font-weight: 900; line-height: 1.1; letter-spacing: 0.06em; color: #fff3c4; text-shadow: 0 0.06em 0 #b8731a, 0 0.12em 0 #7a4208, 0 0 0.5em rgba(255, 210, 90, 0.75); }
-#slot-machine .sm-shell { position: absolute; top: 50%; font-size: 2em; transform: translateY(-50%); filter: drop-shadow(0 0.06em 0.08em rgba(0, 0, 0, 0.5)); }
-#slot-machine .sm-shell.l { left: 0.55em; transform: translateY(-50%) scaleX(-1); }
-#slot-machine .sm-shell.r { right: 0.55em; }
-#slot-machine .sm-bulbs { position: absolute; left: 1.6em; right: 1.6em; display: flex; justify-content: space-between; pointer-events: none; }
-#slot-machine .sm-bulbs.top { top: -0.36em; padding: 0 1.2em; }
-#slot-machine .sm-bulbs.bot { bottom: -0.36em; }
-#slot-machine .sm-bulbs i { width: 0.6em; height: 0.6em; border-radius: 50%; background: #7a5a1c; box-shadow: inset 0 -0.08em 0.1em rgba(0, 0, 0, 0.4); animation: sm-bulb 1.04s steps(1) infinite; }
-#slot-machine.spin .sm-bulbs i { animation-duration: 0.39s; }
-#slot-machine.win .sm-bulbs i { animation: sm-bulb-win 0.22s steps(1) infinite; }
+#slot-machine .sm-crown { position: absolute; left: 50%; top: -0.89em; transform: translateX(-50%); width: 1.65em; height: 1.65em; display: grid; place-items: center; font: 700 1.65em/1 Georgia, serif; color: #fff0bd;
+  border: 0.095em solid #ffd990; border-radius: 50%; background: radial-gradient(circle at 32% 24%, #628a75, #254f4c 57%, #122d32); box-shadow: 0 0.12em 0 #634127, 0 0.18em 0.26em #161009af; z-index: 3; }
+#slot-machine .sm-sign { position: relative; z-index: 2; margin: 0 1.4em; padding: 1.35em 0 0.76em; text-align: center; border: 0.16em solid #cc9a5d; border-radius: 2.3em 2.3em 0.65em 0.65em;
+  background: linear-gradient(152deg, #346662, #1d494b 56%, #173337); box-shadow: 0 0.24em 0.5em #15120d70, inset 0 0.06em #ffe4a88c; }
+#slot-machine .sm-title { font-size: 2.14em; font-weight: 850; line-height: 1.14; letter-spacing: -0.045em; color: #fff3d8; text-shadow: 0 0.06em 0 #192d2b; }
 
-#slot-machine .sm-body { position: relative; margin-top: -0.35em; padding: 1.25em 1.2em 1.1em; border: 0.3em solid #ffcf5a; border-radius: 1.2em 1.2em 1.9em 1.9em;
-  background: linear-gradient(#ff7a62, #e23a45 48%, #a3142e); box-shadow: 0 1.2em 2.4em rgba(0, 0, 0, 0.55), inset 0 0.3em 0.6em rgba(255, 255, 255, 0.35), inset 0 -0.6em 1em rgba(60, 0, 20, 0.45); }
-#slot-machine .sm-msg { box-sizing: content-box; height: 1.5em; white-space: nowrap; overflow: hidden; margin-bottom: 0.75em; padding: 0.42em 0.5em; border-radius: 0.55em; text-align: center; font-size: 1.02em; font-weight: 800; line-height: 1.5;
-  color: #ffe27a; background: #1a1030; box-shadow: inset 0 0.12em 0.35em rgba(0, 0, 0, 0.8), 0 0.06em 0 rgba(255, 255, 255, 0.25); text-shadow: 0 0 0.45em rgba(255, 200, 80, 0.8); }
-#slot-machine.win .sm-msg { animation: sm-blink 0.44s steps(1) 4; }
+#slot-machine .sm-body { position: relative; margin-top: -0.3em; padding: 1.2em 1em 0.88em; border: 0.22em solid #d0a36a; border-radius: 1.22em 1.22em 1.4em 1.4em;
+  background: linear-gradient(145deg, #834d32eb, #513123df 54%, #3b261b), var(--wc-wood, none) center / 100% auto; box-shadow: 0 0.45em 0 #31221a, 0 1.2em 2.4em #051319b9, inset 0 0.06em #ffdfa0a0, inset 0 -0.18em #120f0a77; }
+#slot-machine .sm-msg { display: grid; place-items: center; min-height: 2.5em; margin-bottom: 0.68em; padding: 0.35em 0.65em; border-radius: 0.48em; text-align: center; font-size: max(13px, 0.94em); font-weight: 750; line-height: 1.35; text-wrap: balance;
+  color: #fbe8c0; background: #262d28; box-shadow: inset 0 0.10em 0.26em #110e0b96, 0 0.06em 0 #fff6e33c; }
 #slot-machine .sm-jack { position: absolute; left: 50%; top: 42%; z-index: 6; transform: translate(-50%, -50%) rotate(-7deg) scale(0); white-space: nowrap; pointer-events: none; font-size: 4.3em; font-weight: 900; letter-spacing: 0.04em; color: #fff7c4;
   text-shadow: 0 0.05em 0 #ff3b6b, 0 0.1em 0 #b0123c, 0 0 0.35em #ffd24a, 0 0 0.8em #ff7ec0; }
 #slot-machine.jackpot .sm-jack { animation: sm-jack 1.5s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
@@ -84,9 +73,9 @@ const CSS = `
 #slot-machine.jackpot .sm-rays { background: repeating-conic-gradient(from 0deg, rgba(255, 126, 192, 0.3) 0deg 8deg, rgba(255, 221, 120, 0.28) 8deg 16deg, rgba(53, 214, 184, 0.24) 16deg 24deg, rgba(255, 255, 255, 0) 24deg 30deg); animation-duration: 3s; }
 @keyframes sm-jack { 0% { transform: translate(-50%, -50%) rotate(-7deg) scale(0); } 30% { transform: translate(-50%, -50%) rotate(-7deg) scale(1.15); } 80% { transform: translate(-50%, -50%) rotate(-7deg) scale(1); opacity: 1; } 100% { transform: translate(-50%, -62%) rotate(-7deg) scale(1); opacity: 0; } }
 @keyframes sm-rainbow { 0% { box-shadow: 0 0 1.4em 0.3em #ff7ec0; } 33% { box-shadow: 0 0 1.4em 0.3em #ffd24a; } 66% { box-shadow: 0 0 1.4em 0.3em #35d6b8; } 100% { box-shadow: 0 0 1.4em 0.3em #ff7ec0; } }
-#slot-machine .sm-windows { position: relative; display: flex; gap: 0.7em; padding: 0.7em; border: 0.24em solid #ffcf5a; border-radius: 1em;
-  background: linear-gradient(#3d2a16, #150d06); box-shadow: inset 0 0.3em 0.7em rgba(0, 0, 0, 0.8); }
-#slot-machine .sm-reel { --gem: #ffcf5a; position: relative; flex: 1; aspect-ratio: 1 / 1.5; overflow: hidden; border-radius: 0.6em; background: #fff7e3; box-shadow: 0 0 0 0.12em #7a4a12; }
+#slot-machine .sm-windows { position: relative; display: flex; gap: 0.68em; padding: 0.62em; border: 0.17em solid #bd8951; border-radius: 0.8em;
+  background: linear-gradient(#291d18, #171d1a); box-shadow: inset 0 0.24em 0.5em #080907cc; }
+#slot-machine .sm-reel { --gem: #ffcf5a; position: relative; display: block; flex: 1; min-width: 0; padding: 0; appearance: none; border: 0; font: inherit; color: inherit; opacity: 1; aspect-ratio: 1 / 1.34; overflow: hidden; border-radius: 0.47em; background: #f9eaca; box-shadow: 0 0 0 0.10em #8f6441; }
 #slot-machine .sm-strip { position: absolute; left: 0; right: 0; top: 0; will-change: transform; }
 #slot-machine .sm-reel.fast .sm-strip { filter: blur(0.13em); }
 #slot-machine .sm-tile { position: relative; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; }
@@ -108,20 +97,23 @@ const CSS = `
 #slot-machine .sm-line::before { left: -0.1em; border-left-color: #ffd24a; }
 #slot-machine .sm-line::after { right: -0.1em; border-right-color: #ffd24a; }
 #slot-machine .sm-plates { display: flex; gap: 0.7em; margin: 0.65em 0.94em 0; }
-#slot-machine .sm-plate { flex: 1; padding: 0.3em 0; border-radius: 0.5em; text-align: center; font-size: 1.05em; font-weight: 900; white-space: nowrap; color: #6b4a14;
-  background: linear-gradient(#ffe9a8, #e2b04a 55%, #b9812a); box-shadow: inset 0 0.1em 0 rgba(255, 255, 255, 0.7), 0 0.1em 0.2em rgba(0, 0, 0, 0.35); }
+#slot-machine .sm-plate { flex: 1; padding: 0.36em 0; border-radius: 0.42em; text-align: center; font-size: max(12px, 0.88em); font-weight: 850; white-space: nowrap; color: #50381f;
+  background: linear-gradient(#fce3ac, #d6aa70 64%, #b9824f); box-shadow: inset 0 0.1em 0 #fff3cd, 0 0.13em 0.2em #22150ed0; }
 #slot-machine .sm-plate.on { color: #2b1d10; animation: sm-pop 0.4s cubic-bezier(0.2, 1.8, 0.4, 1) both; }
 #slot-machine .sm-base { display: flex; justify-content: center; margin-top: 0.85em; }
-#slot-machine .sm-pull { font: inherit; font-size: 1.3em; font-weight: 900; padding: 0.5em 1.7em; border: 0.16em solid #fff3c4; border-radius: 999px; color: #5a2d0c; cursor: pointer;
-  background: linear-gradient(#fff0a8, #ffc233 55%, #f08a1c); box-shadow: 0 0.28em 0 #a3550c, 0 0.5em 0.9em rgba(0, 0, 0, 0.4); animation: sm-pulse 0.9s ease-in-out infinite; }
+#slot-machine .sm-pull { font: inherit; font-size: max(16px, 1.1em); font-weight: 850; min-height: 44px; padding: 0.55em 1.75em; border: 1px solid #ffebbc; border-radius: 0.72em; color: #37261b; cursor: pointer;
+  background: linear-gradient(#ffe8b8, #e3af63); box-shadow: 0 0.2em 0 #8c5531, 0 0.4em 0.7em #17150db3; }
 #slot-machine .sm-pull:active { transform: translateY(0.2em); box-shadow: 0 0.08em 0 #a3550c; }
-#slot-machine.spin .sm-pull, #slot-machine.done .sm-pull { animation: none; opacity: 0.45; pointer-events: none; }
+#slot-machine:not(.wait) .sm-pull, #slot-machine:not(.spin) .sm-skip { display: none; }
+#slot-machine .sm-base { min-height: 44px; }
+#slot-machine .sm-skip { border: 1px solid #e0bc8366; border-radius: 0.72em; font: inherit; font-size: max(14px, 0.85em); font-weight: 750; padding: 0.48em 1.1em; color: #fff0ce; background: #242b27; cursor: pointer; }
+#slot-machine .sm-skip:disabled { opacity: 0.6; cursor: default; }
 #slot-machine .sm-choice { display: none; gap: 0.6em; }
 #slot-machine.choice .sm-pull { display: none; }
 #slot-machine.choice .sm-choice { display: flex; }
-#slot-machine .sm-choice button { position: relative; overflow: hidden; font: inherit; font-size: 1.02em; font-weight: 900; padding: 0.55em 1em; border: 0.14em solid #fff3c4; border-radius: 999px; color: #5a2d0c; cursor: pointer; white-space: nowrap; box-shadow: 0 0.2em 0 #a3550c; }
-#slot-machine .sm-keep { background: #ffd27a; }
-#slot-machine .sm-respin { background: #a6ecff; }
+#slot-machine .sm-choice button { position: relative; overflow: hidden; font: inherit; font-size: max(13px, 0.92em); font-weight: 850; min-height: 44px; padding: 0.45em 0.85em; border: 1px solid #fff3c4; border-radius: 0.72em; color: #3f2b1b; cursor: pointer; box-shadow: 0 0.16em 0 #68432d; }
+#slot-machine .sm-keep { background: #f5cf8d; }
+#slot-machine .sm-respin { background: #d6e8d9; }
 #slot-machine .sm-respin small { font-size: 0.78em; font-weight: 800; opacity: 0.8; }
 #slot-machine .sm-keep-fill { position: absolute; inset: 0; background: rgba(255, 255, 255, 0.5); transform-origin: left center; pointer-events: none; }
 #slot-machine .sm-keep span { position: relative; }
@@ -131,15 +123,15 @@ const CSS = `
 #slot-machine .sm-reel.locked::after { content: '🔒'; position: absolute; left: 0.12em; top: 0.08em; z-index: 3; font-size: 1.5em; filter: drop-shadow(0 0.06em 0.1em rgba(0, 0, 0, 0.6)); }
 #slot-machine .sm-tray { position: relative; height: 1.15em; margin: 0.8em 3.2em 0; border-radius: 0.3em 0.3em 0.8em 0.8em; background: linear-gradient(#22090f, #5a1220); box-shadow: inset 0 0.25em 0.5em rgba(0, 0, 0, 0.85), 0 0.08em 0 rgba(255, 255, 255, 0.3); }
 
-#slot-machine .sm-lever { position: absolute; right: -3.5em; top: 7.6em; width: 3.4em; height: 12em; cursor: pointer; }
+#slot-machine .sm-lever { position: absolute; right: -3.15em; top: 6.4em; width: 3.3em; height: 11em; padding: 0; border: 0; background: transparent; font: inherit; cursor: pointer; }
+#slot-machine .sm-lever:disabled { cursor: default; }
 #slot-machine .sm-socket { position: absolute; left: 0; bottom: 0; width: 2.6em; height: 2.9em; border-radius: 0 0.8em 0.8em 0; background: linear-gradient(90deg, #a36a14, #ffe08a 45%, #b9812a); box-shadow: 0 0.2em 0.5em rgba(0, 0, 0, 0.5); }
 #slot-machine .sm-stick { position: absolute; left: 1.05em; bottom: 1.5em; width: 0.62em; height: 8.6em; border-radius: 0.3em; background: linear-gradient(90deg, #8c8c96, #fbfbff 45%, #7c7c88); box-shadow: 0 0.1em 0.3em rgba(0, 0, 0, 0.5); }
 #slot-machine .sm-knob { position: absolute; left: 50%; top: -1.5em; width: 2.6em; height: 2.6em; margin-left: -1.3em; border-radius: 50%;
-  background: radial-gradient(circle at 34% 30%, #ffd0d0, #ff3b4f 38%, #a30f26 78%); box-shadow: 0 0.25em 0.5em rgba(0, 0, 0, 0.5); }
+  background: radial-gradient(circle at 34% 30%, #ffc49a, #d66b54 40%, #73382c 80%); box-shadow: 0 0.25em 0.5em rgba(0, 0, 0, 0.5); }
 #slot-machine.wait .sm-stick { animation: sm-nudge 1.1s ease-in-out infinite; }
 #slot-machine .sm-lever.pulled .sm-stick { animation: sm-lever 0.62s cubic-bezier(0.3, 0, 0.3, 1) both; }
-#slot-machine .sm-hint { position: absolute; right: -3.9em; top: 3.4em; width: 4.2em; text-align: center; font-size: 0.95em; font-weight: 900; line-height: 1.2; color: #fff3c4; text-shadow: 0 0.08em 0.2em rgba(0, 0, 0, 0.8); animation: sm-bob 0.9s ease-in-out infinite; pointer-events: none; }
-#slot-machine.spin .sm-hint, #slot-machine.done .sm-hint { display: none; }
+#slot-machine button:focus-visible { outline: 2px solid #fff1a2; outline-offset: 3px; }
 
 #slot-machine .sm-fx { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
 #slot-machine .sm-coin { position: absolute; width: 1.5em; height: 1.5em; margin: -0.75em 0 0 -0.75em; animation: sm-coin-x var(--dur) linear both; }
@@ -148,26 +140,24 @@ const CSS = `
 #slot-machine .sm-spark { position: absolute; width: 0.5em; height: 0.5em; margin: -0.25em; border-radius: 50%; background: #fff; box-shadow: 0 0 0.5em 0.18em var(--c, #ffd24a); animation: sm-spark 0.55s ease-out both; }
 #slot-machine .sm-burst { position: absolute; left: 50%; top: 45%; width: 4em; height: 4em; margin: -2em; border-radius: 50%; background: radial-gradient(circle, rgba(255, 255, 255, 0.95), rgba(255, 220, 110, 0.5) 45%, rgba(255, 220, 110, 0) 70%); animation: sm-burst 0.6s ease-out both; }
 
-@keyframes sm-spin { to { transform: rotate(360deg); } }
 @keyframes sm-drop { from { transform: translate(-1.5em, -70vh) rotate(-4deg); } to { transform: translate(-1.5em, 0); } }
 @keyframes sm-shake { 0%, 100% { transform: translate(-1.5em, 0); } 12% { transform: translate(-2.1em, 0.35em) rotate(-1.2deg); } 28% { transform: translate(-0.9em, -0.3em) rotate(1.1deg); } 44% { transform: translate(-1.9em, 0.22em) rotate(-0.7deg); } 62% { transform: translate(-1.2em, -0.15em) rotate(0.5deg); } 80% { transform: translate(-1.65em, 0.08em); } }
-@keyframes sm-bob { 50% { margin-top: -0.3em; } }
-@keyframes sm-bulb { 0% { background: #fff6c0; box-shadow: 0 0 0.55em 0.15em #ffd24a; } 34% { background: #7a5a1c; box-shadow: inset 0 -0.08em 0.1em rgba(0, 0, 0, 0.4); } }
-@keyframes sm-bulb-win { 0% { background: #fff; box-shadow: 0 0 0.75em 0.25em #ffe27a; } 50% { background: #ff6b8a; box-shadow: 0 0 0.6em 0.15em #ff3b6b; } }
-@keyframes sm-blink { 50% { color: #fff; background: #5a1a6a; } }
 @keyframes sm-flash { from { background-color: rgba(255, 255, 255, 0.95); } to { background-color: rgba(255, 255, 255, 0); } }
 @keyframes sm-pop { from { opacity: 0; transform: scale(0.2); } to { opacity: 1; transform: scale(1); } }
-@keyframes sm-pulse { 50% { transform: scale(1.07); filter: brightness(1.12); } }
 @keyframes sm-nudge { 50% { height: 8em; } }
 @keyframes sm-lever { 0% { height: 8.6em; } 38% { height: 2.3em; } 62% { height: 2.3em; } 100% { height: 8.6em; } }
 @keyframes sm-coin-x { to { transform: translateX(var(--x)) rotate(var(--r)); } }
 @keyframes sm-coin-y { 0% { transform: translateY(0) scale(0.5); } 38% { transform: translateY(var(--up)) scale(1); } 100% { transform: translateY(var(--down)) scale(1); opacity: 0.2; } }
 @keyframes sm-spark { from { transform: rotate(var(--a)) translateX(0.5em) scale(1); opacity: 1; } to { transform: rotate(var(--a)) translateX(var(--d)) scale(0.2); opacity: 0; } }
 @keyframes sm-burst { from { transform: scale(0.4); opacity: 1; } to { transform: scale(7); opacity: 0; } }
-@media (max-aspect-ratio: 1/1) { #slot-machine .sm-cab { --w: min(540px, 76vw, 58vh); } }
+@media (max-aspect-ratio: 1/1) { #slot-machine .sm-cab { --w: min(540px, 82vw, 57svh); } }
 @media (prefers-reduced-motion: reduce) {
-  #slot-machine .sm-rays, #slot-machine .sm-bulbs i, #slot-machine .sm-crown, #slot-machine .sm-pull, #slot-machine .sm-hint, #slot-machine.wait .sm-stick { animation: none; }
-  #slot-machine .sm-cab, #slot-machine.shake .sm-cab { animation: none; }
+  #slot-machine .sm-cab, #slot-machine.shake .sm-cab, #slot-machine .sm-stick,
+  #slot-machine.jackpot .sm-sign, #slot-machine.jackpot .sm-jack,
+  #slot-machine .sm-reel.stopped .sm-count, #slot-machine .sm-reel.stopped .sm-shade,
+  #slot-machine .sm-plate.on { animation: none; }
+  #slot-machine .sm-reel.stopped .sm-count { opacity: 1; transform: none; }
+  #slot-machine.leave .sm-cab { transition: opacity ${SLOT_LEAVE}s; transform: translateX(-1.5em); }
 }
 `;
 
@@ -194,27 +184,35 @@ export function createSlotMachine({ sound = () => {}, artBase = './packs/legend/
 
   const root = el('div');
   root.id = 'slot-machine';
+  root.tabIndex = -1;
   root.setAttribute('role', 'dialog');
-  root.setAttribute('aria-label', '왕관 슬롯머신 — 이번 판의 표적 셋을 뽑는다');
+  root.setAttribute('aria-modal', 'true');
+  root.setAttribute('aria-labelledby', 'slot-title');
   const rays = el('div', 'sm-rays');
+  rays.setAttribute('aria-hidden', 'true');
   const cab = el('div', 'sm-cab');
   const sign = el('div', 'sm-sign');
-  const bulbRow = (cls) => { const row = el('div', `sm-bulbs ${cls}`); for (let k = 0; k < BULBS; k++) { const b = el('i'); b.style.animationDelay = `${(k % 3) * -0.13}s`; row.appendChild(b); } return row; };
-  sign.append(bulbRow('top'), el('span', 'sm-shell l', '🐚'), el('span', 'sm-shell r', '🐚'), el('div', 'sm-brand', 'WILD CROWN'), el('div', 'sm-title', '왕관 슬롯'), bulbRow('bot'));
+  const title = el('h2', 'sm-title', '왕관 슬롯');
+  title.id = 'slot-title';
+  sign.appendChild(title);
   const body = el('div', 'sm-body');
   const msg = el('div', 'sm-msg');
   msg.setAttribute('aria-live', 'polite');
   const windows = el('div', 'sm-windows');
-  const reels = [0, 1, 2].map(() => {
-    const reel = el('div', 'sm-reel');
-    const strip = el('div', 'sm-strip');
+  const reels = [0, 1, 2].map((index) => {
+    const reel = el('button', 'sm-reel');
+    reel.type = 'button';
+    reel.disabled = true;
+    reel.setAttribute('aria-label', `표적 ${index + 1}`);
+    const strip = el('span', 'sm-strip');
+    strip.setAttribute('aria-hidden', 'true');
     for (let j = 0; j < TILES; j++) {
       const type = SLOT_ORDER[(((CENTER - j) % 5) + 5) % 5];
-      const tile = el('div', 'sm-tile');
+      const tile = el('span', 'sm-tile');
       tile.dataset.animal = ANIMALS[type];
-      const face = el('div', 'sm-face');
+      const face = el('span', 'sm-face');
       // 배경 그림이 아니라 <img>: 흐림 필터를 켜고 끌 때 다시 그리면서 그림이 한 프레임 비는 일이 없다
-      const pic = el('div', 'sm-pic');
+      const pic = el('span', 'sm-pic');
       const img = el('img');
       img.decoding = 'sync';
       img.alt = '';
@@ -225,18 +223,21 @@ export function createSlotMachine({ sound = () => {}, artBase = './packs/legend/
       tile.appendChild(face);
       strip.appendChild(tile);
     }
-    const count = el('div', 'sm-count');
-    reel.append(strip, el('div', 'sm-shade'), count);
+    const count = el('span', 'sm-count');
+    count.setAttribute('aria-hidden', 'true');
+    reel.append(strip, el('span', 'sm-shade'), count);
     windows.appendChild(reel);
     return { reel, strip, count, stopped: false, target: 40, last: -1, w: 0, h: 0 };
   });
   windows.appendChild(el('div', 'sm-line'));
   const plates = el('div', 'sm-plates');
-  const plateEls = [0, 1, 2].map(() => { const p = el('div', 'sm-plate', '?'); plates.appendChild(p); return p; });
+  const plateEls = [0, 1, 2].map(() => { const p = el('div', 'sm-plate', '—'); plates.appendChild(p); return p; });
   const base = el('div', 'sm-base');
-  const pullBtn = el('button', 'sm-pull', '🎰 레버 당기기');
+  const pullBtn = el('button', 'sm-pull', '레버 당기기');
   pullBtn.type = 'button';
   pullBtn.id = 'slot-pull';
+  const skipBtn = el('button', 'sm-skip', '결과 바로 보기');
+  skipBtn.type = 'button';
   // 잠그고 다시 돌리기(2단계): 멈춘 뒤에 뜨는 두 단추. 「이대로 시작」에는 줄어드는 띠가 깔린다.
   const choice = el('div', 'sm-choice');
   const keepBtn = el('button', 'sm-keep');
@@ -248,20 +249,21 @@ export function createSlotMachine({ sound = () => {}, artBase = './packs/legend/
   respinBtn.type = 'button';
   respinBtn.id = 'slot-respin';
   choice.append(keepBtn, respinBtn);
-  base.append(pullBtn, choice);
+  base.append(pullBtn, skipBtn, choice);
   const tray = el('div', 'sm-tray');
   body.append(msg, windows, plates, base, tray);
-  const lever = el('div', 'sm-lever');
+  const lever = el('button', 'sm-lever');
   lever.id = 'slot-lever';
-  lever.setAttribute('role', 'button');
+  lever.type = 'button';
   lever.setAttribute('aria-label', '레버 당기기');
-  const stick = el('div', 'sm-stick');
-  stick.appendChild(el('div', 'sm-knob'));
-  lever.append(el('div', 'sm-socket'), stick);
-  const hint = el('div', 'sm-hint', '당겨요! ▼');
+  const stick = el('span', 'sm-stick');
+  stick.appendChild(el('span', 'sm-knob'));
+  lever.append(el('span', 'sm-socket'), stick);
   const fx = el('div', 'sm-fx');
   const jack = el('div', 'sm-jack', 'JACKPOT!');
-  cab.append(el('div', 'sm-crown', '👑'), sign, body, lever, hint, fx, jack);
+  const crown = el('span', 'sm-crown', '♛');
+  crown.setAttribute('aria-hidden', 'true');
+  cab.append(crown, sign, body, lever, fx, jack);
   root.append(rays, cab);
   document.body.appendChild(root);
 
@@ -284,13 +286,22 @@ export function createSlotMachine({ sound = () => {}, artBase = './packs/legend/
   let held = false;             // 칸을 건드려 시계를 세웠다
   let lock = null;              // 잠근 릴 번호
   let respun = false;           // 이번 판에 이미 다시 돌렸다
+  let previousFocus = null;
   const still = () => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 
   const setPhase = (next) => {
     phase = next;
     root.classList.toggle('on', next !== 'idle');
     for (const name of ['wait', 'spin', 'done', 'leave']) root.classList.toggle(name, next === name);
-    if (next === 'idle') { root.classList.remove('win', 'shake', 'jackpot', 'choice'); choosing = false; }
+    lever.disabled = next !== 'wait';
+    skipBtn.disabled = skipped;
+    if (next !== 'done') for (const { reel } of reels) reel.disabled = true;
+    if (next === 'idle') {
+      root.classList.remove('win', 'shake', 'jackpot', 'choice');
+      choosing = false;
+      if (previousFocus?.isConnected) previousFocus.focus({ preventScroll: true });
+      previousFocus = null;
+    }
   };
 
   function sparks(at, n, color, far) {
@@ -337,12 +348,13 @@ export function createSlotMachine({ sound = () => {}, artBase = './packs/legend/
   window.addEventListener('resize', () => { if (phase !== 'idle') measure(); });
 
   function draw() {
+    const reduced = still();
     for (const [i, r] of reels.entries()) {
       const left = slotRemaining(i, t, stops, decel);
       const pos = r.target - left + (left === 0 ? slotBounce(t - stops[i]) : 0);
-      const q = ((pos % 5) + 5) % 5;
+      const q = reduced ? (left > 0 ? (i * 2 + 1) % 5 : r.target % 5) : ((pos % 5) + 5) % 5;
       r.strip.style.transform = `translateY(${(r.h - r.w) / 2 - (CENTER - q) * r.w}px)`;
-      r.reel.classList.toggle('fast', left > 1.4);
+      r.reel.classList.toggle('fast', !reduced && left > 1.4);
       if (phase !== 'spin') continue;
       // 느려지는 릴은 그림이 넘어갈 때마다 「딸깍」
       const step = Math.floor(pos);
@@ -358,7 +370,7 @@ export function createSlotMachine({ sound = () => {}, artBase = './packs/legend/
         plateEls[i].textContent = jackpot ? NAMES[goal.type] : `${NAMES[goal.type]} ×${goal.count}`;
         plateEls[i].classList.add('on');
         const spinning = reels.filter((x) => !x.stopped).length;
-        if (!still()) sparks(r.reel, spinning ? 10 : 18, GEM_COLORS[goal.type] || '#ffd24a', spinning ? 6 : 9);
+        if (!reduced) sparks(r.reel, spinning ? 6 : 14, GEM_COLORS[goal.type] || '#ffd24a', spinning ? 5 : 8);
         if (spinning === 1) msg.textContent = jackpot ? '같은 말이 둘…! 설마?!' : '두근두근… 마지막 하나!';
         if (onStop) onStop(i, goal);
         if (!spinning) win();
@@ -379,6 +391,9 @@ export function createSlotMachine({ sound = () => {}, artBase = './packs/legend/
       msg.textContent = '🎯 표적 확정! 아쉬우면 한 칸 잠그고 한 번 더';
       root.classList.add('choice');
       showChoice();
+      keepBtn.focus({ preventScroll: true });
+    } else {
+      root.focus({ preventScroll: true });
     }
     sound('slotCoins', 1);
     if (jackpot) { root.classList.add('jackpot'); sound('slotCoins', 1.26); endAt += 0.9; }
@@ -386,13 +401,16 @@ export function createSlotMachine({ sound = () => {}, artBase = './packs/legend/
     root.classList.add('shake');
     fx.appendChild(el('div', 'sm-burst'));
     setTimeout(() => fx.querySelector('.sm-burst')?.remove(), 700);
-    coins(jackpot ? 90 : 34);
+    coins(jackpot ? 45 : 18);
   }
 
   function showChoice() {
     for (const [i, r] of reels.entries()) {
       r.reel.classList.toggle('locked', lock === i);
       r.reel.classList.toggle('nolock', !offer?.lockable?.[i]);
+      r.reel.disabled = false;
+      r.reel.setAttribute('aria-label', `${plateEls[i].textContent} ${offer?.lockable?.[i] ? '잠금' : '잠금 불가'}`);
+      r.reel.setAttribute('aria-pressed', String(lock === i));
     }
     respinBtn.innerHTML = '';
     respinBtn.append(lock == null ? '🔁 셋 다 다시' : '🔁 나머지 둘 다시', ' ', el('small', '', '도토리 −30%'));
@@ -469,6 +487,7 @@ export function createSlotMachine({ sound = () => {}, artBase = './packs/legend/
     msg.textContent = '한 번 더… 돌아간다!';
     sound('slotLever', 1.12);
     setPhase('spin');
+    skipBtn.focus({ preventScroll: true });
     return true;
   }
 
@@ -477,6 +496,7 @@ export function createSlotMachine({ sound = () => {}, artBase = './packs/legend/
    * `opts.respin` = { lockable, pick } 을 주면 멈춘 뒤 「잠그고 다시 돌리기」를 고를 수 있다.
    */
   function play(set, stop = null, opts = {}) {
+    if (phase === 'idle' && !root.contains(document.activeElement)) previousFocus = document.activeElement;
     srcGoals = set.goals.slice(0, 3);
     goals = srcGoals.map((g, index) => ({ ...g, index }));
     offer = opts.respin || null;
@@ -504,8 +524,10 @@ export function createSlotMachine({ sound = () => {}, artBase = './packs/legend/
       r.last = -1;
       r.target = slotTarget(goals[i].type);
       r.reel.classList.remove('stopped', 'fast', 'locked', 'nolock');
+      r.reel.removeAttribute('aria-pressed');
+      r.reel.setAttribute('aria-label', `표적 ${i + 1}`);
       r.count.textContent = '';
-      plateEls[i].textContent = '?';
+      plateEls[i].textContent = '—';
       plateEls[i].classList.remove('on');
     }
     root.classList.remove('win', 'shake', 'jackpot', 'choice');
@@ -531,6 +553,7 @@ export function createSlotMachine({ sound = () => {}, artBase = './packs/legend/
     msg.textContent = '돌아간다…!';
     sound('slotLever', 1);
     setPhase('spin');
+    skipBtn.focus({ preventScroll: true });
     return true;
   }
 
@@ -538,6 +561,8 @@ export function createSlotMachine({ sound = () => {}, artBase = './packs/legend/
   function skip() {
     if (phase !== 'spin' || skipped) return false;
     skipped = true;
+    skipBtn.disabled = true;
+    root.focus({ preventScroll: true });
     let k = 0;
     for (const [i, r] of reels.entries()) {
       if (r.stopped) continue;
@@ -584,8 +609,17 @@ export function createSlotMachine({ sound = () => {}, artBase = './packs/legend/
 
   const onPull = (e) => { e.preventDefault(); e.stopPropagation(); pull(); };
   pullBtn.addEventListener('click', onPull);
-  lever.addEventListener('pointerdown', onPull);
-  root.addEventListener('pointerdown', (e) => { if (phase === 'spin') { e.preventDefault(); skip(); } });
+  lever.addEventListener('click', onPull);
+  skipBtn.addEventListener('click', skip);
+  root.addEventListener('pointerdown', (e) => { if (phase === 'spin' && !skipBtn.contains(e.target)) { e.preventDefault(); skip(); } });
+  root.addEventListener('keydown', (e) => {
+    if (e.key !== 'Tab') return;
+    const choices = [...root.querySelectorAll('button:not(:disabled)')].filter((button) => button.getClientRects().length);
+    const current = choices.indexOf(document.activeElement);
+    if (current !== -1 && (e.shiftKey ? current > 0 : current < choices.length - 1)) return;
+    e.preventDefault();
+    (e.shiftKey ? choices.at(-1) : choices[0])?.focus();
+  });
   keepBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); keep(); });
   respinBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); respin(); });
   for (const [i, r] of reels.entries()) r.reel.addEventListener('click', (e) => { if (!choosing) return; e.preventDefault(); e.stopPropagation(); lockReel(i); });

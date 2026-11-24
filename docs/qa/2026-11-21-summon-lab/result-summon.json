@@ -1,6 +1,6 @@
 {
  "url": "http://localhost:3000/?lab=summon",
- "at": "2026-11-21T07:03:29.294Z",
+ "at": "2026-11-22T10:24:03.755Z",
  "pass": 12,
  "total": 12,
  "rows": [
@@ -8,7 +8,7 @@
    "item": "desk 판 차리기",
    "want": "?lab=summon → 소환전 · 군단 하나 · 킹 둘 + 말 열(양쪽 같은 군단, 거울) · 계약전 꺼짐 · 레버 단추는 보이되 「잡으면 충전」",
    "got": {
-    "army": "nnbbp",
+    "army": "rnn2p",
     "state": "playing",
     "pieces": 12,
     "mirror": true,
@@ -49,19 +49,21 @@
     "drop": {
      "color": "w",
      "types": [
+      "p",
       "p"
      ],
-     "star": false,
+     "star": true,
      "squares": [
-      "d2"
+      "e2",
+      "c2"
      ]
     },
-    "before": 11,
+    "before": 10,
     "after": 12,
     "turn": "w",
     "plies": [
-     12,
-     12
+     8,
+     8
     ],
     "ready": false
    },
@@ -79,11 +81,11 @@
      ],
      "star": false,
      "squares": [
-      "d7"
+      "e7"
      ]
     },
     "pulls": {
-     "w": 0,
+     "w": 1,
      "b": 1
     }
    },
@@ -95,32 +97,32 @@
    "got": {
     "ended": true,
     "captures": {
-     "w": 3,
-     "b": 1
+     "w": 1,
+     "b": 3
     },
-    "plies": 21,
+    "plies": 16,
     "banner": {
-     "title": "왕관 완성",
-     "sub": "내 왕관 — 말 셋을 먼저 잡았습니다 (3 대 1)",
-     "crown": "👑"
+     "title": "상대가 왕관",
+     "sub": "상대 왕관 — 말 셋을 먼저 잡았습니다 (1 대 3)",
+     "crown": "🏳️"
     },
     "store": {
      "started": 1,
      "finished": 1,
      "last": {
-      "result": "win",
-      "plies": 21,
+      "result": "loss",
+      "plies": 16,
       "pulls": 1
      },
      "pulls": 1,
-     "aiPulls": 1
+     "aiPulls": 2
     },
     "stores": {
      "resume": null,
      "skill": null
     },
-    "calls": 47,
-    "turns": 11
+    "calls": 50,
+    "turns": 8
    },
    "ok": true
   },
@@ -190,11 +192,11 @@
     "drop": {
      "color": "w",
      "types": [
-      "r"
+      "p"
      ],
      "star": false,
      "squares": [
-      "d1"
+      "e2"
      ]
     },
     "before": 10,
@@ -220,7 +222,7 @@
      ],
      "star": false,
      "squares": [
-      "d7"
+      "e7"
      ]
     },
     "pulls": {
@@ -237,12 +239,12 @@
     "ended": true,
     "captures": {
      "w": 3,
-     "b": 1
+     "b": 2
     },
-    "plies": 11,
+    "plies": 17,
     "banner": {
      "title": "왕관 완성",
-     "sub": "내 왕관 — 말 셋을 먼저 잡았습니다 (3 대 1)",
+     "sub": "내 왕관 — 말 셋을 먼저 잡았습니다 (3 대 2)",
      "crown": "👑"
     },
     "store": {
@@ -250,18 +252,18 @@
      "finished": 1,
      "last": {
       "result": "win",
-      "plies": 11,
+      "plies": 17,
       "pulls": 1
      },
      "pulls": 1,
-     "aiPulls": 1
+     "aiPulls": 2
     },
     "stores": {
      "resume": null,
      "skill": null
     },
-    "calls": 45,
-    "turns": 6
+    "calls": 46,
+    "turns": 9
    },
    "ok": true
   },
@@ -270,7 +272,7 @@
    "want": "결과 창의 「새 판」을 진짜로 누르면 새 군단 판 · 기록의 again 1 · started 2",
    "got": {
     "pressed": true,
-    "army": "nnbbp",
+    "army": "rnb2p",
     "store": {
      "started": 2,
      "again": 1,

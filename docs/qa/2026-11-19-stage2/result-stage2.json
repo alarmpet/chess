@@ -1,6 +1,6 @@
 {
  "url": "http://localhost:3000/",
- "at": "2026-11-19T18:20:51.271Z",
+ "at": "2026-11-22T10:15:44.535Z",
  "pass": 22,
  "total": 22,
  "rows": [
@@ -9,7 +9,7 @@
    "want": "멈춘 뒤 두 단추가 화면 안 · 레버 단추는 숨음 · 잠글 수 있는 칸이 규칙과 같음 · 아직 한 수도 안 뒀다",
    "got": {
     "up": true,
-    "set": "p2n2b",
+    "set": "nbr",
     "phase": "done",
     "btns": {
      "keep": {
@@ -39,8 +39,8 @@
    "want": "4초쯤 뒤 기계가 빠지고 세트는 그대로 · 다시 돌린 판이 아님 · 고를 수 있었던 판으로 셈",
    "got": {
     "left": true,
-    "waited": 5,
-    "set": "p2n2b",
+    "waited": 4.5,
+    "set": "nbr",
     "respun": false,
     "offered": true,
     "revealed": [
@@ -56,7 +56,7 @@
    "want": "단추를 누르면 1.5초 안에 기계가 빠진다",
    "got": {
     "pressed": true,
-    "sec": 0.96
+    "sec": 0.62
    },
    "ok": true
   },
@@ -83,7 +83,7 @@
      false,
      true
     ],
-    "set": "pn2b",
+    "set": "p3nb",
     "respun": true,
     "choosing": false,
     "pulls": 3,
@@ -93,8 +93,8 @@
      true
     ],
     "hud": [
-     "미어캣 ×1",
-     "캥거루 ×2",
+     "미어캣 ×3",
+     "캥거루 ×1",
      "판다 ×1"
     ]
    },
@@ -102,9 +102,9 @@
   },
   {
    "item": "desk 다시 돌린 판을 이어 한다",
-   "want": "다시 열어도 pn2b · 다시 돌린 판",
+   "want": "다시 열어도 p3nb · 다시 돌린 판",
    "got": {
-    "set": "pn2b",
+    "set": "p3nb",
     "respun": true
    },
    "ok": true
@@ -144,8 +144,8 @@
     },
     "pressed": true,
     "box": {
-     "w": 137,
-     "h": 60
+     "w": 134,
+     "h": 59
     },
     "wager": {
      "w": true,
@@ -195,7 +195,7 @@
    "want": "멈춘 뒤 두 단추가 화면 안 · 레버 단추는 숨음 · 잠글 수 있는 칸이 규칙과 같음 · 아직 한 수도 안 뒀다",
    "got": {
     "up": true,
-    "set": "p3nb",
+    "set": "pbq",
     "phase": "done",
     "btns": {
      "keep": {
@@ -212,7 +212,7 @@
      "msg": "🎯 표적 확정! 아쉬우면 한 칸 잠그고 한 번 더"
     },
     "lockable": [
-     false,
+     true,
      true,
      true
     ],
@@ -225,8 +225,8 @@
    "want": "4초쯤 뒤 기계가 빠지고 세트는 그대로 · 다시 돌린 판이 아님 · 고를 수 있었던 판으로 셈",
    "got": {
     "left": true,
-    "waited": 4.4,
-    "set": "p3nb",
+    "waited": 5,
+    "set": "pbq",
     "respun": false,
     "offered": true,
     "revealed": [
@@ -242,7 +242,7 @@
    "want": "단추를 누르면 1.5초 안에 기계가 빠진다",
    "got": {
     "pressed": true,
-    "sec": 0.86
+    "sec": 0.63
    },
    "ok": true
   },
@@ -269,7 +269,7 @@
      false,
      true
     ],
-    "set": "p2n2b",
+    "set": "p3nb",
     "respun": true,
     "choosing": false,
     "pulls": 3,
@@ -279,8 +279,8 @@
      true
     ],
     "hud": [
-     "미어캣 ×2",
-     "캥거루 ×2",
+     "미어캣 ×3",
+     "캥거루 ×1",
      "판다 ×1"
     ]
    },
@@ -288,9 +288,9 @@
   },
   {
    "item": "phone 다시 돌린 판을 이어 한다",
-   "want": "다시 열어도 p2n2b · 다시 돌린 판",
+   "want": "다시 열어도 p3nb · 다시 돌린 판",
    "got": {
-    "set": "p2n2b",
+    "set": "p3nb",
     "respun": true
    },
    "ok": true
@@ -330,7 +330,7 @@
     },
     "pressed": true,
     "box": {
-     "w": 375,
+     "w": 379,
      "h": 46
     },
     "wager": {

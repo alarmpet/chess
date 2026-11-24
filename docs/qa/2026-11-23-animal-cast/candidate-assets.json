@@ -1,0 +1,337 @@
+{
+  "meerkat": {
+    "species": "meerkat",
+    "input": "raw",
+    "source_sha256": "be3a4a30a71f30077b8245e3745f4fcaad46acc146a3910a2e9067743f4eb3db",
+    "seed": 12,
+    "steps": 22,
+    "triangles": 14000,
+    "texture": 1024,
+    "rig": {
+      "STRIDE": "0.45",
+      "YAW": "0",
+      "TAILW": "6"
+    },
+    "pack_env": {},
+    "files": {
+      "meerkat.glb": {
+        "bytes": 801200,
+        "triangles": 14000,
+        "bones": 15,
+        "clips": [
+          "Attack",
+          "Cheer",
+          "Hit",
+          "Idle",
+          "Kneel",
+          "Lookout",
+          "Run",
+          "Sit",
+          "Walk",
+          "Yawn"
+        ]
+      },
+      "meerkat_w.glb": {
+        "bytes": 799100,
+        "triangles": 14000,
+        "bones": 15,
+        "clips": [
+          "Attack",
+          "Cheer",
+          "Hit",
+          "Idle",
+          "Kneel",
+          "Lookout",
+          "Run",
+          "Sit",
+          "Walk",
+          "Yawn"
+        ]
+      },
+      "meerkat_b.glb": {
+        "bytes": 788988,
+        "triangles": 14000,
+        "bones": 15,
+        "clips": [
+          "Attack",
+          "Cheer",
+          "Hit",
+          "Idle",
+          "Kneel",
+          "Lookout",
+          "Run",
+          "Sit",
+          "Walk",
+          "Yawn"
+        ]
+      }
+    }
+  },
+  "kangaroo": {
+    "species": "kangaroo",
+    "input": "raw",
+    "source_sha256": "fd94b686708347b724a253919518f2b53a3c665de0615432c19977dd8850df07",
+    "seed": 11,
+    "steps": 16,
+    "triangles": 16000,
+    "texture": 1024,
+    "rig": {
+      "STRIDE": "0.45",
+      "YAW": "0",
+      "TAILW": "6"
+    },
+    "pack_env": {},
+    "files": {
+      "kangaroo.glb": {
+        "bytes": 922444,
+        "triangles": 16000,
+        "bones": 15,
+        "clips": [
+          "Attack",
+          "Cheer",
+          "Hit",
+          "Idle",
+          "Kneel",
+          "Run",
+          "Sit",
+          "Walk",
+          "Yawn"
+        ]
+      },
+      "kangaroo_w.glb": {
+        "bytes": 920844,
+        "triangles": 16000,
+        "bones": 15,
+        "clips": [
+          "Attack",
+          "Cheer",
+          "Hit",
+          "Idle",
+          "Kneel",
+          "Run",
+          "Sit",
+          "Walk",
+          "Yawn"
+        ]
+      },
+      "kangaroo_b.glb": {
+        "bytes": 908312,
+        "triangles": 16000,
+        "bones": 15,
+        "clips": [
+          "Attack",
+          "Cheer",
+          "Hit",
+          "Idle",
+          "Kneel",
+          "Run",
+          "Sit",
+          "Walk",
+          "Yawn"
+        ]
+      }
+    }
+  },
+  "panda": {
+    "species": "panda",
+    "input": "raw",
+    "source_sha256": "e633fb87167cc7e3f37dbe2d285422d11064a10f32a66081137ef6e90e926f44",
+    "seed": 11,
+    "steps": 22,
+    "triangles": 17500,
+    "texture": 1024,
+    "rig": {
+      "STRIDE": "0.45",
+      "YAW": "0",
+      "NO_TAIL": "1",
+      "SKIRT": "0.06",
+      "ARM_DOWN": "28"
+    },
+    "pack_env": {},
+    "files": {
+      "panda.glb": {
+        "bytes": 936280,
+        "triangles": 17500,
+        "bones": 13,
+        "clips": [
+          "Attack",
+          "Cheer",
+          "Hit",
+          "Idle",
+          "Kneel",
+          "Run",
+          "Sit",
+          "Walk",
+          "Yawn"
+        ]
+      },
+      "panda_w.glb": {
+        "bytes": 933044,
+        "triangles": 17500,
+        "bones": 13,
+        "clips": [
+          "Attack",
+          "Cheer",
+          "Hit",
+          "Idle",
+          "Kneel",
+          "Run",
+          "Sit",
+          "Walk",
+          "Yawn"
+        ]
+      },
+      "panda_b.glb": {
+        "bytes": 923216,
+        "triangles": 17500,
+        "bones": 13,
+        "clips": [
+          "Attack",
+          "Cheer",
+          "Hit",
+          "Idle",
+          "Kneel",
+          "Run",
+          "Sit",
+          "Walk",
+          "Yawn"
+        ]
+      }
+    }
+  },
+  "rhino": {
+    "species": "rhino",
+    "input": "raw",
+    "source_sha256": "aca90050a32aa1e928f1011fca6cf38abcc0683f2e7d163abc8b1671202016eb",
+    "seed": 12,
+    "steps": 22,
+    "triangles": 18000,
+    "texture": 1024,
+    "rig": {
+      "STRIDE": "0.45",
+      "YAW": "0",
+      "NO_TAIL": "1",
+      "ARM_NEAR": "0.48"
+    },
+    "pack_env": {},
+    "files": {
+      "rhino.glb": {
+        "bytes": 994080,
+        "triangles": 18000,
+        "bones": 13,
+        "clips": [
+          "Attack",
+          "Cheer",
+          "Hit",
+          "Idle",
+          "Kneel",
+          "Run",
+          "Sit",
+          "Walk",
+          "Yawn"
+        ]
+      },
+      "rhino_w.glb": {
+        "bytes": 990016,
+        "triangles": 18000,
+        "bones": 13,
+        "clips": [
+          "Attack",
+          "Cheer",
+          "Hit",
+          "Idle",
+          "Kneel",
+          "Run",
+          "Sit",
+          "Walk",
+          "Yawn"
+        ]
+      },
+      "rhino_b.glb": {
+        "bytes": 980252,
+        "triangles": 18000,
+        "bones": 13,
+        "clips": [
+          "Attack",
+          "Cheer",
+          "Hit",
+          "Idle",
+          "Kneel",
+          "Run",
+          "Sit",
+          "Walk",
+          "Yawn"
+        ]
+      }
+    }
+  },
+  "lion": {
+    "species": "lion",
+    "input": "raw",
+    "source_sha256": "9067e77d8e58ad97e09471252b39ea48639b0b53f443fd15c7fa1e3ef8db570c",
+    "seed": 11,
+    "steps": 16,
+    "triangles": 18000,
+    "texture": 1024,
+    "rig": {
+      "STRIDE": "0.45",
+      "YAW": "0",
+      "NO_TAIL": "1",
+      "SKIRT": "0.07"
+    },
+    "pack_env": {},
+    "files": {
+      "lion.glb": {
+        "bytes": 1071132,
+        "triangles": 18000,
+        "bones": 13,
+        "clips": [
+          "Attack",
+          "Cheer",
+          "Hit",
+          "Idle",
+          "Kneel",
+          "Roar",
+          "Run",
+          "Sit",
+          "Walk",
+          "Yawn"
+        ]
+      },
+      "lion_w.glb": {
+        "bytes": 1063900,
+        "triangles": 18000,
+        "bones": 13,
+        "clips": [
+          "Attack",
+          "Cheer",
+          "Hit",
+          "Idle",
+          "Kneel",
+          "Roar",
+          "Run",
+          "Sit",
+          "Walk",
+          "Yawn"
+        ]
+      },
+      "lion_b.glb": {
+        "bytes": 1051248,
+        "triangles": 18000,
+        "bones": 13,
+        "clips": [
+          "Attack",
+          "Cheer",
+          "Hit",
+          "Idle",
+          "Kneel",
+          "Roar",
+          "Run",
+          "Sit",
+          "Walk",
+          "Yawn"
+        ]
+      }
+    }
+  }
+}

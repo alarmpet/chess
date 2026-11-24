@@ -19,8 +19,8 @@ const CSS = `
 #contract-hud.wide { left: 14px; top: 50%; transform: translateY(-50%); flex-direction: column; width: 132px; }
 #contract-hud.tall { left: 50%; top: 104px; transform: translateX(-50%); flex-direction: row; flex-wrap: wrap; justify-content: center; width: min(96vw, 420px); }
 body.cinematic-ui-hidden #contract-hud { display: none; }
-#contract-hud .ch-head { background: rgba(20, 30, 44, 0.82); color: #ffe9b0; border-radius: 12px; padding: 5px 10px; font-size: 12px; font-weight: 700;
-  display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+#contract-hud .ch-head { background: var(--wc-dark-panel, #183438); color: var(--wc-ivory, #fff2d7); border: 1px solid var(--wc-brass, #ac8050); border-radius: 12px; padding: 6px 9px; font-size: 12px; font-weight: 750;
+  display: flex; justify-content: space-between; gap: 8px; align-items: center; box-shadow: 0 3px 10px #17333745; }
 #contract-hud .ch-head span { white-space: nowrap; }
 #contract-hud.wide .ch-head { flex-direction: column; align-items: flex-start; gap: 2px; }
 #contract-hud.tall .ch-head { flex: 1 0 100%; }
@@ -56,11 +56,11 @@ body.cinematic-ui-hidden #contract-hud { display: none; }
 .contract-result .cr-share.done { background: #1f5a8a; }
 .contract-result .cr-note { margin-top: 6px; font-size: 0.78rem; font-weight: 700; color: #1f5a8a; }
 .contract-result .cr-missed { margin-top: 8px; font: inherit; font-size: 0.86rem; font-weight: 800; color: #2b1d10; background: #ffd23f; border: 0; border-radius: 12px; padding: 9px 14px; min-height: 40px; cursor: pointer; pointer-events: auto; }
-#contract-hud .ch-goal { background: rgba(255, 248, 231, 0.94); border: 2px solid #d9912b; border-radius: 12px; padding: 5px 8px;
+#contract-hud .ch-goal { background: var(--wc-parchment, #fff2d7); border: 1px solid var(--wc-brass, #ac8050); border-radius: 10px; padding: 5px 8px; box-shadow: inset 0 1px #fffdf1, 0 2px 0 #875c3e75;
   display: grid; grid-template-columns: auto 1fr; column-gap: 6px; align-items: center; opacity: 0.25; transition: opacity 0.25s; }
 #contract-hud.tall .ch-goal { flex: 1 1 0; min-width: 0; }
 #contract-hud .ch-goal.shown { opacity: 1; }
-#contract-hud .ch-goal.mine-done { background: #e3f7d6; border-color: #3f9a3a; }
+#contract-hud .ch-goal.mine-done { background: linear-gradient(#f2f8e8, #d9ebc9); border-color: #588f67; }
 #contract-hud .ch-goal.theirs-done { border-style: dashed; }
 #contract-hud .ch-glyph { font: 26px/1 serif; grid-row: span 2; }
 #contract-hud .ch-name { font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -71,7 +71,7 @@ body.cinematic-ui-hidden #contract-hud { display: none; }
 #contract-hud .ch-pip.full { background: #3f9a3a; border-color: #2c7a28; }
 #contract-hud .ch-dot { width: 8px; height: 8px; border-radius: 50%; border: 2px solid #8a4b3a; box-sizing: border-box; }
 #contract-hud .ch-dot.full { background: #c0482f; border-color: #8f2f1c; }
-#contract-hud .ch-hint { background: rgba(20, 30, 44, 0.88); color: #fff; border-radius: 12px; padding: 6px 10px; font-size: 12px; line-height: 1.35; opacity: 0; transition: opacity 0.3s; }
+#contract-hud .ch-hint { background: var(--wc-dark-panel, #183438); color: #fff2d7; border-radius: 10px; padding: 6px 10px; font-size: 12px; line-height: 1.35; opacity: 0; transition: opacity 0.3s; }
 #contract-hud.tall .ch-hint { flex: 1 0 100%; text-align: center; }
 #contract-hud .ch-hint.on { opacity: 1; }
 #contract-hud.done { display: none; }

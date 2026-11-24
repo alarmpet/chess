@@ -5,8 +5,11 @@ import { IMPACT_SOUNDS, SIGNATURE_SOUNDS, SOUNDS, STEPS, VOICES, pickTake, readM
 const MASTER_GAIN = 0.55;
 const PITCH_SPREAD = 0.06;
 const MOVE_VOICE_CHANCE = 0.22;
+const PROMOTION_PITCH = { queen: 1, rook: 0.84, bishop: 1.06, knight: 1.12 };
 // 고른 음원(ElevenLabs 로 만든 것 가운데 기계가 고른 후보 — audio/manifest.json, 사람 귀 확인 전). 계약전에서만 받아 온다.
-export const SAMPLE_FILES = { reelRise: 'reel-rise', reelStop: 'reel-stop', reelFinal: 'reel-stop-final', matchHush: 'matchpoint-hush', stingWin: 'sting-win', stingLose: 'sting-lose' };
+export const SAMPLE_FILES = { reelRise: 'reel-rise', reelStop: 'reel-stop', reelFinal: 'reel-stop-final', matchHush: 'matchpoint-hush', stingWin: 'sting-win', stingLose: 'sting-lose',
+  // 결정타 스펙터클(11-23, tools/eleven_sfx.mjs 로 만든 후보에서 음량 곡선으로 고름 — 사람 귀 확인 전). 못 받으면 recipes.js 의 합성 소리가 난다.
+  specCharge: 'spec-charge', specPawn: 'spec-pawn', specKnight: 'spec-knight', specBishop: 'spec-bishop', specRook: 'spec-rook', specQueen: 'spec-queen', specKing: 'spec-king' };
 const SAMPLE_GAIN = 0.8;
 
 function noiseBuffer(ctx) {
@@ -142,8 +145,8 @@ function createSfx() {
     const stepped = pitch !== 1;
     note(stepped ? `impact.${tierId}@${pitch.toFixed(3)}` : `impact.${tierId}`);
     schedule(IMPACT_SOUNDS[tierId] || IMPACT_SOUNDS.small, 0, stepped ? pitch : wobble());
-    if (SIGNATURE_SOUNDS[attackerType]) schedule(SIGNATURE_SOUNDS[attackerType], 0.01, stepped ? pitch : wobble());
-    voice(attackerType, 0.03);
+    if (SIGNATURE_SOUNDS[attackerType] && schedule(SIGNATURE_SOUNDS[attackerType], 0, stepped ? pitch : wobble())) note(`signature.${attackerType}`);
+    voice(attackerType, 0.075);
   }
 
   // 음원: 파일은 미리 받아 두고(preload), 소리가 풀린 뒤에 푼다(decode). 준비가 안 됐으면 합성음으로 낸다.
@@ -192,14 +195,17 @@ function createSfx() {
   }
 
   if (typeof window !== 'undefined') {
-    window.addEventListener('pointerdown', unlock, { capture: true });
+    // 마우스는 누를 때, 터치·펜은 뗄 때 브라우저가 사용자 입력으로 인정한다.
+    window.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') unlock(); }, { capture: true });
+    window.addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') unlock(); }, { capture: true });
     window.addEventListener('keydown', unlock, { capture: true });
     document.addEventListener('click', (e) => {
       if (e.target?.closest?.('.hud-btn, .checkmate-btn')) play('button');
     }, { capture: true });
   }
 
-  return { voice, move, impact, play, preload, samples: () => ({ asked, ready: Object.keys(buffers), waiting: Object.keys(raw) }), setMuted, isMuted: () => muted, playedCount: () => played, recent: () => [...recent], state: () => ctx?.state || 'locked' };
+  return { voice, move, impact, play, promote: (role) => play('promote', 0, PROMOTION_PITCH[role] ?? 1), preload,
+    samples: () => ({ asked, ready: Object.keys(buffers), waiting: Object.keys(raw) }), setMuted, isMuted: () => muted, playedCount: () => played, recent: () => [...recent], state: () => ctx?.state || 'locked' };
 }
 
 export const sfx = createSfx();

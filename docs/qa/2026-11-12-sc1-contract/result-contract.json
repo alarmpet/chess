@@ -1,19 +1,19 @@
 {
  "url": "http://localhost:3000/",
- "at": "2026-11-19T16:33:43.207Z",
+ "at": "2026-11-22T12:04:30.341Z",
  "pass": 19,
  "total": 19,
  "measured": {
   "fullGame": {
-   "seconds": 31,
-   "plies": 31,
+   "seconds": 26,
+   "plies": 18,
    "end": {
-    "gameId": 4104513287,
+    "gameId": 52600643,
     "set": "p2nb",
-    "result": "win",
+    "result": "loss",
     "reason": "contract",
-    "plies": 31,
-    "coins": 18,
+    "plies": 18,
+    "coins": 10,
     "jackpot": false,
     "respun": false,
     "wager": false,
@@ -26,19 +26,19 @@
    "progress": {
     "w": {
      "counts": [
-      2,
-      1,
-      0
-     ],
-     "done": 2
-    },
-    "b": {
-     "counts": [
       1,
       1,
       0
      ],
      "done": 1
+    },
+    "b": {
+     "counts": [
+      2,
+      1,
+      0
+     ],
+     "done": 2
     }
    },
    "maxCalls": 85
@@ -266,14 +266,14 @@
    "want": "AI 대 AI 로 48반수 안에 종료 · 사유 기록 · 전용 기록 1판 · 배너 · 드로우콜 ≤ 100",
    "got": {
     "over": true,
-    "plies": 31,
+    "plies": 18,
     "end": {
-     "gameId": 4104513287,
+     "gameId": 52600643,
      "set": "p2nb",
-     "result": "win",
+     "result": "loss",
      "reason": "contract",
-     "plies": 31,
-     "coins": 18,
+     "plies": 18,
+     "coins": 10,
      "jackpot": false,
      "respun": false,
      "wager": false,
@@ -285,8 +285,8 @@
     },
     "store": {
      "games": 1,
-     "win": 1,
-     "loss": 0,
+     "win": 0,
+     "loss": 1,
      "draw": 0
     },
     "game": 0,
@@ -484,7 +484,7 @@
      1
     ],
     "reply": [
-     "Nf6"
+     "Nc6"
     ],
     "took": true,
     "back": [

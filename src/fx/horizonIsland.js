@@ -21,13 +21,22 @@ export function createHorizonIsland(group, { at = [0, -4.7], width = 4.6, height
     const pos = geo.attributes.position;
     const colors = new Float32Array(pos.count * 3);
     const c = new THREE.Color();
+    const haze = new THREE.Color('#a2c9bd');
     for (let i = 0; i < pos.count; i++) {
       const v = map.h[i];
-      // 바다 칸은 물 아래로 내려 숨기고, 땅은 높이만큼 올린다. 모래톱이 물에서 바로 솟게 0.04 를 더한다.
-      pos.setY(i, v < 0 ? -0.6 : 0.04 + v * height);
-      c.set(heightColor(v < 0 ? 0.02 : v, palette)).convertSRGBToLinear();
+      // 해안 바로 아래 정점만 남겨 모래와 물이 만나는 경사를 만든다.
+      pos.setY(i, v < 0 ? -0.085 : 0.04 + v * height);
+      c.set(heightColor(Math.max(0.02, v), palette)).lerp(haze, 0.14);
       colors[i * 3] = c.r; colors[i * 3 + 1] = c.g; colors[i * 3 + 2] = c.b;
     }
+    const source = geo.index.array;
+    const coast = [];
+    for (let i = 0; i < source.length; i += 3) {
+      const [a, b, d] = [source[i], source[i + 1], source[i + 2]];
+      if (map.h[a] < 0 && map.h[b] < 0 && map.h[d] < 0) continue;
+      coast.push(a, b, d);
+    }
+    geo.setIndex(coast);
     geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     geo.computeVertexNormals();
     mesh = new THREE.Mesh(geo, mat);

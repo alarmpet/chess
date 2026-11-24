@@ -16,7 +16,7 @@ import { SIGNATURE_WORD, createSignatureFx } from './fx/signatureFx.js';
 import { FIRST_GAMES, canWager, contractById, contractProgress, contractStage, isJackpot, openGoals, pickContract, respinLayout, respinPick, respinPool, wagerNeed } from './rules/contractSets.js';
 import { CONTRACT_PLY_LIMIT, CONTRACT_STORE_KEY, HILL_HOLD, HILL_OVERTIME, RUNG_FULL, RUNG_NAMES, addContractResult, contractAiState, contractCoins, contractVerdict, sanitizeContractStore } from './rules/contractGame.js';
 import { dangerSquares, finishersAt, oopsCheck } from './rules/contractGuard.js';
-import { captureStreak, contractLadder, plainLadder, summonLadder } from './fx/fxLadder.js';
+import { captureStreak, contractMoveCue, plainLadder, summonLadder } from './fx/fxLadder.js';
 import { SUMMON_KEY, SUMMON_NEED, pickArmy, SUMMON_ARMIES, sanitizeSummonStore, spinSummonReel, summonAiContract, summonDrops, summonFinished, summonLeverReady, summonSetup, summonStarted, summonVerdict } from './rules/summonGame.js';
 import { buildSeaBiome, daylightEnvironment } from './fx/seaBiome.js';
 import { ISLAND_LOOKS, ISLAND_SKY, PALETTES, coastProfile, islandHeightmap } from './village/islandNoise.js';
@@ -1098,13 +1098,27 @@ export function initWizardChess() {
     let finisherFx = null;
     import('./fx/finisherFx.js').then((m) => { finisherFx = m.createFinisherFx(scene, camera, { square: BOARD_SQ_SIZE, surfaceY: BOARD_SURFACE_Y }); finisherTiming = m.FINISHER_TIMING; }).catch(() => {});
     let finisherTiming = null;
+    // 결정타 스펙터클(2026-11-23): 판 전체를 덮는 원소 연출. 늦게 받는다. 시간의 순수 함수라 scrub 으로 어느 시각이든 다시 그린다.
+    let spectacleFx = null;
+    let spectacleTiming = null;
+    let spectacleLeadTimer = 0;
+    const SPECTACLE_TALL_PULL = 0.86;   // 세로 화면에서 물러나는 거리의 배수(작을수록 판이 크다 — 네 귀퉁이가 잘리지 않는 값으로 맞춘다)
+    let spectaclePre = 0;   // 타격 전에 기를 모은 수의 번호(0 = 없음)
+    let spectacleCamTimer = 0;
+    let spectacleShakeTimer = 0;
+    let spectacleFrozen = false;   // 확인용: scrub 으로 세운 시각에 멈춰 둔다
+    import('./fx/spectacleFx.js').then((m) => { spectacleFx = m.createSpectacleFx(scene, camera, { square: BOARD_SQ_SIZE, surfaceY: BOARD_SURFACE_Y }); spectacleTiming = m.SPECTACLE; }).catch(() => {});
     let ladderLast = null;          // 마지막으로 고른 계단(확인용)
     const ladderLog = [];           // 최근 계단들(확인용 — AI 의 답수가 마지막을 덮어써도 남는다)
     const ladderCount = [0, 0, 0, 0, 0];
     let fxHoldTimer = 0;
+    let pendingFinishSound = null;
     // 사다리를 그려도 되는가: 흔들림을 끄거나(흔들림 줄이기 포함) 화면 보정을 끄면 예전 효과만.
     let ladderFxForcedOff = false;   // 확인용: 같은 장면을 연출만 빼고 견줄 때(setLadderFx(false))
-    const ladderFxOn = () => Boolean(finisherFx) && !ladderFxForcedOff && shakeAllowed() && fxSettings().post !== false;
+    const ladderFxOn = () => {
+      const fx = fxSettings();
+      return Boolean(finisherFx) && !ladderFxForcedOff && shakeAllowed() && fx.post && !fx.quick && !teamGame;
+    };
     /** 월드 자리 → 화면(client) 좌표. 화면 밖이면 null. */
     const screenOf = (v) => {
       const p = v.clone().project(camera);
@@ -1114,36 +1128,93 @@ export function initWizardChess() {
     };
     let tideKick = null;   // 매치 포인트에서 밀물이 한 번 출렁인다 { t, amp }
     const crownAbove = (color) => { const k = kingOf(color); if (!k?.mesh) return null; const v = k.mesh.position.clone(); v.y = BOARD_SURFACE_Y + BOARD_SQ_SIZE * 1.35; return v; };
+    function releaseFinisherHold(playSound = false) {
+      clearTimeout(fxHoldTimer);
+      fxHoldTimer = 0;
+      document.body.classList.remove('fx-hold');
+      if (playSound && pendingFinishSound) sfx.play(pendingFinishSound);
+      pendingFinishSound = null;
+    }
+    function clearFinisherFx() {
+      clearTimeout(spectacleLeadTimer);
+      clearTimeout(spectacleCamTimer);
+      clearTimeout(spectacleShakeTimer);
+      spectacleFx?.clear();
+      spectaclePre = 0;
+      spectacleFrozen = false;
+      finisherFx?.clear();
+      releaseFinisherHold();
+      tideKick = null;
+    }
+    document.addEventListener('visibilitychange', () => { if (document.hidden) clearFinisherFx(); });
+
+    function showLadderGem(ground, color, piece, count, { final = false, onLand } = {}) {
+      const mine = color === playerColor;
+      const target = summonLab
+        ? document.querySelector(`#summon-bar .sb-side.${mine ? 'mine' : 'them'} .sb-gems`)
+        : document.querySelector(`#contract-hud .ch-crown${mine ? ':not(.theirs)' : '.theirs'}`);
+      const source = ground.clone().setY(BOARD_SURFACE_Y + BOARD_SQ_SIZE * 0.4);
+      const screen = screenOf(source);
+      if (screen && finisherFx.flyToHud(screen, target, piece, `+${count}`, { final, onLand })) return;
+      const crown = crownAbove(color);
+      if (!crown) { onLand?.(); return; }
+      if (final) finisherFx.carryToCrown(source, crown, piece, onLand);
+      else finisherFx.gem(source, crown, piece, onLand);
+    }
     /** 한 수의 계단을 고르고(fxLadder.js) 그 계단의 연출을 낸다. ground = 맞은 칸(판 위), attackerType = 엔진의 말 이름. */
-    function playLadder(ground, attackerType, moverColor, { capture = true } = {}) {
+    // 방금 둔 수의 계단을 센다(기록 · 횟수를 건드리지 않는다 — 타격 전에 미리 볼 때도 쓴다)
+    function ladderPeek(capture, moverColor) {
       const history = referee.history();
       const last = history.at(-1);
       if (!last) return null;
       let step;
-      if (summonLab && summonState === 'playing') step = summonLadder(capture, summonCaptures()[moverColor] + (capture ? 1 : 0), SUMMON_NEED, /#$/.test(last.san || ''));
-      else if (contract) step = contractLadder(contract, history, wagerNeed(contractWager));
-      else step = plainLadder(history);
+      let gems = 0;
+      const mate = /#$/.test(last.san || '');
+      if (summonLab && summonState === 'playing') {
+        gems = Number(capture);
+        step = summonLadder(capture, summonCaptures()[moverColor] + gems, SUMMON_NEED, mate);
+      } else if (contract) {
+        ({ step, gems } = contractMoveCue(contract, history, wagerNeed(contractWager)));
+      } else step = plainLadder(history);
+      return { history, last, step, gems, mate };
+    }
+    function playSpectacleSounds(attackerType) {
+      // 소리: 기 모으기 → 터지는 순간 원소 소리(음원 public/audio/spec-*.ogg, 못 읽으면 합성 recipes.js spec*)
+      sfx.play('specCharge');
+      sfx.play(`spec${attackerType[0].toUpperCase()}${attackerType.slice(1)}`, spectacleTiming.burst / hitFxSlow);
+    }
+    // 타격 전 기 모으기: 잡기 안무가 타격 0.55초 전에 부른다. 이 수가 결정타(계단 4)면 스펙터클을 먼저 시작해
+    // 터지는 순간이 타격과 겹치게 한다. 아니면 아무 일도 없다(그때는 playLadder 가 타격 뒤에 처음부터 튼다).
+    function preChargeSpectacle(attackerType, moverColor, at, from, { capture = true } = {}) {
+      if (!ladderFxOn() || !spectacleFx || !spectacleTiming || spectacleFx.busy()) return false;
+      const peek = ladderPeek(capture, moverColor);
+      if (!peek || peek.step !== 4) return false;
+      if (!capture && !peek.mate) return false;   // 잡지 않는 수는 체크메이트일 때만 결정타 연출이 있다(playMoveOutcome)
+      spectacleFx.play({ kind: attackerType, at: at.clone().setY(BOARD_SURFACE_Y), from: from.clone().setY(BOARD_SURFACE_Y) });
+      playSpectacleSounds(attackerType);
+      spectaclePre = peek.history.length;
+      return true;
+    }
+    function playLadder(ground, attackerType, moverColor, { capture = true, from = null } = {}) {
+      const peek = ladderPeek(capture, moverColor);
+      if (!peek) return null;
+      const { history, last, step, gems, mate } = peek;
       if (step == null) return null;
       ladderCount[step] += 1;
       ladderLast = { step, ply: history.length, attacker: attackerType, mover: moverColor, drawn: false };
       ladderLog.push(ladderLast);
       if (ladderLog.length > 12) ladderLog.shift();
       if (!ladderFxOn()) return step;
-      const crown = crownAbove(moverColor);
       if (step === 1 || step === 3) {
-        // 보석: HUD 의 왕관 칸으로 날아간다(DOM). 잡을 때 카메라가 다가가 있어 3D 왕관은 화면 밖일 때가 많다 — HUD 가 없으면 3D 빛줄기로.
-        const mine = moverColor === playerColor;
-        const target = summonLab && summonState === 'playing'
-          ? document.querySelector(`#summon-bar .sb-side.${mine ? 'mine' : 'them'} .sb-gems`)
-          : document.querySelector(`#contract-hud .ch-crown${mine ? ':not(.theirs)' : '.theirs'}`);
-        const from = screenOf(ground.clone().setY(BOARD_SURFACE_Y + BOARD_SQ_SIZE * 0.4));
-        if (!(target && from && target.getBoundingClientRect().width > 0 && finisherFx.flyToHud(from, target, attackerType)) && crown) {
-          finisherFx.gem(ground.clone().setY(BOARD_SURFACE_Y + BOARD_SQ_SIZE * 0.4), crown, attackerType);
-        }
-        // 매치 포인트(3): 판 전체가 응답한다 — 원소 고리가 판 끝까지, 판 테두리 맥박, 밀물 한 번 출렁
-        if (step === 3) {
+        const stageOnLand = () => {
+          if (referee.history().length !== history.length) return;
           finisherFx.stage(new THREE.Vector3(0, BOARD_SURFACE_Y, 0), BOARD_SQ_SIZE * 4, attackerType);
           tideKick = { t: 0, amp: 0.35 };
+        };
+        if (gems) {
+          showLadderGem(ground, moverColor, attackerType, gems, { onLand: step === 3 ? stageOnLand : undefined });
+        } else if (step === 3) {
+          stageOnLand();
         }
         ladderLast.drawn = true;
       } else if (step === 2) {
@@ -1154,16 +1225,58 @@ export function initWizardChess() {
         ladderLast.n = n;
       } else if (step === 4) {
         const loser = kingOf(moverColor === 'w' ? 'b' : 'w');
-        const mated = /#$/.test(last.san || '') && loser?.mesh ? new THREE.Vector3(loser.mesh.position.x, BOARD_SURFACE_Y, loser.mesh.position.z) : null;
+        const mated = mate && loser?.mesh ? new THREE.Vector3(loser.mesh.position.x, BOARD_SURFACE_Y, loser.mesh.position.z) : null;
         const king = kingOf(moverColor)?.mesh ? kingOf(moverColor).mesh.position.clone().setY(BOARD_SURFACE_Y) : null;
         const wordAt = ground.clone().setY(BOARD_SURFACE_Y + BOARD_SQ_SIZE * 1.2);
-        finisherFx.finisher(ground.clone().setY(BOARD_SURFACE_Y + BOARD_SQ_SIZE * 0.2), attackerType, king, mated, { word: (i) => { if (i === 2) impactFx.label(wordAt, '쾅!', 0.16); } });
+        const start = squareRC(last.from);
+        // 스펙터클: 판 전체를 덮는 원소가 먼저 터지고(약 1.5초), 그 꼬리에서 보석 · 포효가 이어진다
+        // 타격 전에 이미 기를 모았으면(preChargeSpectacle) 지금이 터지는 순간이다 — 다시 틀지 않는다
+        const pre = spectaclePre === history.length && Boolean(spectacleFx?.busy());
+        spectaclePre = 0;
+        const lead = spectacleFx && spectacleTiming ? (pre ? 0 : spectacleTiming.burst) + 0.95 : 0;
+        if (lead) {
+          if (!pre) {
+            spectacleFx.play({ kind: attackerType, at: ground.clone().setY(BOARD_SURFACE_Y), from: from || boardToWorld(start.r, start.c) });
+            playSpectacleSounds(attackerType);
+          }
+          // 터지는 순간 판이 한 번 흔들린다(흔들림 설정을 따른다)
+          clearTimeout(spectacleShakeTimer);
+          spectacleShakeTimer = setTimeout(() => { if (spectacleFx?.busy()) impactFx.shake(0.034); }, (pre ? 0 : spectacleTiming.burst) * 1000 / hitFxSlow);
+          // 카메라: 판 전체가 보이는 비스듬한 자리로 물러난다(판은 끝났다 — 입력을 막지 않는다)
+          const zSign = playerCamSide === 'b' ? -1 : 1;
+          const xSign = ground.x >= 0 ? -1 : 1;
+          clearTimeout(spectacleCamTimer);
+          spectacleCamTimer = setTimeout(() => { if (spectacleFx?.busy()) {
+            // 세로 화면은 가로 시야가 좁다 — 판 양옆이 잘리지 않게 같은 방향으로 더 물러난다(가로 1.6 에서 맞춘 거리 기준)
+            const far = THREE.MathUtils.clamp(1.45 / camera.aspect, 1, 2.3);
+            const tall = camera.aspect < 1;   // 세로 화면: 더 위에서 내려다보면 판이 화면에서 덜 눕는다 — 같은 폭에 더 가까이 갈 수 있다
+            const spot = tall ? new THREE.Vector3(xSign * 0.3, 4.5 * far * SPECTACLE_TALL_PULL, zSign * 2.5 * far * SPECTACLE_TALL_PULL) : new THREE.Vector3(xSign * 1.0 * (far > 1 ? 0.4 : 1), 3.9 * far, zSign * 3.4 * far);
+            smoothCameraTo(spot, new THREE.Vector3(0, BOARD_SURFACE_Y, 0), 0.55);
+          } }, 380 / hitFxSlow);
+        }
+        const finisherGame = gameId;
+        const runFinisher = () => { if (gameId !== finisherGame || !ladderFxOn()) return; finisherFx.finisher(ground.clone().setY(BOARD_SURFACE_Y + BOARD_SQ_SIZE * 0.2), attackerType, king, mated, {
+          from: from || boardToWorld(start.r, start.c),
+          word: (i) => { if (i === 2) impactFx.label(wordAt, '쾅!', 0.16); },
+          onProof: !mate && gems ? (done) => showLadderGem(ground, moverColor, attackerType, gems, { final: true, onLand: () => {
+            sfx.play('gemLand');
+            done();
+          } }) : undefined,
+          onRoar: !mate ? () => {
+            playFlourish(kingOf(moverColor), 'roar');
+            if (mineOf(moverColor)) sfx.voice('king');
+          } : undefined
+        }); };
+        clearTimeout(spectacleLeadTimer);
+        if (lead) spectacleLeadTimer = setTimeout(runFinisher, lead * 1000 / hitFxSlow); else runFinisher();
         ladderLast.drawn = true;
+        ladderLast.spectacle = Boolean(lead);
+        ladderLast.pre = pre;
         // 결과 창은 필살기가 끝난 뒤에 — 판정 · 기록은 그대로, 창만 잠깐 가린다
-        const hold = (finisherTiming?.hold || 1.9) * 1000 / hitFxSlow;
+        const hold = ((finisherTiming?.hold || 1.9) + lead) * 1000 / hitFxSlow;
         document.body.classList.add('fx-hold');
         clearTimeout(fxHoldTimer);
-        fxHoldTimer = setTimeout(() => document.body.classList.remove('fx-hold'), hold);
+        fxHoldTimer = setTimeout(() => releaseFinisherHold(true), hold);
       }
       return step;
     }
@@ -1184,18 +1297,24 @@ export function initWizardChess() {
     }
     // 내게 좋은 일인가: 한 사람이 AI 와 둘 때만 편이 있다(구경·둘이 두기는 null).
     const mineOf = (sideColor) => (gameMode === 'single' && (playerColor === 'w' || playerColor === 'b') ? sideColor === playerColor : null);
+    const quietMarks = () => fxSettings().quick || teamGame || Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
     // 사건 꾸러미(GX-1): 표(EVENT_FX) 한 줄이 별 뭉치·고리·낱말·번쩍임·겹친 불빛을 정한다.
-    function playEvent(kind, ground, sideColor) {
+    function playEvent(kind, ground, sideColor, role) {
       const e = EVENT_FX[kind];
       if (!e) return;
-      if (e.burst) impactFx.burst(ground, e.burst[0], e.burst[1]);
-      if (e.ring) impactFx.ring(ground, e.ring);
-      impactFx.label(ground, e.word, e.wordSize);
-      if (e.glow) hitGlow?.hit(ground, null, e.glow, GLOW_COLOR[sideColor] || GLOW_COLOR.w);
-      flashScreen(kind, { mine: mineOf(sideColor) });
+      const still = quietMarks();
+      const mine = mineOf(sideColor);
+      const color = kind === 'mate' && mine !== false ? GLOW_COLOR[sideColor] : undefined;
+      signatureFx.outcome(kind, ground, { role, still, color });
+      impactFx.label(ground, e.word, e.wordSize * (window.innerWidth < 600 ? 0.73 : 1));
+      if (!still) {
+        if (e.burst) impactFx.burst(ground, e.burst[0], e.burst[1]);
+        if (e.ring) impactFx.ring(ground, e.ring);
+        if (e.glow) hitGlow?.hit(ground, null, e.glow, GLOW_COLOR[sideColor] || GLOW_COLOR.w);
+        flashScreen(kind, { mine });
+      }
     }
-    // Signature captures (DY-1): each animal takes in its own way, alongside the impact and without changing its timing.
-    const signatureFx = createSignatureFx(scene, impactFx, { surfaceY: BOARD_SURFACE_Y, square: BOARD_SQ_SIZE });
+    const signatureFx = createSignatureFx(scene, { surfaceY: BOARD_SURFACE_Y, square: BOARD_SQ_SIZE });
     // 소라 릴 (슬롯 체스 PP-1): 판 시작에 이번 판 계약 목표 셋을 공개한다. 시험 스위치(?lab=contract) 뒤에서만 돈다 —
     // 계약으로 판을 끝내는 규칙과 계약을 아는 AI 가 아직 없다(SC-1).
     // 릴 모듈은 첫 화면 묶음에 넣지 않는다(번들 상한) — 시험 스위치가 켜질 때 받아 온다.
@@ -1556,6 +1675,7 @@ export function initWizardChess() {
     }
     function setLastMoveMarks(on) { lastMoveMarksOn = Boolean(on); syncLastMoveMark(); return lastMoveMarksOn; }
     const boardSquareMeshes = [];
+    const boardRimMat = goldTrimMat.clone();
 
     function buildChessBoardGrid() {
       const tileH = 0.05;
@@ -1630,17 +1750,18 @@ export function initWizardChess() {
       // Sculpted Golden Border Frame around the 8x8 tiles on top of the Obsidian Altar
       const halfB = 4.0 * BOARD_SQ_SIZE;
       const rimW = 0.06;
-      const rimH = 0.042;
-      const horizGeo = new THREE.BoxGeometry(halfB * 2 + rimW * 2, rimH, rimW);
-      const vertGeo = new THREE.BoxGeometry(rimW, rimH, halfB * 2);
+      const rimH = 0.064;
+      const railWidth = halfB * 2 + rimW;
+      const railGeometry = new RoundedBoxGeometry(railWidth, rimH, rimW, 2, 0.013);
       for (const s of [-1, 1]) {
-        const hBar = new THREE.Mesh(horizGeo, goldTrimMat);
-        hBar.position.set(0, BOARD_SURFACE_Y - rimH * 0.45, s * (halfB + rimW * 0.5));
+        const hBar = new THREE.Mesh(railGeometry, boardRimMat);
+        hBar.position.set(0, BOARD_SURFACE_Y - rimH / 2, s * (halfB + rimW * 0.5));
         hBar.receiveShadow = true;
         boardGroup.add(hBar);
 
-        const vBar = new THREE.Mesh(vertGeo, goldTrimMat);
-        vBar.position.set(s * (halfB + rimW * 0.5), BOARD_SURFACE_Y - rimH * 0.45, 0);
+        const vBar = new THREE.Mesh(railGeometry, boardRimMat);
+        vBar.rotation.y = Math.PI / 2;
+        vBar.position.set(s * (halfB + rimW * 0.5), BOARD_SURFACE_Y - rimH / 2, 0);
         vBar.receiveShadow = true;
         boardGroup.add(vBar);
       }
@@ -1649,7 +1770,7 @@ export function initWizardChess() {
     buildChessBoardGrid();
 
     // Pack-driven board palette (PLAN §4.3 `board`): recolours the shared square/rim materials.
-    function applyBoardPalette(board) {
+    function applyBoardPalette(board, woodUrl) {
       if (!board) return;
       layered.markDirty();
       for (const sq of boardSquareMeshes) {
@@ -1657,10 +1778,21 @@ export function initWizardChess() {
         const hex = first && ((first.r + first.c) % 2 === 0) ? board.light : board.dark;
         if (hex) sq.material.color.set(hex);
       }
-      if (board.rim) goldTrimMat.color.set(board.rim);
+      if (board.rim) boardRimMat.color.set(board.rim);
+      if (woodUrl) {
+        new THREE.TextureLoader().load(woodUrl, (texture) => {
+          texture.colorSpace = THREE.SRGBColorSpace;
+          texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+          boardRimMat.map = texture;
+          boardRimMat.roughness = 0.48;
+          boardRimMat.metalness = 0.02;
+          boardRimMat.needsUpdate = true;
+          layered.markDirty();
+        });
+      }
       if (board.matte) {
         for (const sq of boardSquareMeshes) {
-          sq.material.roughness = 0.72;
+          sq.material.roughness = 0.62;
           sq.material.metalness = 0;
         }
       }
@@ -2048,7 +2180,7 @@ export function initWizardChess() {
       const envModelName = envDef.model || 'option8_cathedral';
       const isProceduralEnv = envDef.type === 'procedural';
       if (isProceduralEnv) buildProceduralEnvironment(envDef);
-      applyBoardPalette(activePack?.board);
+      applyBoardPalette(activePack?.board, activePack?.id === 'legend' ? `${packAssetBase}board-walnut.png` : null);
 
       async function loadGltfModel(baseName, base = './assets/glb/') {
         let arrayBuffer = null;
@@ -2494,14 +2626,14 @@ let engineStarted = false;
     //    등에는 얼굴도 표식도 없어 덩어리로 보였다. 윤곽에 빛이 돌면 한 마리씩 떨어져 보이고 어느 편인지도 뒤에서 읽힌다.
     // 재질을 새로 만들지 않고 팩의 재질을 그 자리에서 고친다(한 번만) — 드로우콜·재질 수는 그대로다.
     const animalLook = {
-      sat: { value: 1.28 },
-      rim: { value: 0.7 },
-      w: { value: new THREE.Color(0.78, 0.5, 0.2) },
-      b: { value: new THREE.Color(0.8, 0.64, 1.0) },
+      sat: { value: 1.20 },
+      rim: { value: 0.49 },
+      w: { value: new THREE.Color(0.78, 0.49, 0.22) },
+      b: { value: new THREE.Color(0.67, 0.53, 0.95) },
       // 몸 색조(냉정 평가 1단계, 11-19): 두 진영의 몸이 둘 다 크림색이라 「흑 말이 흑으로 안 읽힌다」(블라인드 비평 세 번).
       // 흑 왕국의 몸을 저녁 빛의 남보라로 한 톤 낮춘다. 백은 그대로. 받침·띠·테두리 빛은 예전대로 편을 한 번 더 말한다.
-      toneW: { value: new THREE.Color(1, 1, 1) },
-      toneB: { value: new THREE.Color(0.5, 0.5, 0.78) }
+      toneW: { value: new THREE.Color(1.02, 0.95, 0.87) },
+      toneB: { value: new THREE.Color(0.53, 0.51, 0.8) }
     };
     function applyAnimalLook(mat, color) {
       if (!mat || !mat.isMeshStandardMaterial || mat.userData.animalLook) return mat;
@@ -3710,6 +3842,8 @@ let engineStarted = false;
 
     function clearAllPieces() {
       flourishes.length = 0;
+      signatureFx.clear();
+      clearFinisherFx();
       for (let r = 0; r < 8; r++) {
         for (let c = 0; c < 8; c++) {
           if (boardState[r][c] && boardState[r][c].mesh) {
@@ -3740,6 +3874,7 @@ let engineStarted = false;
 
     function clearCheckmateSequence() {
       checkmateState.active = false;
+      document.body.classList.remove('checkmate-in-progress');
       checkmateState.bannerVisible = false;
       checkmateState.defeatedColor = null;
       checkmateState.winnerColor = null;
@@ -3849,8 +3984,6 @@ let engineStarted = false;
       rivalPaid = false;
       entranceDrops = [];
       gameReported = false;
-      clearTimeout(fxHoldTimer);
-      document.body.classList.remove('fx-hold');
       lastMoveMark.visible = false;
       gameId = (gameId + 1) >>> 0;
       clearPremove();   // DR-2a: a new game starts with no premove (the AI may be thinking with no timer pending)
@@ -4412,7 +4545,7 @@ let engineStarted = false;
       impactFx.ring(ground, tierId);
       const upset = isUpset(captured.type, san);
       lastUpset = upset;
-      if (signatureFx.play(ground, attackerType, tierId, attackerFrom) && SIGNATURE_WORD[attackerType]) {
+      if (signatureFx.play(ground, attackerType, attackerFrom, { still: quietMarks() }) && SIGNATURE_WORD[attackerType]) {
         // An upset (a small animal taking a much bigger one) says so instead of the attacker's own word.
         impactFx.label(ground, upset ? UPSET_WORD : SIGNATURE_WORD[attackerType], tier.wordSize);
       } else if (upset) impactFx.label(ground, UPSET_WORD, tier.wordSize);
@@ -4429,7 +4562,7 @@ let engineStarted = false;
       sfx.impact(tierId, attackerType, pitch);
       const swayed = attackerType === 'king' ? startRoar(ground, [captured, attacker]) : 0;
       lastSpecial = { mirror: isMirror(attackerType, captured.type), comboN, streak, pitch, swayed };
-      playLadder(ground, attackerType, hitterColor);
+      playLadder(ground, attackerType, hitterColor, { from: attackerFrom });
       reportCapture(captured, ground, attackerType);
       if (captured.rig !== 'statue' && captured.mesh) {
         impactFx.flash(captured.mesh);
@@ -4474,8 +4607,8 @@ let engineStarted = false;
         if (castleRookPiece.mesh) impactFx.squash(castleRookPiece.mesh, BOARD_SQ_SIZE, 0.14, 0.24);
       }
       if (promoted) {
-        sfx.play('promote');
-        playEvent('promote', ground, moverColor);
+        sfx.promote(promoted);
+        playEvent('promote', ground, moverColor, promoted);
       }
       if (san.endsWith('#') && quietMove) playLadder(ground, referee.history().at(-1)?.piece ? TYPE_FROM_LETTER[referee.history().at(-1).piece] : 'king', moverColor, { capture: false });
       if (san.endsWith('#')) {
@@ -4490,7 +4623,7 @@ let engineStarted = false;
         const streak = momentumSteps(referee.history(), moverColor);
         sfx.play('check', 0.08, streak > 1 ? pawnComboPitch(streak) : 1);
         playEvent('check', kingGround, moverColor);
-        if (enemyKing?.mesh && enemyKing.rig !== 'statue') impactFx.hop(enemyKing.mesh, 0.09, 0.34);
+        if (!quietMarks() && enemyKing?.mesh && enemyKing.rig !== 'statue') impactFx.hop(enemyKing.mesh, 0.09, 0.34);
       }
     }
 
@@ -5031,6 +5164,16 @@ let engineStarted = false;
 
       let elapsed = 0;
       let attackAnimStarted = false;
+      let preChargeTried = false;
+      // 잡지 않는 체크메이트: 내려앉는 순간이 터지는 순간이 되게, 그보다 0.55초 앞(수가 그보다 짧으면 지금)에 기를 모은다
+      if (!isCapture && spectacleTiming) {
+        const preGame = gameId;
+        const wait = Math.max(0, stdMoveDuration - spectacleTiming.burst) * 1000;
+        // 앙파상은 잡기다 — 잡힌 졸은 도착 칸 옆에 있고, 내려앉을 때 그 자리에서 터진다(finishMove 의 landImpact)
+        const preAt = enPassantVictim?.mesh ? enPassantVictim.mesh.position.clone() : endPos;
+        const go = () => { if (gameId === preGame) preChargeSpectacle(piece.type, piece.color, preAt, startPos, { capture: Boolean(enPassantVictim) }); };
+        if (wait > 0) setTimeout(go, wait); else go();
+      }
       moveClock = { total: totalDuration, strikeDone: tStrikeDone, isCapture, elapsed: () => elapsed };
       let defenderFlinchTriggered = false;
       let shatterTriggered = false;
@@ -5108,7 +5251,7 @@ let engineStarted = false;
         }
 
         const quietMove = !isCapture && !enPassantVictim;
-        playMoveOutcome(piece.color, quietMove, Boolean(promotionType), endPos, isCastling ? castleRook : null);
+        playMoveOutcome(piece.color, quietMove, promotionType, endPos, isCastling ? castleRook : null);
         if (quietMove && piece.type === 'pawn' && !promotionType && Math.random() < PAWN_LOOKOUT_CHANCE && playFlourish(piece, 'lookout')) {
           sfx.voice('pawn', 0.5);
         }
@@ -5158,6 +5301,10 @@ let engineStarted = false;
 
         // Capture Sequence with Continuous C-infinity Quadratic Bezier Camera & Zero-Freeze Piece Choreography
         let phaseName = 'approach';
+        if (isCapture && captured && !preChargeTried && spectacleTiming && elapsed >= tImpact - spectacleTiming.burst) {
+          preChargeTried = true;
+          preChargeSpectacle(piece.type, piece.color, endPos, piece.mesh.position);
+        }
         if (elapsed <= tStrikeDone) {
           // Single unbroken C-infinity camera arc across both approach and strike (never stops at tApproach!)
           const uActive = Math.min(1, elapsed / tStrikeDone);
@@ -6213,6 +6360,7 @@ let engineStarted = false;
       if (overlay) {
         overlay.classList.add('visible');
       }
+      document.body.classList.remove('checkmate-in-progress');
       checkmateState.bannerVisible = true;
     }
 
@@ -6236,6 +6384,7 @@ let engineStarted = false;
       }
 
       checkmateState.active = true;
+      document.body.classList.add('checkmate-in-progress');
       checkmateState.defeatedColor = defeatedColor;
       checkmateState.winnerColor = actualWinner;
       checkmateState.kingFallAngleDeg = 0;
@@ -6519,7 +6668,7 @@ let engineStarted = false;
         document.getElementById('checkmate-crown').textContent = result === 'win' ? '👑' : result === 'loss' ? '🏳️' : '🤝';
         document.getElementById('checkmate-title').textContent = result === 'win' ? '왕관 완성' : result === 'loss' ? '상대가 왕관' : t.drawTitle;
         sfx.play(result === 'win' ? 'mate' : result === 'loss' ? 'lose' : 'draw', 0.25);
-        if (summonEnd.winner) playFlourish(kingOf(summonEnd.winner), 'roar');
+        if (summonEnd.winner && !fxHoldTimer) playFlourish(kingOf(summonEnd.winner), 'roar');
         finishSummon(result, moveHistory.length);
         reportGameEnd(result, { reason: summonEnd.reason });
       } else if (verdict?.over && (verdict.reason === 'contract' || verdict.reason === 'hill' || verdict.reason === 'limit' || verdict.reason === 'kings')) {
@@ -6538,8 +6687,10 @@ let engineStarted = false;
           showDrawBanner(line);
           document.getElementById('checkmate-crown').textContent = result === 'win' ? '👑' : result === 'loss' ? '🏳️' : '🤝';
           document.getElementById('checkmate-title').textContent = verdict.reason === 'contract' ? '왕관 완성' : verdict.reason === 'hill' ? '조커 왕관' : result === 'draw' ? t.drawTitle : '24차례 판정';
-          sfx.play(result === 'win' ? 'mate' : result === 'loss' ? 'lose' : 'draw', 0.25);
-          if (verdict.winner) playFlourish(kingOf(verdict.winner), 'roar');
+          const tone = result === 'win' ? 'mate' : result === 'loss' ? 'lose' : 'draw';
+          if (fxHoldTimer) pendingFinishSound = tone;
+          else sfx.play(tone, 0.25);
+          if (verdict.winner && !fxHoldTimer) playFlourish(kingOf(verdict.winner), 'roar');
           refreshContract(false);
           reportGameEnd(result, { reason: verdict.reason });
         }
@@ -7462,6 +7613,10 @@ let engineStarted = false;
     document.getElementById('btn-checkmate-replay')?.addEventListener('click', () => {
       const defCol = checkmateState.defeatedColor || currentTurn;
       const winCol = checkmateState.winnerColor || (defCol === 'w' ? 'b' : 'w');
+      document.getElementById('checkmate-overlay')?.classList.remove('visible');
+      checkmateState.bannerVisible = false;
+      const king = kingOf(defCol);
+      if (king) playEvent('mate', boardToWorld(king.r, king.c), winCol);
       triggerCheckmateSequence(defCol, winCol);
     });
     document.getElementById('btn-checkmate-newgame')?.addEventListener('click', () => {
@@ -7584,7 +7739,7 @@ let engineStarted = false;
       debugLayered: () => layered.stats(),
       debugGpuMs: () => gpuTimer.take(),
       // 화면 보정(WG-P1): 켜고 끄기 · 세기 · 상태
-      setPost: (on) => postFx.setEnabled(on),
+      setPost: (on) => { if (!on) clearFinisherFx(); return postFx.setEnabled(on); },
       setPostParams: (p) => postFx.setParams(p),
       setPostSamples: (n) => postFx.setSamples(n),
       debugPost: () => postFx.state(),
@@ -7650,6 +7805,7 @@ let engineStarted = false;
       setBountyMarks,
       // Debug: signature captures on or off, to compare a capture with and without them.
       setSignatureFx: (on) => signatureFx.setEnabled(on),
+      debugSignatureFx: () => signatureFx.state(),
       // 소라 릴(PP-1, 시험): 스위치 · 지금 릴 돌리기 · 상태.
       // 둘째 인자가 참이면 켜 둠을 저장한다(메뉴의 「왕관 계약전」). 다음 새 판부터 적용된다.
       setContractLab: (on, keep = false) => {
@@ -7679,8 +7835,18 @@ let engineStarted = false;
         ready: summonCanPull(playerColor), plies: moveHistory.length, last: lastSummonDrop, store: summonStore, hud: Boolean(summonHud), fen: referee.fen() }),
       summonPull: () => pullSummonLever(playerColor),
       // 도파민 사다리 · 필살기(PR 1): 고른 계단 · 낸 연출 · 결과 창 가림
-      setLadderFx: (on) => { ladderFxForcedOff = !on; return !ladderFxForcedOff; },
-      debugLadder: () => ({ loaded: Boolean(finisherFx), on: ladderFxOn(), last: ladderLast, log: ladderLog.map((e) => ({ ...e })), count: [...ladderCount], hold: document.body.classList.contains('fx-hold'), fx: finisherFx?.state() || null, tide: seaBiome?.ocean?.tide?.() ?? null, kick: Boolean(tideKick) }),
+      // 스펙터클 확인: debugSpectacle('rook', { at: 'e5', from: 'e2', t: 0.9 }) — t 를 주면 그 시각에 멈춰 그린다, 안 주면 재생
+      debugSpectacle: (kind, { at = 'e5', from = 'e2', t = null } = {}) => {
+        if (!spectacleFx) return null;
+        if (kind === null) { spectacleFrozen = false; spectacleFx.clear(); return spectacleFx.state(); }
+        const A = squareRC(at); const F = squareRC(from);
+        spectacleFx.play({ kind, at: boardToWorld(A.r, A.c), from: boardToWorld(F.r, F.c) });
+        spectacleFrozen = t != null;
+        if (t != null) spectacleFx.scrub(t);
+        return spectacleFx.state();
+      },
+      setLadderFx: (on) => { ladderFxForcedOff = !on; if (!on) clearFinisherFx(); return !ladderFxForcedOff; },
+      debugLadder: () => ({ loaded: Boolean(finisherFx), on: ladderFxOn(), last: ladderLast, log: ladderLog.map((e) => ({ ...e })), count: [...ladderCount], hold: document.body.classList.contains('fx-hold'), fx: finisherFx?.state() || null, spectacle: spectacleFx?.state() || null, tide: seaBiome?.ocean?.tide?.() ?? null, kick: Boolean(tideKick) }),
       debugContract: () => ({
         stage: contractStageNow, mix: +stageMix.toFixed(3), revealed: contractRevealed.slice(), finalShown: finalPointShown, hotPieces: contractHot.size,
         set: contract ? contract.id : null, pliesLeft: contractPliesLeft, gameOver, end: lastContractEnd && { ...lastContractEnd },
@@ -8175,8 +8341,10 @@ let engineStarted = false;
       // Effects run on real time; the game itself holds during a hit stop and slows through a big capture.
       impactFx.update(dt);
       hitGlow?.update(dt * hitFxSlow);
-      finisherFx?.update(dt * hitFxSlow);
-      signatureFx.update(dt, camera);
+      if ((fxHoldTimer || finisherFx?.busy()) && !ladderFxOn()) clearFinisherFx();
+      else finisherFx?.update(dt * hitFxSlow);
+      if (!spectacleFrozen) spectacleFx?.update(dt * hitFxSlow);
+      signatureFx.update(dt * hitFxSlow);
       if (reelPendingFor) {
         reelPendingAge += dt;
         if (reelPendingFor !== gameId || gameOver) reelPendingFor = 0;

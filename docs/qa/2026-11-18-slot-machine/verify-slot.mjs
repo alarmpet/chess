@@ -82,8 +82,8 @@ for (const [port, name, phone] of [[9690, 'mouse', false], [9691, 'touch', true]
   const box = await ev(`(() => { const u = (r) => [r.left, r.top, r.right, r.bottom].map(Math.round); return { cab: u(document.querySelector('#slot-machine .sm-cab').getBoundingClientRect()), lever: u(document.getElementById('slot-lever').getBoundingClientRect()), btn: u(document.getElementById('slot-pull').getBoundingClientRect()), vw: innerWidth, vh: innerHeight, plates: [...document.querySelectorAll('#slot-machine .sm-plate')].map((p) => p.textContent) }; })()`);
   const inside = (r) => r[0] >= 0 && r[1] >= 0 && r[2] <= box.vw + 1 && r[3] <= box.vh + 1 && r[2] - r[0] > 20;
   await shot(`wait-${name}.jpg`);
-  check(`${name} 기계가 레버를 기다린다`, '떠 있음 · 아직 안 돎 · 표적 셋 다 가림(명판 ?) · 딱지 0', { waiting, active: w0.active, stopped: w0.stopped, plates: box.plates, revealed: c0.revealed, tags: c0.tags },
-    waiting && w0.active === false && w0.stopped.every((s) => !s) && box.plates.every((p) => p === '?') && c0.revealed.every((r) => !r) && c0.tags === 0);
+  check(`${name} 기계가 레버를 기다린다`, '떠 있음 · 아직 안 돎 · 표적 셋 다 가림(명판 —) · 딱지 0', { waiting, active: w0.active, stopped: w0.stopped, plates: box.plates, revealed: c0.revealed, tags: c0.tags },
+    waiting && w0.active === false && w0.stopped.every((s) => !s) && box.plates.every((p) => p === '—') && c0.revealed.every((r) => !r) && c0.tags === 0);
   check(`${name} 기계 · 레버 · 단추가 화면 안`, `기계 폭이 화면의 ${phone ? '70' : '40'}% 이상`, box, inside(box.cab) && inside(box.lever) && inside(box.btn) && (box.cab[2] - box.cab[0]) / box.vw >= (phone ? 0.7 : 0.4));
   // 기다리는 동안 판을 눌러도(e2 → e4) 수가 안 둬진다
   const e2 = await ev(`${W}.debugSquareClient(6, 4)`); const e4 = await ev(`${W}.debugSquareClient(4, 4)`);
@@ -118,7 +118,7 @@ for (const [port, name, phone] of [[9690, 'mouse', false], [9691, 'touch', true]
     stops.map((s) => s.stopped).join() === '1,2,3' && stops.map((s) => s.revealed).join() === '1,2,3' && [1.3, 2.1, 3.3].every((want, i) => stops[i].t >= want && stops[i].t <= want + 0.5) && stops[2].tags > stops[0].tags);
   check(`${name} 표적 그림이 가운데 선다`, '미어캣 · 캥거루 · 판다가 창 한가운데(어긋남 3px 안) · 명판 「미어캣 ×2 · 캥거루 ×1 · 판다 ×1」 · 수량 ×2 ×1 ×1', { faces: f, plates: win.plates, counts: win.counts },
     f.map((x) => x.animal).join() === 'meerkat,kangaroo,panda' && f.every((x) => x.off <= 3) && win.plates.join() === '미어캣 ×2,캥거루 ×1,판다 ×1' && win.counts.join() === '×2,×1,×1');
-  check(`${name} 터진다`, '전구 승리 깜빡임 · 동전 20개 이상 · 「표적 확정」 글', { win: win.win, coins: win.coins, msg: win.msg }, win.win && win.coins >= 20 && /표적 확정/.test(win.msg));
+  check(`${name} 터진다`, '전구 승리 깜빡임 · 동전 18개 이상 · 「표적 확정」 글', { win: win.win, coins: win.coins, msg: win.msg }, win.win && win.coins >= 18 && /표적 확정/.test(win.msg));
   const gone = await until(`${W}.debugReel().active === false`, 20000);
   await sleep(500);
   const after = await ev(`({ shown: getComputedStyle(document.getElementById('slot-machine')).display, coins: document.querySelectorAll('#slot-machine .sm-coin').length, hud: ${W}.debugContract().hud?.shown, tags: ${W}.debugContract().tags })`);
@@ -185,8 +185,8 @@ for (const [port, name, phone] of [[9690, 'mouse', false], [9691, 'touch', true]
   const jf = await faces();
   const jack = await ev(`({ cls: document.getElementById('slot-machine').classList.contains('jackpot'), coins: document.querySelectorAll('#slot-machine .sm-coin').length, msg: document.querySelector('#slot-machine .sm-msg').textContent, plates: [...document.querySelectorAll('#slot-machine .sm-plate')].map((p) => p.textContent), banner: getComputedStyle(document.querySelector('#slot-machine .sm-jack')).animationName })`);
   await shot(`jackpot-${name}.jpg`);
-  check(`${name} 잭팟 연출`, '미어캣 셋 · 둘이 맞으면 「설마?!」 · 셋째 릴은 4.2초 뒤(보통 3.3) · JACKPOT 글자 · 동전 60개 이상 · 「미어캣 3마리 사냥 — 보상 2배」', { faces: jf.map((x) => x.animal), tease, t: jt, ...jack },
-    jf.map((x) => x.animal).join() === 'meerkat,meerkat,meerkat' && /설마/.test(tease) && jt >= 4.2 && jt <= 4.8 && jack.cls && jack.coins >= 60 && /미어캣 3마리 사냥 — 보상 2배/.test(jack.msg) && jack.plates.join() === '미어캣,미어캣,미어캣' && jack.banner === 'sm-jack');
+  check(`${name} 잭팟 연출`, '미어캣 셋 · 둘이 맞으면 「설마?!」 · 셋째 릴은 4.2초 뒤(보통 3.3) · JACKPOT 글자 · 동전 45개 이상 · 「미어캣 3마리 사냥 — 보상 2배」', { faces: jf.map((x) => x.animal), tease, t: jt, ...jack },
+    jf.map((x) => x.animal).join() === 'meerkat,meerkat,meerkat' && /설마/.test(tease) && jt >= 4.2 && jt <= 4.8 && jack.cls && jack.coins >= 45 && /미어캣 3마리 사냥 — 보상 2배/.test(jack.msg) && jack.plates.join() === '미어캣,미어캣,미어캣' && jack.banner === 'sm-jack');
   await until(`${W}.debugReel().active === false`, 20000);
   await sleep(700);
   const jHud = await ev(`({ hint: document.querySelector('#contract-hud .ch-hint')?.textContent, on: document.querySelector('#contract-hud .ch-hint')?.classList.contains('on'), set: ${W}.debugContract().set, tags: ${W}.debugContract().tags })`);

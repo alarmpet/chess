@@ -127,6 +127,9 @@ for (const [port, name, w, h, touch] of [[9820, 'desk', 1280, 800, false], [9821
     ended && end.store.finished === 1 && end.store.started === 1 && /왕관|무승부/.test(banner.title) && stores.resume === null && stores.skill === before.skill && calls <= 100);
 
   // 4) 한 판 더
+  // 결정타 연출 동안 결과 창이 가려져 있다(스펙터클 11-23) — 걷힌 뒤에 누른다
+  await until(`!document.body.classList.contains('fx-hold')`, 15000);
+  await sleep(300);
   const again = await pressEl('#btn-checkmate-newgame');
   await until(`${W}.debugSummon().state === 'playing' && ${W}.debugSummon().plies === 0`, 20000);
   await sleep(2600);
