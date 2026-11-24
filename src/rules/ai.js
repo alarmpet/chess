@@ -192,7 +192,7 @@ function score(chess) {
 }
 /** 차례 상한에 닿았을 때(방금 `mover` 가 마지막 수를 뒀다) 둔 쪽에서 본 값. 메이트가 먼저다(§3.2-1). */
 function limitValue(chess, mover, ply) {
-  if (!chess._moves({ legal: true }).length && chess.inCheck()) return MATE - ply;
+  if (!hasLegalMove(chess) && chess.inCheck()) return MATE - ply;
   const other = mover === 'w' ? 'b' : 'w';
   // 걸기: 혼자 건 쪽은 상한까지 못 채우면 진다(contractVerdict 와 같은 규칙)
   if (ctx.wager.w !== ctx.wager.b) return ctx.wager[mover] ? -(MATE - ply - 1) : MATE - ply - 1;
@@ -205,14 +205,35 @@ const orderKey = (m) => (m.flags & CAPTURE ? 10 * VALUE[m.captured || 'p'] - VAL
 function ordered(chess) {
   return chess._moves({ legal: true }).sort((a, b) => orderKey(b) - orderKey(a));
 }
+// 탐색 시간의 대부분은 chess.js 의 합법 수 만들기다(유사 합법 수마다 놓고 · 왕을 보고 · 무른다 — 2026-11-24 프로파일 84%).
+// 그래서 수 전체가 필요 없는 곳에서는 필요한 만큼만 합법인지 본다. 아래 셋은 `ordered` 와 **같은 답**을 내야 한다:
+// 합법 필터는 순서를 바꾸지 않고 정렬은 안정적이라, 「걸러서 정렬」과 「정렬해서 거르기」가 같은 순서다.
+// 고치면 `node tools/ai_golden.mjs replay` 가 불일치 0 이어야 한다(test/aiGolden.test.mjs).
+function isLegal(chess, m) {
+  const us = chess._turn;
+  chess._makeMove(m);
+  const ok = !chess._isKingAttacked(us);
+  chess._undoMove();
+  return ok;
+}
+/** 둘 수 있는 수가 하나라도 있는가(없으면 체크메이트나 스테일메이트). */
+function hasLegalMove(chess, pseudo = chess._moves({ legal: false })) {
+  for (const m of pseudo) if (isLegal(chess, m)) return true;
+  return false;
+}
+/** 합법인 잡기 · 승급만, `ordered` 에서 그것만 남긴 것과 같은 순서로. `pseudo` 는 이미 만든 유사 합법 수(없으면 만든다). */
+function loudMoves(chess, pseudo = chess._moves({ legal: false })) {
+  const out = [];
+  for (const m of pseudo) if (m.flags & (CAPTURE | PROMOTION) && isLegal(chess, m)) out.push(m);
+  return out.sort((a, b) => orderKey(b) - orderKey(a));
+}
 
 // Captures only, so a search never stops in the middle of an exchange.
-function quiesce(chess, alpha, beta, depth) {
+function quiesce(chess, alpha, beta, depth, pseudo) {
   const stand = score(chess);
   if (stand >= beta || depth === 0 || (ctx && ctx.left <= 0)) return stand;
   if (stand > alpha) alpha = stand;
-  for (const m of ordered(chess)) {
-    if (!(m.flags & (CAPTURE | PROMOTION))) continue;
+  for (const m of loudMoves(chess, pseudo)) {
     const won = make(chess, m);
     const value = won ? MATE - 50 : -quiesce(chess, -beta, -alpha, depth - 1);
     unmake(chess);
@@ -223,9 +244,14 @@ function quiesce(chess, alpha, beta, depth) {
 }
 
 function search(chess, depth, alpha, beta, ply) {
+  if (depth === 0) {
+    // 끝 노드(탐색 호출의 97%)는 수 전체가 필요 없다: 둘 수가 있는지만 보고, 같은 유사 합법 수를 정적 탐색에 넘긴다
+    const pseudo = chess._moves({ legal: false });
+    if (!hasLegalMove(chess, pseudo)) return chess.inCheck() ? -MATE + ply : 0;
+    return quiesce(chess, alpha, beta, QUIET_DEPTH, pseudo);
+  }
   const moves = ordered(chess);
   if (!moves.length) return chess.inCheck() ? -MATE + ply : 0;
-  if (depth === 0) return quiesce(chess, alpha, beta, QUIET_DEPTH);
   let best = -Infinity;
   for (const m of moves) {
     const won = make(chess, m);
@@ -253,9 +279,9 @@ export function hardToSee(m) {
 }
 
 // The opponent's replies, minus the ones this decision does not see.
-function seenReplies(chess, seen, capturesOnly) {
+function seenReplies(chess, seen, capturesOnly, all = null) {
   // 약한 단계도 「무엇으로 지는지」는 안다: 상대의 계약을 끝내는 잡기는 사각이어도 본다(§3.3).
-  return ordered(chess).filter((m) => (!capturesOnly || m.flags & (CAPTURE | PROMOTION)) && (seen(m) || completesContract(m)));
+  return (capturesOnly ? loudMoves(chess) : all || ordered(chess)).filter((m) => seen(m) || completesContract(m));
 }
 function quiesceSeen(chess, alpha, beta, seen) {
   const stand = score(chess);
@@ -272,9 +298,9 @@ function quiesceSeen(chess, alpha, beta, seen) {
 }
 function searchSeen(chess, depth, seen) {
   if (depth <= 0) return quiesceSeen(chess, -Infinity, Infinity, seen);
-  const all = chess._moves({ legal: true });
+  const all = ordered(chess);
   if (!all.length) return chess.inCheck() ? -MATE + 1 : 0;
-  const moves = seenReplies(chess, seen, false);
+  const moves = seenReplies(chess, seen, false, all);
   if (!moves.length) return score(chess);
   let best = -Infinity;
   let alpha = -Infinity;

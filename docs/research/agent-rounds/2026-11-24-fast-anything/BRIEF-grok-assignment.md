@@ -1,0 +1,2 @@
+## 네 배정 — 이 관점만 깊게 본다
+**브라우저 실행 코드.** 게임이 실제로 도는 쪽에서 「느린 5%」가 무엇이고 옮길 값어치가 있는지 본다. 읽을 곳: `D:/chess/src/rules/ai.js` · `aiWorker.js` · `referee.js` · `strength.js`, `D:/chess/src/wizardChessEngine.js` 의 AI 호출부(5560~5640줄 근처)와 프레임 루프(8560~8600줄 근처), `D:/chess/package.json`, `D:/chess/tools/bundle_gate.mjs`. 물음: (1) AI 탐색이 chess.js 를 쓰는 방식에서, 언어를 바꾸지 않고 줄일 수 있는 낭비가 코드에 보이는가(구체적 줄). (2) Rust→WASM 으로 탐색을 옮기는 안의 실제 비용(번들 여유 4KB, 워커 로딩, 빌드 사슬)과 그 안을 정당화할 측정이 무엇인가. (3) 글의 「바깥 반복문을 통째로」 원칙이 우리 탐색 구조에서 무엇을 뜻하는가. 검증 절차 · Node 쪽 도구는 다루지 마라 — 다른 검토자가 본다.

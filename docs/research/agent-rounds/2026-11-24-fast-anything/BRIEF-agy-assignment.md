@@ -1,0 +1,2 @@
+## 네 배정 — 이 관점만 깊게 본다
+**검증 방식(일하는 방식).** fast-anything 의 검증 절차(SKILL.md 의 Loop · Don't, README 의 「Proof, not vibes」, CHANGELOG 에서 검증이 어떻게 바뀌어 왔는지)를 우리 검증 체계와 견준다. 읽을 곳: `D:/chess/test/`(특히 AI · 규칙 테스트), `D:/chess/docs/qa/2026-11-22-skill-fx-pr2/verify-skill2.mjs`, `D:/chess/docs/qa/2026-11-23-spectacle/verify-spectacle.mjs`, `D:/chess/src/rules/dailyContract.js`(AI 를 고치면 같은 날의 판이 빌드마다 달라진다는 문제), `D:/chess/tools/drawcall_gate.mjs`. 물음: AI · 규칙의 순수 함수를 고칠 때 「같은 입력 → 같은 출력」을 지키는 장치가 지금 있는가, 없다면 기록-재생 방식을 어떤 모양으로 넣는 게 맞는가. 실행 코드의 성능 이식(Rust · WASM) 문제는 다루지 마라 — 다른 검토자가 본다.

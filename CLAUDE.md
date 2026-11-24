@@ -30,8 +30,9 @@
 
 ```bash
 npm run dev        # Vite, 3000 포트 (.claude/launch.json 의 dev)
-npm test           # 빠른 테스트 410개, 약 10초
-npm run test:slow  # 300판 시뮬 1개, 약 150초 (CI 에서 돈다)
+npm test           # 빠른 테스트 418개, 약 7초
+npm run test:slow  # 300판 시뮬 + AI 기록-재생 전체 묶음, 약 160초 (CI 에서 돈다)
+node tools/ai_golden.mjs replay   # AI 기록-재생(`test/fixtures/ai-golden*.json`). AI 를 일부러 바꿨을 때만 record 로 다시 만들고 몇 건이 왜 달라졌는지 적는다 — 기록은 손으로 고치지 않는다
 npm run build      # vite build → dist/
 npm run lint       # tsc --noEmit, 오류 0 (CI 포함)
 npm run gate:assets   # GLB 삼각형·본·텍스처·크기·pack.json 참조 (--report 로 표)
