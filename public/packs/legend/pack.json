@@ -68,9 +68,9 @@
   },
   "pedestal": {
     "w": "#f1d69f",
-    "b": "#322b4a",
+    "b": "#26272d",
     "bandW": "#eeb75a",
-    "bandB": "#e87a93",
+    "bandB": "#c7d3e6",
     "radius": 0.36,
     "height": 0.09
   },
