@@ -25,6 +25,9 @@ const PST = {
     -20, -30, -30, -40, -40, -30, -30, -20, -10, -20, -20, -20, -20, -20, -20, -10, 16, 16, 0, 0, 0, 0, 16, 16, 16, 24, 10, 0, 0, 10, 24, 16]
 };
 
+// 3대 3 소환전(src/rules/trioGame.js)은 킹이 없다. chess.js 는 킹 없는 FEN 을 검증에서 던지므로 그때만 검증을 건너뛴다.
+const openChess = (fen) => { const b = fen.split(' ')[0]; return b.includes('K') && b.includes('k') ? new Chess(fen) : new Chess(fen, { skipValidation: true }); };
+
 /** How each level plays: search depth and how often it settles for its second or third choice. */
 export const LEVELS = {
   easy: { depth: 1, slip: 0.3 },
@@ -322,7 +325,7 @@ export const positionKey = (fen) => fen.split(' ').slice(0, 4).join(' ');
  * tool (tools/blunder_rate.mjs) reads a played move's loss as the best score minus its own.
  */
 export function rootScores(fen, { depth = 2 } = {}) {
-  const chess = new Chess(fen);
+  const chess = openChess(fen);
   return ordered(chess).map((m) => {
     chess._makeMove(m);
     const score = -search(chess, depth - 1, -Infinity, Infinity, 1);
@@ -356,7 +359,7 @@ function seedRand(seed) {
   return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 function pickMove(fen, { level = 'normal', history = [], rand = Math.random, slip, only, blind = 0 } = {}) {
-  const chess = new Chess(fen);
+  const chess = openChess(fen);
   const root = only ? ordered(chess).filter((m) => m.piece === only) : ordered(chess);
   if (!root.length) return null;
   const { depth, slip: baseSlip } = LEVELS[level] || LEVELS.normal;
@@ -389,6 +392,6 @@ function pickMove(fen, { level = 'normal', history = [], rand = Math.random, sli
   }
   const move = { from: square(pick.m.from), to: square(pick.m.to), promotion: pick.m.promotion };
   // Confirm through the public API: if the internals ever change shape, fail loudly instead of playing nonsense.
-  if (!new Chess(fen).moves({ verbose: true }).some((x) => x.from === move.from && x.to === move.to)) return null;
+  if (!openChess(fen).moves({ verbose: true }).some((x) => x.from === move.from && x.to === move.to)) return null;
   return move;
 }

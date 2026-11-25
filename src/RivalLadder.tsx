@@ -51,7 +51,7 @@ export default function RivalLadder({ lang }: { lang: 'ko' | 'en' }) {
       // 친구 대전(👫)에는 AI 상대가 없다 — 라이벌 안내·연습 위기 알림을 띄우지 않는다.
       practice.on = !d.online && d.color !== 'spectator' && opponentStage(games0, rival) === 'easy';
       practice.said = [];
-      if (d.resumed || d.online) return;
+      if (d.resumed || d.online || d.lab) return;   // 시험판(소환전 · 3대 3)은 상대가 따로 정해져 있다 — 「쉬운 상대」 안내를 띄우지 않는다
       const { games, free } = apply();
       if (!d.rivalId && free.stage === 'easy' && games < FIRST_EASY_GAMES) {
         note(`첫 판이라 쉬운 상대예요 (${games + 1}/${FIRST_EASY_GAMES})`, `An easy opponent for your first games (${games + 1}/${FIRST_EASY_GAMES})`);

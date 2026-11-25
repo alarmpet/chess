@@ -18,6 +18,7 @@ import { CONTRACT_PLY_LIMIT, CONTRACT_STORE_KEY, HILL_HOLD, HILL_OVERTIME, RUNG_
 import { dangerSquares, finishersAt, oopsCheck } from './rules/contractGuard.js';
 import { captureStreak, contractMoveCue, plainLadder, summonLadder } from './fx/fxLadder.js';
 import { SUMMON_KEY, SUMMON_NEED, pickArmy, SUMMON_ARMIES, sanitizeSummonStore, spinSummonReel, summonAiContract, summonDrops, summonFinished, summonLeverReady, summonSetup, summonStarted, summonVerdict } from './rules/summonGame.js';
+import { TRIO_HILL_AT, TRIO_KEY, TRIO_NEED, dealTrio, sanitizeTrioStore, trioAiContract, trioFinished, trioStarted, trioVerdict } from './rules/trioGame.js';
 import { buildSeaBiome, daylightEnvironment } from './fx/seaBiome.js';
 import { ISLAND_LOOKS, ISLAND_SKY, PALETTES, coastProfile, islandHeightmap } from './village/islandNoise.js';
 import { createHorizonIsland } from './fx/horizonIsland.js';
@@ -971,7 +972,7 @@ export function initWizardChess() {
     }
     function reportGameEnd(result, extra = {}) {
       if (puzzle) { if (result === 'win') puzzleSolved(); return; }   // 연습: 기록·사다리·정산에 닿지 않는다
-      if (summonLab) return;   // 소환전(시험): 실력 점수 · 마을 정산에 섞지 않는다. 기록은 wildcrown.summon.v1 에만
+      if (slotLab) return;   // 소환전(시험): 실력 점수 · 마을 정산에 섞지 않는다. 기록은 wildcrown.summon.v1 에만
       saveResume();
       if (gameReported || gameMode !== 'single' || scriptedGameActive || playerColor === 'spectator') return;
       gameReported = true;
@@ -1150,8 +1151,8 @@ export function initWizardChess() {
 
     function showLadderGem(ground, color, piece, count, { final = false, onLand } = {}) {
       const mine = color === playerColor;
-      const target = summonLab
-        ? document.querySelector(`#summon-bar .sb-side.${mine ? 'mine' : 'them'} .sb-gems`)
+      const target = trioLab ? document.querySelector(`#trio-board .tb-side.${mine ? 'mine' : 'them'} .tb-gems`)
+        : summonLab ? document.querySelector(`#summon-bar .sb-side.${mine ? 'mine' : 'them'} .sb-gems`)
         : document.querySelector(`#contract-hud .ch-crown${mine ? ':not(.theirs)' : '.theirs'}`);
       const source = ground.clone().setY(BOARD_SURFACE_Y + BOARD_SQ_SIZE * 0.4);
       const screen = screenOf(source);
@@ -1173,6 +1174,9 @@ export function initWizardChess() {
       if (summonLab && summonState === 'playing') {
         gems = Number(capture);
         step = summonLadder(capture, summonCaptures()[moverColor] + gems, SUMMON_NEED, mate);
+      } else if (trioLab && trioState === 'playing') {
+        gems = Number(capture);
+        step = summonLadder(capture, summonCaptures()[moverColor] + gems, TRIO_NEED, false);
       } else if (contract) {
         ({ step, gems } = contractMoveCue(contract, history, wagerNeed(contractWager)));
       } else step = plainLadder(history);
@@ -1344,7 +1348,15 @@ export function initWizardChess() {
     const labSwitch = new URLSearchParams(window.location.search).get('lab');
     // 슬롯 소환전 1단계(시험 스위치 ?lab=summon, docs/plans/2026-11-20-slot-summon-plan.md): 계약전 · 릴 대신 소환전 규칙으로 둔다.
     const summonLab = labSwitch === 'summon';
-    let contractLab = !summonLab && (labSwitch === 'contract' || (labSwitch !== 'classic' && contractSavedOn()));
+    // 3대 3 소환전(시험 스위치 ?lab=trio, 계획서 2026-11-24 §7): 빈 판에 같은 말 셋씩, 킹 · 증원 없음, 둘 먼저 잡으면 승리, 25반수 뒤 조커 낙하.
+    const trioLab = labSwitch === 'trio';
+    const slotLab = summonLab || trioLab;   // 둘 다: 계약전 끔 · 이어 하기 · 되돌리기 · 정산 없음, 위쪽 막대는 summonHud
+    let trioDeal = null;              // 이번 판에 뽑힌 것 { types, cells, fen }
+    let trioState = 'none';           // 'playing' | 'finished'
+    let trioLast = null;              // 마지막 판정(확인용)
+    let trioStore = sanitizeTrioStore((() => { try { return JSON.parse(window.localStorage.getItem(TRIO_KEY) || 'null'); } catch (e) { return null; } })());
+    const saveTrioStore = () => { try { window.localStorage.setItem(TRIO_KEY, JSON.stringify(trioStore)); } catch (e) { /* 막히면 기록만 잃는다 */ } };
+    let contractLab = !slotLab && (labSwitch === 'contract' || (labSwitch !== 'classic' && contractSavedOn()));
     let summonHud = null;             // src/fx/summonHud.js(늦게 받는다)
     let summonArmy = null;            // 이번 판 군단 id
     let summonState = 'none';         // 'playing' | 'finished' — 기록이 「한 판 더」를 가르는 데 쓴다
@@ -1354,14 +1366,52 @@ export function initWizardChess() {
     let summonStore = sanitizeSummonStore((() => { try { return JSON.parse(window.localStorage.getItem(SUMMON_KEY) || 'null'); } catch (e) { return null; } })());
     const saveSummonStore = () => { try { window.localStorage.setItem(SUMMON_KEY, JSON.stringify(summonStore)); } catch (e) { /* 막히면 기록만 잃는다 */ } };
     const summonCaptures = () => ({ w: capturedByWhite, b: capturedByBlack });
-    if (summonLab) {
+    if (slotLab) {
       sfx.preload?.();
-      import('./fx/summonHud.js').then((m) => {
-        summonHud = m.createSummonHud({ onLever: () => pullSummonLever(playerColor), sound: (name, pitch = 1) => sfx.play(name, 0, pitch) });
+      // 3대 3 은 전용 화면(src/fx/trioHud.js: 세 칸 릴 · 점수판), 옛 소환전은 summonHud. 둘 다 같은 이름의 함수를 낸다.
+      (trioLab ? import('./fx/trioHud.js').then((m) => m.createTrioHud({ sound: (name, pitch = 1) => sfx.play(name, 0, pitch) }))
+        : import('./fx/summonHud.js').then((m) => m.createSummonHud({ onLever: () => pullSummonLever(playerColor), sound: (name, pitch = 1) => sfx.play(name, 0, pitch) }))).then((hud) => {
+        summonHud = hud;
         summonHud.show();
         refreshSummon();
         if (summonArmy && summonState === 'playing' && !moveHistory.length) summonHud.rollArmy(SUMMON_ARMIES[summonArmy]);
+        if (trioDeal && trioState === 'playing' && !moveHistory.length) rollTrioReel();
       });
+    }
+    const TRIO_INTRO = '양쪽 같은 말 셋 · 둘을 먼저 잡으면 승리';
+    const rollTrioReel = () => summonHud?.rollArmy(trioDeal.types, { sub: TRIO_INTRO });
+    /** 3대 3 판을 차린다: 슬롯이 뽑은 말 셋을 두 진영에 같은 종류로. resetChessBoard 가 32칸 대신 부른다. */
+    function setupTrioBoard() {
+      trioStore = trioStarted(trioStore, trioState === 'none' ? null : trioState);
+      saveTrioStore();
+      trioState = 'playing';
+      trioLast = null;
+      trioDeal = dealTrio(Math.random);
+      for (const p of trioDeal.cells) {
+        const { r, c } = squareRC(p.sq);
+        boardState[r][c] = instantiatePiece(TYPE_FROM_LETTER[p.type], p.color, r, c);
+      }
+      syncRefereeFromBoard('w');
+      rollTrioReel();
+    }
+    function finishTrio(result, reason) {
+      if (trioState !== 'playing') return;
+      trioState = 'finished';
+      trioStore = trioFinished(trioStore, { result, reason, plies: moveHistory.length, types: trioDeal?.types });
+      saveTrioStore();
+    }
+    // 조커 낙하를 말로 알린다(3대 3): 떨어진 순간, 누가 올라섰는지. 상태가 바뀔 때만.
+    function noteTrioHill() {
+      const h = hillNow;
+      const key = !h ? '' : `${gameId}:${h.sq}:${h.held ? h.held.color + h.held.count : '-'}:${h.winner || ''}`;
+      if (key === hillNote) return;
+      const first = !hillNote && Boolean(h);
+      hillNote = key;
+      if (!h || h.winner || !summonHud) return;
+      const mine = h.held && h.held.color === playerColor;
+      if (first) { sfx.play('reelFinal', 0, 0.8); summonHud.note('★ 조커 낙하!', `빛나는 칸에 말을 올리고 상대 차례를 ${HILL_HOLD}번 버티면 승리`, 2600); }
+      else if (!h.held) summonHud.note('★ 조커 칸이 비었어요', '먼저 올라가세요', 1500);
+      else { sfx.play('reelStop', 0, mine ? 1.3 : 0.75); summonHud.note(mine ? `★ 내 말이 조커 칸에! ${h.held.count}/${HILL_HOLD}` : `★ 상대가 조커 칸에! ${h.held.count}/${HILL_HOLD}`, mine ? '버티면 이겨요' : '잡거나 쫓아내세요', 1800); }
     }
     /** 소환전 판을 차린다: 두 진영에 같은 군단. resetChessBoard 가 32칸 대신 부른다. */
     function setupSummonBoard() {
@@ -1389,6 +1439,17 @@ export function initWizardChess() {
       const cap = summonCaptures();
       const me = playerColor === 'b' ? 'b' : 'w';
       const them = me === 'w' ? 'b' : 'w';
+      if (trioLab) {
+        const playing = trioState === 'playing' && !gameOver;
+        summonHud.update({
+          mineN: cap[me], theirsN: cap[them], need: TRIO_NEED, turn: !playing ? null : currentTurn === me ? 'mine' : 'theirs',
+          toJoker: playing && !hillNow ? TRIO_HILL_AT - moveHistory.length : null, jokerAt: TRIO_HILL_AT,
+          hill: playing && hillNow && !hillNow.winner ? { held: hillNow.held ? { mine: hillNow.held.color === me, count: hillNow.held.count } : null, need: HILL_HOLD, left: hillLeft } : null,
+          lost: (() => { const out = { w: [], b: [] }; for (const m of referee.history()) if (m.captured) out[m.color === 'w' ? 'b' : 'w'].push(m.captured); return out; })(), me,
+          ended: trioState === 'finished' && trioLast ? (!trioLast.winner ? `무승부 ${cap[me]} 대 ${cap[them]}` : `${trioLast.winner === me ? '내 승리' : '상대 승리'}${trioLast.reason === 'hill' ? ' — 조커 칸을 지켰어요' : ` ${cap[me]} 대 ${cap[them]}`}`) : ''
+        });
+        return;
+      }
       const ready = summonCanPull(me);
       const charged = summonState === 'playing' && summonLeverReady(cap[me], summonAtPull[me]);
       const why = gameOver ? '판 끝' : charged && currentTurn !== me ? '내 차례에' : charged && referee.inCheck(me) ? '체크 중' : '잡으면 충전';
@@ -2629,11 +2690,12 @@ let engineStarted = false;
       sat: { value: 1.20 },
       rim: { value: 0.49 },
       w: { value: new THREE.Color(0.78, 0.49, 0.22) },
-      b: { value: new THREE.Color(0.67, 0.53, 0.95) },
+      b: { value: new THREE.Color(0.85, 0.92, 1.0) },   // 흑: 은빛(11-24 흑요석 — 백의 금빛과 바로 갈린다)
       // 몸 색조(냉정 평가 1단계, 11-19): 두 진영의 몸이 둘 다 크림색이라 「흑 말이 흑으로 안 읽힌다」(블라인드 비평 세 번).
-      // 흑 왕국의 몸을 저녁 빛의 남보라로 한 톤 낮춘다. 백은 그대로. 받침·띠·테두리 빛은 예전대로 편을 한 번 더 말한다.
+      // 흑 왕국의 몸을 한 톤 낮춘다. 백은 그대로. 받침·띠·테두리 빛은 예전대로 편을 한 번 더 말한다.
+      // 11-24 사용자 결정 「흑요석」: 남보라(0.53, 0.51, 0.8)가 칙칙하다 → 거의 검정 + 은빛 테두리. 색 견본 docs/qa/2026-11-24-black-tone(백과 차이 31 → 41).
       toneW: { value: new THREE.Color(1.02, 0.95, 0.87) },
-      toneB: { value: new THREE.Color(0.53, 0.51, 0.8) }
+      toneB: { value: new THREE.Color(0.3, 0.3, 0.35) }
     };
     function applyAnimalLook(mat, color) {
       if (!mat || !mat.isMeshStandardMaterial || mat.userData.animalLook) return mat;
@@ -2852,7 +2914,7 @@ let engineStarted = false;
     // 판 위 조커 표시: 칸에 깔린 고리, 하늘에서 내려오는 빛기둥, 말 머리 위에서 도는 별. 연장 동안에만 보인다(드로우콜 셋).
     // 첫 캡처에서 고리와 낮은 별이 앞줄 말에 가려 안 보였다 — 기둥과 높은 별로 어디서든 보이게 했다.
     function stepHillMark(dt) {
-      const show = Boolean(contract && hillNow && !hillNow.winner && !gameOver);
+      const show = Boolean((contract || trioLab) && hillNow && !hillNow.winner && !gameOver);
       if (!show) { if (hillMark) hillMark.visible = false; return; }
       if (!hillMark) {
         hillMark = new THREE.Group();
@@ -2916,7 +2978,7 @@ let engineStarted = false;
       contractHot.clear();
       contractGold.clear();
       contractDanger.clear();
-      if (!contract) { contractState = null; contractStageNow = 'open'; contractGems = null; crownGems?.clear(); hillNow = null; hillLeft = 0; hillNote = ''; return; }
+      if (!contract) { contractState = null; contractStageNow = 'open'; contractGems = null; crownGems?.clear(); if (!trioLab) { hillNow = null; hillLeft = 0; hillNote = ''; } return; }
       const played = referee.history();
       const need = wagerNeed(contractWager);
       contractState = contractProgress(contract, played, need);
@@ -3987,7 +4049,7 @@ let engineStarted = false;
       lastMoveMark.visible = false;
       gameId = (gameId + 1) >>> 0;
       clearPremove();   // DR-2a: a new game starts with no premove (the AI may be thinking with no timer pending)
-      if (announce) window.dispatchEvent(new CustomEvent('gamestarted', { detail: { gameId, rivalId: activeRivalId, color: playerColor, online: gameMode === 'multi', contract: Boolean(contractLab && gameMode === 'single' && !scriptedGameActive && (playerColor === 'w' || playerColor === 'b')) } }));   // 계약은 바로 아래에서 같은 조건으로 정해진다
+      if (announce) window.dispatchEvent(new CustomEvent('gamestarted', { detail: { gameId, rivalId: activeRivalId, color: playerColor, online: gameMode === 'multi', contract: Boolean(contractLab && gameMode === 'single' && !scriptedGameActive && (playerColor === 'w' || playerColor === 'b')), ...(slotLab ? { lab: trioLab ? 'trio' : 'summon' } : {}) } }));   // 계약은 바로 아래에서 같은 조건으로 정해진다
       if (aiTimer) {
         clearTimeout(aiTimer);
         aiTimer = null;
@@ -4017,8 +4079,9 @@ let engineStarted = false;
         scriptCursor = 0;
       }
 
-      if (summonLab && gameMode === 'single' && !scriptedGameActive) {
-        setupSummonBoard();
+      if (slotLab && gameMode === 'single' && !scriptedGameActive) {
+        if (trioLab) setupTrioBoard();
+        else setupSummonBoard();
       } else {
         const backRow = ['rook', 'knight', 'bishop', 'queen', 'king', 'bishop', 'knight', 'rook'];
         for (let c = 0; c < 8; c++) {
@@ -4279,7 +4342,7 @@ let engineStarted = false;
 
     // Takes back the player's last move and the reply. The referee undoes the moves itself, so the game record stays whole.
     function takeBackMove() {
-      if (gameMode !== 'single' || scriptedGameActive || isAnimatingMove || gameOver || currentTurn !== playerColor || puzzle || dailyKey || summonLab) return false;   // 오늘의 계약은 무르지 않는다(같은 상대 · 첫 판 기록)
+      if (gameMode !== 'single' || scriptedGameActive || isAnimatingMove || gameOver || currentTurn !== playerColor || puzzle || dailyKey || slotLab) return false;   // 오늘의 계약은 무르지 않는다(같은 상대 · 첫 판 기록)
       if (moveHistory.length < 2 || referee.history().length < 2) return false;
       referee.undo();
       referee.undo();
@@ -4294,7 +4357,7 @@ let engineStarted = false;
     // (src/rules/resume.js). A finished, multiplayer, scripted or empty game keeps nothing.
     function saveResume() {
       if (puzzle) return;   // 연습 국면은 이어 할 판이 아니다 — 남아 있던 기록도 그대로 둔다
-      if (summonLab) return;   // 소환전(시험): 증원은 수 목록에 없어 이어 하기가 되살리지 못한다 — 저장하지 않고, 보통 판의 기록도 건드리지 않는다
+      if (slotLab) return;   // 소환전(시험): 증원은 수 목록에 없어 이어 하기가 되살리지 못한다 — 저장하지 않고, 보통 판의 기록도 건드리지 않는다
       try {
         const history = referee.history();
         if (gameMode !== 'single' || scriptedGameActive || playerColor === 'spectator' || gameOver || !history.length) {
@@ -5545,6 +5608,8 @@ let engineStarted = false;
       if (dailyKey && contract) return { fen: referee.fen(), opts: { level: 'normal', history, contract: contractOpt, seed: dailyMoveSeed(dailyKey, history.length) } };
       // 소환전: 0단계 시뮬과 같은 상대(보통 단계, 킹 밖의 아무 말 셋)
       if (summonLab && summonState === 'playing') return { fen: referee.fen(), opts: { level: 'normal', history, contract: summonAiContract(summonCaptures(), moveHistory.length) } };
+      // 3대 3: 시뮬과 같은 상대(보통 단계, 아무 말 둘, 조커 칸을 안다)
+      if (trioLab && trioState === 'playing') return { fen: referee.fen(), opts: { level: 'normal', history, contract: trioAiContract(summonCaptures(), referee.history()) } };
       return { fen: referee.fen(), opts: { level, history, slip: rival ? rival.mistake : freePlay.mistake, blind: rival ? 0 : freePlay.blind, contract: contractOpt } };
     }
     function engineMoveOf(pick) {
@@ -6656,7 +6721,33 @@ let engineStarted = false;
       // 소환전: 셋을 먼저 잡으면 왕관, 상한에서는 많이 잡은 쪽(체크메이트 · 스테일메이트는 아래 보통 판정)
       const summonEnd = summonLab && summonState === 'playing' && !gameOver ? summonVerdict(summonCaptures(), moveHistory.length) : null;
 
-      if (summonEnd) {
+      // 3대 3: 둘 먼저 잡으면 승리, 25반수 뒤에는 조커 칸(기보에서 다시 센다). 심판이 앞서 있는 연출 중에는 판정하지 않는다.
+      const trioEnd = trioLab && trioState === 'playing' && !gameOver && referee.turn() === currentTurn ? trioVerdict(summonCaptures(), referee.history(), legalMoves.length === 0) : null;
+      if (trioEnd) {
+        trioLast = trioEnd;
+        hillNow = trioEnd.hill || null;
+        hillLeft = hillNow && !trioEnd.over ? trioEnd.pliesLeft : 0;
+        noteTrioHill();
+      }
+
+      if (trioEnd?.over) {
+        gameOver = true;
+        const cap = summonCaptures();
+        const sideName = (c) => (c === playerColor ? '내' : '상대');
+        const result = !trioEnd.winner ? 'draw' : trioEnd.winner === playerColor ? 'win' : 'loss';
+        const line = trioEnd.reason === 'trio' ? `${sideName(trioEnd.winner)} 승리 — 말 둘을 먼저 잡았습니다 (${cap.w} 대 ${cap.b})`
+          : trioEnd.reason === 'hill' ? `${sideName(trioEnd.winner)} 조커 왕관 — 조커 칸을 ${HILL_HOLD}번 지켰습니다`
+          : trioEnd.reason === 'stuck' ? '둘 수 있는 수가 없습니다 — 무승부' : `무승부 (${cap.w} 대 ${cap.b})`;
+        turnText.textContent = trioEnd.reason === 'trio' ? `${sideName(trioEnd.winner)} 승리` : trioEnd.reason === 'hill' ? `${sideName(trioEnd.winner)} 조커 왕관` : '무승부';
+        showDrawBanner(line);
+        document.getElementById('checkmate-crown').textContent = result === 'win' ? '👑' : result === 'loss' ? '🏳️' : '🤝';
+        document.getElementById('checkmate-title').textContent = result === 'win' ? (trioEnd.reason === 'hill' ? '조커 왕관' : '승리') : result === 'loss' ? '상대 승리' : t.drawTitle;
+        const tone = result === 'win' ? 'mate' : result === 'loss' ? 'lose' : 'draw';
+        if (fxHoldTimer) pendingFinishSound = tone;
+        else sfx.play(tone, 0.25);
+        finishTrio(result, trioEnd.reason);
+        reportGameEnd(result, { reason: trioEnd.reason });
+      } else if (summonEnd) {
         gameOver = true;
         const cap = summonCaptures();
         const sideName = (c) => (c === playerColor ? '내' : '상대');
@@ -6694,7 +6785,7 @@ let engineStarted = false;
           refreshContract(false);
           reportGameEnd(result, { reason: verdict.reason });
         }
-      } else if (legalMoves.length === 0 || endReason) {
+      } else if (!trioLab && (legalMoves.length === 0 || endReason)) {
         gameOver = true;
         if (endReason === 'checkmate' || (legalMoves.length === 0 && inCheck)) {
           const winner = currentTurn === 'w' ? t.blackColor : t.whiteColor;
@@ -7743,8 +7834,14 @@ let engineStarted = false;
       setPostParams: (p) => postFx.setParams(p),
       setPostSamples: (n) => postFx.setSamples(n),
       debugPost: () => postFx.state(),
-      // 진영 몸 색조(시험용): setSideTone('b', [r, g, b])
-      setSideTone: (side, rgb) => { const u = animalLook[side === 'b' ? 'toneB' : 'toneW']; if (Array.isArray(rgb)) u.value.setRGB(rgb[0], rgb[1], rgb[2]); return u.value.toArray(); },
+      // 진영 몸 색조(시험용): setSideTone('b', [r, g, b], [테두리 빛 r, g, b]) — 색 견본을 찍을 때 쓴다(docs/qa/2026-11-24-black-tone)
+      setSideTone: (side, rgb, rim) => {
+        const u = animalLook[side === 'b' ? 'toneB' : 'toneW'];
+        const r = animalLook[side === 'b' ? 'b' : 'w'];
+        if (Array.isArray(rgb)) u.value.setRGB(rgb[0], rgb[1], rgb[2]);
+        if (Array.isArray(rim)) r.value.setRGB(rim[0], rim[1], rim[2]);
+        return { tone: u.value.toArray(), rim: r.value.toArray() };
+      },
       // 판의 시간 · 밀물(WG-4 · WG-5)
       debugTime: () => ({ day: +dayNow.toFixed(3), name: dayLook(dayNow).name, tide: +tideNow.toFixed(3), override: timeOverride && { ...timeOverride } }),
       setTimeOverride: (o) => { timeOverride = o && typeof o === 'object' ? { ...o } : null; return timeOverride; },
@@ -7809,7 +7906,7 @@ let engineStarted = false;
       // 소라 릴(PP-1, 시험): 스위치 · 지금 릴 돌리기 · 상태.
       // 둘째 인자가 참이면 켜 둠을 저장한다(메뉴의 「왕관 계약전」). 다음 새 판부터 적용된다.
       setContractLab: (on, keep = false) => {
-        if (summonLab) return false;   // 소환전 시험 중에는 계약전을 켜지 않는다
+        if (slotLab) return false;   // 소환전 시험 중에는 계약전을 켜지 않는다
         contractLab = Boolean(on);
         if (contractLab) { loadShellReel(); sfx.preload?.(); }
         if (keep) { contractStore = { ...contractStore, on: contractLab }; try { window.localStorage.setItem(CONTRACT_STORE_KEY, JSON.stringify(contractStore)); } catch (e) { /* */ } }
@@ -7834,6 +7931,9 @@ let engineStarted = false;
       debugSummon: () => ({ on: summonLab, army: summonArmy, state: summonState, captures: summonCaptures(), atPull: { ...summonAtPull }, pulls: { ...summonPulls }, busy: summonBusy,
         ready: summonCanPull(playerColor), plies: moveHistory.length, last: lastSummonDrop, store: summonStore, hud: Boolean(summonHud), fen: referee.fen() }),
       summonPull: () => pullSummonLever(playerColor),
+      // 3대 3 소환전(?lab=trio): 상태(확인용)
+      debugTrio: () => ({ on: trioLab, state: trioState, types: trioDeal?.types || null, start: trioDeal?.fen || null, captures: summonCaptures(), plies: moveHistory.length, hillAt: TRIO_HILL_AT,
+        hill: hillNow ? { sq: hillNow.sq, held: hillNow.held, winner: hillNow.winner, left: hillLeft, mark: Boolean(hillMark?.visible) } : null, last: trioLast, store: trioStore, hud: Boolean(summonHud), screen: summonHud?.state?.() || null, fen: referee.fen() }),
       // 도파민 사다리 · 필살기(PR 1): 고른 계단 · 낸 연출 · 결과 창 가림
       // 스펙터클 확인: debugSpectacle('rook', { at: 'e5', from: 'e2', t: 0.9 }) — t 를 주면 그 시각에 멈춰 그린다, 안 주면 재생
       debugSpectacle: (kind, { at = 'e5', from = 'e2', t = null } = {}) => {
@@ -8633,7 +8733,8 @@ let engineStarted = false;
       await loadAllAssets();
       const params = new URLSearchParams(window.location.search);
       const urlSide = params.get('side');
-      const saved = urlSide ? null : readResume();
+      // 소환전 · 3대 3(시험판)은 이어 하기가 없다 — 남아 있는 보통 판의 저장을 불러오면 그 판의 32칸이 시험판을 덮는다(11-24 사용자 캡처)
+      const saved = urlSide || slotLab ? null : readResume();
       if (urlSide === 'b' || urlSide === 'black') {
         playerColor = 'b';
       }

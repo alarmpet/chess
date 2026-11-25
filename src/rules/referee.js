@@ -57,6 +57,11 @@ export function fenFromCells(cells, turn = 'w', { halfmove = 0, fullmove = 1 } =
   return `${rows.join('/')} ${turn} ${castling || '-'} - ${halfmove} ${fullmove}`;
 }
 
+// 3대 3 소환전(src/rules/trioGame.js)은 킹이 없다. chess.js 는 킹 없는 FEN 을 검증에서 던지므로 그때만 검증을 건너뛴다.
+const kingless = (fen) => { const b = fen.split(' ')[0]; return !(b.includes('K') && b.includes('k')); };
+/** FEN 을 연다(킹 없는 판도). 카드 층처럼 판을 읽기만 하는 곳이 쓴다. */
+export const openFen = (fen) => (kingless(fen) ? new Chess(fen, { skipValidation: true }) : new Chess(fen));
+
 function withTurn(fen, color) {
   const parts = fen.split(' ');
   parts[1] = color;
@@ -82,7 +87,7 @@ function toEngineMove(m) {
 
 export class Referee {
   constructor(fen) {
-    this.chess = fen ? new Chess(fen) : new Chess();
+    this.chess = fen ? openFen(fen) : new Chess();
   }
 
   reset() {
@@ -90,7 +95,7 @@ export class Referee {
   }
 
   load(fen) {
-    this.chess.load(fen);
+    this.chess.load(fen, { skipValidation: kingless(fen) });
   }
 
   /** Adopt a game already played elsewhere (a resumed save), keeping its whole history. */
@@ -100,7 +105,7 @@ export class Referee {
 
   /** Mirror an arbitrary engine board (custom scenarios, demos). */
   loadCells(cells, turn = 'w', opts) {
-    this.chess.load(fenFromCells(cells, turn, opts));
+    this.load(fenFromCells(cells, turn, opts));
   }
 
   fen() {
@@ -123,7 +128,7 @@ export class Referee {
   _view(color) {
     if (!color || color === this.chess.turn()) return this.chess;
     try {
-      return new Chess(withTurn(this.chess.fen(), color));
+      return openFen(withTurn(this.chess.fen(), color));
     } catch (e) {
       return null;
     }
@@ -206,6 +211,7 @@ export class Referee {
     const c = this.chess;
     if (c.isCheckmate()) return 'checkmate';
     if (c.isStalemate()) return 'stalemate';
+    if (kingless(c.fen())) return null;   // 킹 없는 판: 반복 · 기물 부족 · 50수로 끝내지 않는다(판정은 trioGame 이 한다)
     if (c.isThreefoldRepetition()) return 'threefold';
     if (c.isInsufficientMaterial()) return 'insufficient';
     if (c.isDrawByFiftyMoves ? c.isDrawByFiftyMoves() : c.isDraw()) return 'fifty';

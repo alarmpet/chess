@@ -1,7 +1,7 @@
 // 위기 알림(재미 계획서 FN-3, 2026-11-07): 연습 단계(쉬움)에서 내 큰 말(호랑이·코뿔소)이 진짜로 위험하면 한 줄로 알린다.
 // 「진짜로 위험」= 더 싼 말이 노리거나, 지켜 주는 말이 없는데 노려짐. 사실만 말하고 수는 알려 주지 않는다.
 // 같은 말이 계속 노려지면 다시 말하지 않는다(새로 노려진 말만). 화면 없이 순수 함수.
-import { Chess } from 'chess.js';
+import { openFen } from '../rules/referee.js';
 
 const VALUE = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
 export const BIG = ['q', 'r'];
@@ -10,7 +10,7 @@ export const ANIMAL_EN = { q: 'tiger', r: 'rhino' };
 
 /** `color` 쪽 큰 말 중 진짜로 위험한 칸들. [{square, type}] */
 export function bigThreats(fen, color) {
-  const c = new Chess(fen);
+  const c = openFen(fen);
   const enemy = color === 'w' ? 'b' : 'w';
   const out = [];
   for (const row of c.board()) {

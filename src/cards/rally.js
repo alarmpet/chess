@@ -5,7 +5,7 @@
 // Pokémon UNITE hid the score so players behind would not quit: the strip never says how far behind.
 // LoL turns a losing team's shutdowns down while objective bounties are on (plan N5): the strip shows 🔥 or 💰,
 // not both. Pure: no DOM.
-import { Chess } from 'chess.js';
+import { openFen } from '../rules/referee.js';
 
 export const RALLY_GAP = -5;        // material (meerkat 1, kangaroo/panda 3, rhino 5, tiger 9) behind before a goal shows
 export const RALLY_MAX = 3;         // goals per game
@@ -15,7 +15,7 @@ const VALUE = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
 /** Material of `color` minus the other side's, read from a FEN. */
 export function materialGap(fen, color) {
   let gap = 0;
-  for (const row of new Chess(fen).board()) {
+  for (const row of openFen(fen).board()) {
     for (const sq of row) if (sq) gap += (sq.color === color ? 1 : -1) * VALUE[sq.type];
   }
   return gap;
@@ -29,7 +29,7 @@ export const RALLY_GOALS = [
   { id: 'check', ko: '체크 한 번', en: 'Give a check', hit: (m) => /[+#]$/.test(m.san || '') },
   { id: 'pawn_far', ko: '미어캣 하나 6줄까지', en: 'A meerkat to the sixth rank', hit: (m) => m.piece === 'p' && m.to[1] === sixth(m.color),
     // Only offered while a meerkat still has that walk ahead of it.
-    can: (fen, color) => new Chess(fen).board().some((row, r) => row.some((sq) => sq && sq.type === 'p' && sq.color === color &&
+    can: (fen, color) => openFen(fen).board().some((row, r) => row.some((sq) => sq && sq.type === 'p' && sq.color === color &&
       (color === 'w' ? 8 - r < 6 : 8 - r > 3))) }
 ];
 export const rallyGoalById = (id) => RALLY_GOALS.find((g) => g.id === id) || null;

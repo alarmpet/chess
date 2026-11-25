@@ -3,7 +3,7 @@
 // achievements collect named feats outside the game's result; naming them after chess techniques is ours. Every
 // stamp is a good move worth learning — none asks the player to give anything away.
 // Each test reads one chess.js verbose move (it carries `before` and `after` FENs).
-import { Chess } from 'chess.js';
+import { openFen } from '../rules/referee.js';
 
 /** One acorn reward per stamp, the first time only. */
 export const STAMP_ACORNS = 5;
@@ -86,6 +86,6 @@ export const stampById = (id) => STAMPS.find((s) => s.id === id) || null;
 /** The stamps one move earns (any colour; the caller keeps only the player's). */
 export function stampsOf(m) {
   if (!m?.after) return [];
-  const after = new Chess(m.after);
+  const after = openFen(m.after);
   return STAMPS.filter((s) => s.hit(m, after)).map((s) => s.id);
 }

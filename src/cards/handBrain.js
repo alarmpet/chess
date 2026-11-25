@@ -4,7 +4,7 @@
 // friend) or the AI adviser, which names only the kind of its best move, so the hand still finds the move.
 // Plus the family quest (plan N2, after Duolingo's Friends Quest): one small goal a week, filled only by hand-and-brain
 // games with a person as the brain. Small on purpose, so nobody is to blame for a missed week. Pure: no DOM.
-import { Chess } from 'chess.js';
+import { openFen } from '../rules/referee.js';
 import { chooseMove } from '../rules/ai.js';
 
 /** Piece kinds in the order the brain's buttons show them. */
@@ -21,7 +21,7 @@ export const HB_NAMES = {
 /** Kinds that have at least one legal move for the side to move; the brain's other buttons are off. */
 export function movableKinds(fen) {
   const kinds = new Set();
-  for (const m of new Chess(fen).moves({ verbose: true })) kinds.add(m.piece);
+  for (const m of openFen(fen).moves({ verbose: true })) kinds.add(m.piece);
   return HB_KINDS.filter((k) => kinds.has(k));
 }
 
@@ -29,7 +29,7 @@ export function movableKinds(fen) {
 export function adviseKind(fen, { level = 'normal', history = [], rand = Math.random } = {}) {
   const pick = chooseMove(fen, { level, history, rand, slip: 0 });
   if (!pick) return null;
-  return new Chess(fen).get(pick.from)?.type || null;
+  return openFen(fen).get(pick.from)?.type || null;
 }
 
 // ── Family quest ────────────────────────────────────────────────────────────────────────────────────────────────
