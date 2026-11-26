@@ -1593,7 +1593,7 @@ export function initWizardChess() {
     function startPractice(index = 0, auto = false) {
       const list = puzzleLib && puzzleData ? puzzleLib.practiceSet(puzzleData) : [];
       if (!list[index]) return Promise.resolve(false);
-      return startPuzzle(list[index], { kind: 'practice', index, total: list.length, id: list[index].id, auto: auto || Boolean(puzzle?.auto) });
+      return startPuzzle(list[index], { kind: 'practice', index, total: list.length, id: list[index].id, gem: list[index].gem, auto: auto || Boolean(puzzle?.auto) });
     }
     function startMissed() {
       if (!missedOffer) return Promise.resolve(false);

@@ -40,7 +40,7 @@ npm run gate:bundle   # 빌드 뒤 JS/CSS gzip 상한 (끝 값 3 = dist 에 옛 
 npm run gate:drawcalls # 빌드 뒤 헤드리스 Chrome 으로 초기 국면·잡기 세 칸·계약전 첫 화면 드로우콜 ≤ 100 (DRAWCALL_URL 로 떠 있는 서버 사용 가능)
 ```
 
-캐릭터 제작 절차는 두 곳에 적혀 있다(정본은 대표가 정한다 — 운영 콘솔 결재함): 11-23 리마스터부터 쓴 새 절차는 `~/.codex/skills/wild-crown-character-pipeline`(로컬 TRELLIS → `tools/prepare_legend_piece.py` → `tools/build_looks.py --remaster-growth`), 옛 절차는 `~/.claude/skills/chess-character-pipeline`(Flow/ComfyUI 콘셉트 → `tools/make_biped.py`). 건물 · 바다 소품(`tools/make_building.py`)은 옛 스킬에만 있다. 긴 작업은 산출물이 늘어나는지로 감시한다.
+동물 말(기본 기물 · 성장 외형) 제작의 **정본은 `~/.codex/skills/wild-crown-character-pipeline`**(2026-11-26 사용자 결정 — 로컬 TRELLIS → `tools/prepare_legend_piece.py` → `tools/build_looks.py --remaster-growth`). `~/.claude/skills/chess-character-pipeline` 은 건물 · 바다 소품(`tools/make_building.py`)과 멈춤 감시 · 렌더 확인 요령으로 남고, 그 안의 `tools/make_biped.py` 순서는 옛 절차라 새 말에 쓰지 않는다. 긴 작업은 산출물이 늘어나는지로 감시한다.
 
 ## 운영 콘솔 · 에이전트 배선 (2026-11-26, [계획](docs/plans/2026-11-26-ops-console-plan.md))
 

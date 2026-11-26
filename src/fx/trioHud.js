@@ -42,6 +42,10 @@ body.cinematic-ui-hidden #trio-board, body.cinematic-ui-hidden #trio-toast { dis
 #trio-board .tb-gem.face.pop { animation: tb-face 0.5s cubic-bezier(0.2, 1.7, 0.4, 1) both; }
 #trio-board .tb-side.point .tb-gem:not(.on) { animation: tb-want 0.9s ease-in-out infinite; }
 #trio-board .tb-cards { display: flex; gap: 5px; align-items: center; }
+#trio-board .tb-mid { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+#trio-board .tb-cap { font-size: 10px; font-weight: 800; color: #cfe0d8; letter-spacing: 0.02em; }
+#trio-board .tb-foot { flex-wrap: wrap; row-gap: 2px; white-space: normal; text-align: center; line-height: 1.3; }
+#trio-board .tb-joker { flex: 1 0 100%; }
 #trio-board .tb-card { position: relative; width: 46px; height: 46px; border-radius: 10px; overflow: hidden; background: radial-gradient(circle at 50% 35%, #fff8e2, #8edce9 90%); border: 2px solid var(--wc-gold, #e9bd77); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35); }
 #trio-board .tb-card img { width: 92%; height: 92%; margin: 4% auto 0; object-fit: contain; display: block; transition: filter 0.3s; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.25)); }
 #trio-board .tb-card.lost-w.lost-b img { filter: grayscale(1) brightness(0.65); }
@@ -140,8 +144,11 @@ export function createTrioHud({ artBase = './packs/legend/slot/', sound = () => 
   };
   const mine = side('mine', en ? 'Me' : '나');
   const them = side('them', en ? 'Rival' : '상대');
+  // 가운데 카드가 「상대의 말 목록」으로 읽혔다(LLM 대리 시험 11-26) — 양쪽이 같은 셋이라는 것을 적는다
   const cards = el('div', 'tb-cards');
-  row.append(mine.box, cards, them.box);
+  const mid = el('div', 'tb-mid');
+  mid.append(el('span', 'tb-cap', en ? 'Both sides have' : '양쪽 모두 이 셋'), cards);
+  row.append(mine.box, mid, them.box);
   const foot = el('div', 'tb-foot');
   const rule = el('span', 'tb-rule', en ? 'First to capture 2 wins' : '둘 먼저 잡으면 승리');
   const track = el('div', 'tb-track');
@@ -258,7 +265,7 @@ export function createTrioHud({ artBase = './packs/legend/slot/', sound = () => 
           if (en) {
             showToast(color === me ? `Your ${nm} captured` : `Captured rival ${nm}!`, color === 'w' ? 'White piece' : 'Black piece', 1500);
           } else {
-            showToast(color === me ? `내 ${nm}${josa(nm, '이', '가')} 잡혔어요` : `상대 ${nm}${josa(nm, '을', '를')} 잡았어요!`, color === 'w' ? '백 말 · 카드에 흰 띠' : '흑 말 · 카드에 검은 띠', 1500);
+            showToast(color === me ? `내 ${nm}${josa(nm, '이', '가')} 잡혔어요` : `상대 ${nm}${josa(nm, '을', '를')} 잡았어요!`, `${color === me ? '내' : '상대'} 말(${color === 'w' ? '백' : '흑'}) · 카드에 ${color === 'w' ? '흰' : '검은'} 띠`, 1500);
           }
         }
         seenLost[color] = list.length;
@@ -280,7 +287,8 @@ export function createTrioHud({ artBase = './packs/legend/slot/', sound = () => 
         const left = toJoker == null ? null : Math.max(0, toJoker);
         track.style.display = left == null ? 'none' : '';
         fill.style.width = left == null ? '0%' : `${Math.round((1 - left / jokerAt) * 100)}%`;
-        joker.textContent = left == null ? '' : (en ? `★ Joker in ${Math.ceil(left / 2)}` : `★ 조커까지 ${Math.ceil(left / 2)}차례`);
+        // 「조커까지 13차례」만으로는 무슨 일이 생기는지 아무도 몰랐다(LLM 대리 시험 11-26) — 그때 생기는 일과 이기는 법을 함께 적는다
+        joker.textContent = left == null ? '' : (en ? `★ In ${Math.ceil(left / 2)} turns a joker square appears — hold it twice to win` : `★ ${Math.ceil(left / 2)}차례 뒤 가운데에 조커 칸 — 올라가 두 번 버티면 승리`);
       }
       board.setAttribute('aria-label', en ? `Me ${mineN} vs Rival ${theirsN}, first to ${need}` : `나 ${mineN} 대 상대 ${theirsN}, ${need}개 먼저 잡으면 승리`);
       place();

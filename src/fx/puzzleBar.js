@@ -23,14 +23,25 @@ body.cinematic-ui-hidden #puzzle-bar, body.cinematic-ui-hidden #puzzle-offer { d
 #puzzle-offer .po-go { background: #ffd23f; color: #2b1d10; }
 #puzzle-offer .po-no { background: transparent; color: #cfd8e3; padding: 9px 10px; min-width: 40px; }
 @media (min-aspect-ratio: 21/20) { #puzzle-bar, #puzzle-offer { bottom: 18px; } }
+/* 가로 화면: 물음이 길어져도(「상대 ○○을 하나만 더 잡으면 …」) 한 줄에 들어가게 넓힌다 — 두 줄이 되면 줄이 위로 자라 판의 아랫줄을 가린다(verify-ir3 「첫 문제」, 2026-11-26). */
+@media (min-aspect-ratio: 21/20) { #puzzle-bar { width: min(94vw, 640px); } }
 `;
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 
+// 연습 문제의 줄: 무엇을 잡으면 끝나는지를 먼저 말한다(LLM 대리 시험 2026-11-26 — 「왕관을 완성한다」가 무슨 뜻인지 화면만으로는 몰랐다).
+const GEM_NAMES = { p: '미어캣', n: '캥거루', b: '판다', r: '코뿔소', q: '호랑이' };
+const josa = (word, a, b) => { const c = word.charCodeAt(word.length - 1) - 0xac00; return c >= 0 && c <= 11171 && c % 28 ? a : b; };
+/** 연습 문제의 물음. gem = 이 수로 잡아야 하는 말의 종류(crownPuzzleData 의 gem). 모르면 예전 문구. */
+export function askLine(p) {
+  const name = GEM_NAMES[p?.gem];
+  return name ? `상대 ${name}${josa(name, '을', '를')} 하나만 더 잡으면 왕관 완성! 한 수로 잡아 보세요` : PUZZLE_TEXT.ask;
+}
+
 export const PUZZLE_TEXT = {
   offer: '1분 연습 — 한 수로 왕관 완성 3문제',
   ask: '한 수로 내 왕관을 완성하세요',
-  wrong: '그 수로는 왕관이 완성되지 않아요. 금빛 왕관이 붙은 말을 잡아 보세요.',
+  wrong: '그 수로는 왕관이 완성되지 않아요. 머리 위에 금빛 왕관이 뜬 상대 말을 잡아 보세요.',
   solved: '왕관 완성! 보석 둘이 모였어요.',
   missedAsk: '여기서 한 수로 이길 수 있었어요. 찾아보세요',
   next: '다음 문제', first: '이제 첫 판!', again: '새 판', quit: '그만', start: '연습', skip: '✕'
@@ -88,7 +99,7 @@ export function createPuzzleBar({ onStart, onDismiss, onNext, onQuit }) {
       offer.classList.remove('on');
       bar.className = 'on';
       tag.textContent = puzzleTag(p);
-      line.textContent = p.kind === 'missed' ? PUZZLE_TEXT.missedAsk : PUZZLE_TEXT.ask;
+      line.textContent = p.kind === 'missed' ? PUZZLE_TEXT.missedAsk : askLine(p);
       next.style.display = 'none';
       quit.style.display = '';
     },

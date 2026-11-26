@@ -107,7 +107,8 @@ export function contractVerdict(set, moves = [], standard = {}, limit = CONTRACT
 export const RUNG_NOVICE = 0;
 export const RUNG_ATTACK = 1;
 export const RUNG_FULL = 2;
-export const RUNG_NAMES = ['입문', '초급', '정식'];
+// 화면에 보이는 이름(2026-11-26: 「입문」을 어린이 역할이 몰랐다 → 쉬운 말로). 주석 · 테스트의 「입문 · 초급 · 정식」은 같은 세 단계를 가리킨다.
+export const RUNG_NAMES = ['쉬운', '보통', '센'];
 export const RUNG_DROP_AFTER = 2;
 export function nextRung(rung, lossRun, result) {
   if (result === 'win') return { rung: Math.min(RUNG_FULL, rung + 1), lossRun: 0 };

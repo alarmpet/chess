@@ -52,7 +52,7 @@ const translations: Record<Language, Translations> = {
     turnWhite: '백 차례',
     turnBlack: '흑 차례',
     checkSuffix: '(체크!)',
-    aiThinkingSuffix: '(AI 생각 중...)',
+    aiThinkingSuffix: '(상대가 생각하는 중…)',
     stalemate: '스테일메이트 — 무승부',
     drawBy: (reason: string) =>
       reason === 'threefold' ? '3회 반복 — 무승부' : reason === 'insufficient' ? '기물 부족 — 무승부' : reason === 'fifty' ? '50수 규칙 — 무승부' : '무승부',

@@ -177,7 +177,10 @@ function skillsState() {
   return memo('skills', 120, () => {
     const home = process.env.USERPROFILE || process.env.HOME || '';
     const at = (p) => existsSync(join(home, p));
+    // 정본 표시: 옛 스킬이 새 스킬을 가리키면 두 곳이어도 갈린 것이 아니다(2026-11-26 사용자 결정)
+    const pointed = read(join(home, '.claude/skills/chess-character-pipeline/SKILL.md')).includes('wild-crown-character-pipeline');
     return {
+      characterCanon: pointed ? 'codex' : null,
       claudeCharacter: at('.claude/skills/chess-character-pipeline/SKILL.md'), codexCharacter: at('.codex/skills/wild-crown-character-pipeline/SKILL.md'),
       triAgent: at('.claude/skills/tri-agent-review/SKILL.md'), egoBrowser: at('.claude/skills/ego-browser/SKILL.md')
     };
@@ -221,7 +224,7 @@ function approvals(g, infra, skills, dist, dec) {
   if (g.dirty) items.push({ id: 'commit', title: `커밋하지 않은 변경 ${g.dirty}개`, detail: `바뀐 파일 ${g.modified} · 새 파일 ${g.untracked}. 커밋은 대표가 「커밋」이라고 할 때만 한다.`, fact: `dirty:${g.dirty}` });
   if (g.ahead) items.push({ id: 'push', title: `올리지 않은 커밋 ${g.ahead}개`, detail: '푸시도 대표의 말이 있어야 한다.', fact: `ahead:${g.ahead}` });
   if (!infra.d1.remote) items.push({ id: 'd1', title: '원격 랭크 DB(D1)가 없다', detail: `wrangler.jsonc 의 database_id 가 자리표시자다. 로컬 마이그레이션 ${infra.d1.migrations}개는 준비돼 있다. 만드는 일(npx wrangler d1 create)은 밖으로 나가는 일이라 대표가 한다.`, fact: 'd1:placeholder' });
-  if (skills.claudeCharacter && skills.codexCharacter) items.push({ id: 'skills', title: '캐릭터 제작 절차가 두 곳에 있다', detail: '~/.claude 의 옛 절차(make_biped.py)와 ~/.codex 의 새 절차(prepare_legend_piece.py). 어느 쪽을 정본으로 둘지.', fact: 'skills:dual' });
+  if (skills.claudeCharacter && skills.codexCharacter && !skills.characterCanon) items.push({ id: 'skills', title: '캐릭터 제작 절차가 두 곳에 있다', detail: '~/.claude 의 옛 절차(make_biped.py)와 ~/.codex 의 새 절차(prepare_legend_piece.py). 어느 쪽을 정본으로 둘지.', fact: 'skills:dual' });
   if (dist.built && dist.staleMix) items.push({ id: 'dist', title: 'dist 에 옛 빌드가 섞여 있다', detail: `이름 ${dist.staleMix}개가 해시 둘 이상 — 번들 게이트가 두 배로 센다. 「빌드 + 번들 게이트」를 돌리면 풀린다.`, fact: `dist:${dist.staleMix}` });
   items.push({ id: 'human-test', title: '사람 시험', detail: '어느 모드가 재미있는지는 사람만 답한다. 시험한 결과를 「고쳐 줘」 칸에 적어 주면 다음 세션이 읽는다.', fact: 'human:manual' });
   for (const it of items) { const d = dec.latest[it.id]; it.decided = d && d.fact === it.fact ? { verdict: d.verdict, note: d.note || '', at: d.at } : null; }

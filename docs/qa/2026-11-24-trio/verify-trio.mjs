@@ -120,9 +120,9 @@ for (const [port, name, w, h, touch] of [[9860, 'desk', 1280, 800, false], [9862
   const contractOff = await ev(`!${W}.isContractOn()`);
   const pill = await ev(`[...document.querySelectorAll('body *')].some((el) => el.children.length === 0 && /쉬운 상대예요/.test(el.textContent || '') && el.getBoundingClientRect().width > 0)`);
   await shot(`${name}-start.jpg`);
-  check(`${name} 판 차리기`, '?lab=trio → 말 여섯(셋씩, 같은 종류) · 킹 없음 · 계약전 꺼짐 · 점수판(보석 ◇◇ / ◇◇ · 말 셋 그림 · 조커까지 남은 차례)이 위쪽 단추를 덮지 않고 화면 안 · 레버 단추 없음 · 드로우콜 100 이하',
+  check(`${name} 판 차리기`, '?lab=trio → 말 여섯(셋씩, 같은 종류) · 킹 없음 · 계약전 꺼짐 · 점수판(보석 ◇◇ / ◇◇ · 말 셋 그림과 「양쪽 모두 이 셋」 · 조커 칸이 언제 생기고 어떻게 이기는지)이 위쪽 단추를 덮지 않고 화면 안 · 레버 단추 없음 · 드로우콜 100 이하',
     { types: s0.types, fen: s0.fen, easyPill: pill, pieces: pcs.length, white: kinds('w'), black: kinds('b'), contractOff, hud: h0, calls: calls0 },
-    s0.state === 'playing' && pcs.length === 6 && kinds('w') === kinds('b') && kinds('w').length === 3 && !pcs.some((p) => p.type === 'k') && contractOff && !pill && h0.on && !h0.lever && h0.inside && h0.covers.length === 0 && h0.clipped === false && h0.rect.y >= h0.hudBottom && h0.cards === 3 && /조커까지 13차례/.test(h0.joker) && h0.gems.join('|') === '◇◇|◇◇' && calls0 <= 100);
+    s0.state === 'playing' && pcs.length === 6 && kinds('w') === kinds('b') && kinds('w').length === 3 && !pcs.some((p) => p.type === 'k') && contractOff && !pill && h0.on && !h0.lever && h0.inside && h0.covers.length === 0 && h0.clipped === false && h0.rect.y >= h0.hudBottom && h0.cards === 3 && /13차례 뒤 가운데에 조커 칸/.test(h0.joker) && /두 번 버티면 승리/.test(h0.joker) && h0.gems.join('|') === '◇◇|◇◇' && calls0 <= 100);
 
   // 2) 한 판 끝까지(내 수는 AI 가 고른다)
   const t0 = Date.now();

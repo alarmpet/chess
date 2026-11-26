@@ -130,7 +130,7 @@ function renderRules() {
     h('div', { class: 'card mt' }, h('h3', {}, '랭크 DB(Cloudflare D1)'), h('div', {}, S.infra.d1.remote ? pill('ok', '원격 연결') : pill('block', '원격 없음 — 로컬만'), ` 마이그레이션 ${S.infra.d1.migrations}개`), h('div', { class: 'mt' }, S.infra.d1.tables.map((t) => [h('code', {}, t), ' ']))),
     h('div', { class: 'card mt' }, h('h3', {}, '스킬(이 PC 의 사용자 폴더)'), h('table', {}, h('tbody', {},
       h('tr', {}, h('td', {}, '세 모델 라운드 절차'), h('td', {}, sk.triAgent ? pill('ok', '있음') : pill('block', '없음')), h('td', {}, '~/.claude/skills/tri-agent-review → 실행은 tools/agents/run-round.mjs')),
-      h('tr', {}, h('td', {}, '캐릭터 제작'), h('td', {}, sk.claudeCharacter && sk.codexCharacter ? pill('warn', '두 곳') : pill('ok', '한 곳')), h('td', {}, '~/.claude(옛: make_biped.py) · ~/.codex(새: prepare_legend_piece.py)')),
+      h('tr', {}, h('td', {}, '캐릭터 제작'), h('td', {}, sk.characterCanon ? pill('ok', '정본 정함') : sk.claudeCharacter && sk.codexCharacter ? pill('warn', '두 곳') : pill('ok', '한 곳')), h('td', {}, sk.characterCanon ? '정본 ~/.codex/skills/wild-crown-character-pipeline(말) · ~/.claude 쪽은 건물 · 소품 · 감시 요령' : '~/.claude(옛: make_biped.py) · ~/.codex(새: prepare_legend_piece.py)')),
       h('tr', {}, h('td', {}, '브라우저'), h('td', {}, sk.egoBrowser ? pill('ok', '있음') : pill('idle', '없음')), h('td', {}, 'ego-browser(바깥 사이트) · 헤드리스 Chrome(검증 스크립트)'))))),
     h('div', { class: 'card mt' }, h('h3', {}, '.env.local'), S.infra.envLocal ? '있다' : '없다', h('span', { class: 'note' }, ' — 콘솔은 이 파일을 읽지 않는다.'))];
 }

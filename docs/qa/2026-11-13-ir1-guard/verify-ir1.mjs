@@ -87,7 +87,7 @@ for (const [port, name, phone] of [[9496, 'mouse', false], [9497, 'touch', true]
   await open({ moves: LINE_FINAL, contract: 'p2nb' });
   await sleep(1200);
   const a = await con();
-  check(`${name} 입문 상대`, '사다리 0 · HUD 에 「입문」 · AI 에게 계약을 넘기지 않음', { rung: a.rung, name: a.rungName, rival: a.hud?.rival, ai: a.aiContract }, a.rung === 0 && a.hud?.rival === '입문' && a.aiContract === null);
+  check(`${name} 입문 상대`, '사다리 0 · HUD 에 「쉬운」 · AI 에게 계약을 넘기지 않음', { rung: a.rung, name: a.rungName, rival: a.hud?.rival, ai: a.aiContract }, a.rung === 0 && a.hud?.rival === '쉬운' && a.aiContract === null);
 
   // 2) 금빛 결정타와 위험 방패: 7.Qxf7+ 로 끝낼 수 있는 f7 폰은 금빛, 흑 퀸이 노리는 a2 폰은 방패
   await shot(`gold-shield-${name}.jpg`);
@@ -102,12 +102,12 @@ for (const [port, name, phone] of [[9496, 'mouse', false], [9497, 'touch', true]
   await sleep(2500);
   const b = await con();
   await shot(`rung-up-${name}.jpg`);
-  check(`${name} 사다리 오름`, '승 · 기록의 사다리 1 · 결과에 「다음 상대는 한 단계 위 「초급」이에요.」 · 금빛·방패 걷힘', { end: b.end, storeRung: b.storeRung, note: b.hud?.ended?.note, gold: b.gold, shield: b.shield },
-    b.end?.result === 'win' && b.storeRung === 1 && b.hud?.ended?.note === '다음 상대는 한 단계 위 「초급」이에요.' && b.gold === 0 && b.shield === 0);
+  check(`${name} 사다리 오름`, '승 · 기록의 사다리 1 · 결과에 「다음 상대는 한 단계 위 「보통」이에요.」 · 금빛·방패 걷힘', { end: b.end, storeRung: b.storeRung, note: b.hud?.ended?.note, gold: b.gold, shield: b.shield },
+    b.end?.result === 'win' && b.storeRung === 1 && b.hud?.ended?.note === '다음 상대는 한 단계 위 「보통」이에요.' && b.gold === 0 && b.shield === 0);
   await ev(`document.getElementById('btn-checkmate-newgame').click()`);
   await until(`${W}.debugContract().hud?.on === true && ${W}.debugHistory().length === 0`, 15000);
   const c = await con();
-  check(`${name} 초급 상대`, '새 판 사다리 1 · 「초급」 · AI 는 제 색(흑)만 센다', { rung: c.rung, rival: c.hud?.rival, only: c.aiContract?.only }, c.rung === 1 && c.hud?.rival === '초급' && c.aiContract?.only === 'b');
+  check(`${name} 초급 상대`, '새 판 사다리 1 · 「보통」 · AI 는 제 색(흑)만 센다', { rung: c.rung, rival: c.hud?.rival, only: c.aiContract?.only }, c.rung === 1 && c.hud?.rival === '보통' && c.aiContract?.only === 'b');
 
   // 4) 아차 방지: 5…Bxb3 뒤(흑은 나이트를 채웠다) 6.Bg5 는 Qxg5 로 비숍을 내줘 계약을 끝내 준다 — 놓기 전에 한 번 알린다
   await seed(0);
@@ -145,7 +145,7 @@ for (const [port, name, phone] of [[9496, 'mouse', false], [9497, 'touch', true]
   await tap(await at(3, 6));
   await until(`${W}.debugHistory().length >= 11`, 8000);
   const h = await con();
-  check(`${name} 정식은 알림 없음`, '사다리 2 · 6.Bg5 가 바로 놓임 · 경고 수 그대로 · AI 는 전부 안다', { rung: h.rung, san: (await sans())[10], warned: [before, h.oops.warned], only: h.aiContract?.only ?? null }, h.rung === 2 && (await sans())[10] === 'Bg5' && h.oops.warned === before && h.hud?.rival === '정식');
+  check(`${name} 정식은 알림 없음`, '사다리 2 · 6.Bg5 가 바로 놓임 · 경고 수 그대로 · AI 는 전부 안다', { rung: h.rung, san: (await sans())[10], warned: [before, h.oops.warned], only: h.aiContract?.only ?? null }, h.rung === 2 && (await sans())[10] === 'Bg5' && h.oops.warned === before && h.hud?.rival === '센');
 
   await ev(`(localStorage.removeItem('wildcrown.resume.v1'), localStorage.removeItem('wildcrown.contract.v1'), 1)`);
   ws.close(); chrome.kill();

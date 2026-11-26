@@ -461,7 +461,7 @@ export default function CardLayer({ open, onOpen, onClose, lang }: { open: boole
           {rallyGoal && <span className="game-strip-rally" id="game-strip-rally">🔥 {en ? rallyGoal.en : rallyGoal.ko}</span>}
           {bountyWon > 0 && !rallyGoal && <span className="game-strip-bounty" id="game-strip-bounty">💰 +{bountyWon}</span>}
           {quests && game.current.stampsOn && fxSettings().quests && <span className="game-strip-quests" id="game-strip-quests">📋 {quests.slots.filter((q: any) => q.done).length}/3</span>}
-          <span className="game-strip-ply" id="game-strip-ply">{en ? `Move ${Math.floor(ply / 2) + 1}` : `${Math.floor(ply / 2) + 1}수째`}</span>
+          <span className="game-strip-ply" id="game-strip-ply">{en ? `Move ${Math.floor(ply / 2) + 1}` : `${Math.floor(ply / 2) + 1}번째 차례`}</span>
         </div>
       )}
 
@@ -473,7 +473,7 @@ export default function CardLayer({ open, onOpen, onClose, lang }: { open: boole
       )}
 
       {count > 0 && !open && !result && (
-        <button type="button" className="card-dock" id="card-dock" onClick={onOpen}>🃏 {count}</button>
+        <button type="button" className="card-dock" id="card-dock" onClick={onOpen}>🎴 {count}</button>
       )}
 
       {reveal && !open && (() => {
@@ -538,7 +538,7 @@ export default function CardLayer({ open, onOpen, onClose, lang }: { open: boole
 
       {result && !reveal && !open && (
         <button type="button" className={`card-toast${merges.length ? ' ready' : ''}`} id="card-toast" onClick={onOpen}>
-          🃏 {en ? `${result.length} cards` : `카드 ${result.length}장`}
+          🎴 {en ? `${result.length} cards` : `카드 ${result.length}장`}
           {merges.length > 0 && <b>{en ? ` · ${merges.length} ready to merge` : ` · 합성 ${merges.length}개`}</b>}
         </button>
       )}
@@ -548,7 +548,7 @@ export default function CardLayer({ open, onOpen, onClose, lang }: { open: boole
           <div className="panel-card card-book" id="card-book" onClick={(e) => e.stopPropagation()}>
             <div className="panel-header">
               <div className="panel-title">
-                <span>🃏</span>
+                <span>🎴</span>
                 <span>{en ? 'Card album' : '카드 도감'}</span>
                 <small>{album.owned}/{album.total}</small>
               </div>
