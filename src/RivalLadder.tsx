@@ -57,7 +57,8 @@ export default function RivalLadder({ lang }: { lang: 'ko' | 'en' }) {
         // 보통 체스 판에는 이기는 법이 화면 어디에도 없었다(LLM 대리 시험 2026-11-26: 체스를 모르는 역할이 「모르겠다」) — 첫 판들에만 한 줄로 알린다.
         // 계약전 판은 위쪽 막대가 목표를 말하므로 예전 문구 그대로.
         if (d.contract) note(`첫 판이라 쉬운 상대예요 (${games + 1}/${FIRST_EASY_GAMES})`, `An easy opponent for your first games (${games + 1}/${FIRST_EASY_GAMES})`);
-        else note(`상대 사자(왕)를 도망갈 곳 없이 몰면 이겨요 · 첫 판이라 쉬운 상대예요 (${games + 1}/${FIRST_EASY_GAMES})`, `Trap the rival lion (king) to win · an easy opponent for your first games (${games + 1}/${FIRST_EASY_GAMES})`, 9000);
+        // 말이 어떻게 움직이는지는 말을 누르면 보인다 — 그 사실도 함께(LLM 대리 시험 2차: 어린이 역할이 「어디로 움직이는지 하나도 안 알려 준다」).
+        else note(`상대 사자(왕)를 도망갈 곳 없이 몰면 이겨요 · 말을 누르면 갈 수 있는 칸이 보여요 · 첫 판이라 쉬운 상대예요 (${games + 1}/${FIRST_EASY_GAMES})`, `Trap the rival lion (king) to win · tap a piece to see where it can go · an easy opponent for your first games (${games + 1}/${FIRST_EASY_GAMES})`, 10000);
       }
     };
     const onLanded = (e: Event) => {

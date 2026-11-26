@@ -1,6 +1,6 @@
 {
  "url": "http://localhost:3000/?lab=trio",
- "at": "2026-11-26T07:42:10.334Z",
+ "at": "2026-11-26T08:53:02.093Z",
  "pass": 21,
  "total": 21,
  "rows": [
@@ -8,7 +8,7 @@
    "item": "desk 세 칸 릴",
    "want": "판을 열면 화면 가운데에 릴 셋이 돌다 멈추고 말 이름 셋과 이기는 법이 보인다",
    "got": {
-    "names": "코뿔소 · 미어캣 · 판다",
+    "names": "캥거루 · 캥거루 · 미어캣",
     "rule": "양쪽 같은 말 셋 · 둘을 먼저 잡으면 승리",
     "reels": 3
    },
@@ -19,15 +19,15 @@
    "want": "?lab=trio → 말 여섯(셋씩, 같은 종류) · 킹 없음 · 계약전 꺼짐 · 점수판(보석 ◇◇ / ◇◇ · 말 셋 그림과 「양쪽 모두 이 셋」 · 조커 칸이 언제 생기고 어떻게 이기는지)이 위쪽 단추를 덮지 않고 화면 안 · 레버 단추 없음 · 드로우콜 100 이하",
    "got": {
     "types": [
-     "r",
-     "p",
-     "b"
+     "n",
+     "n",
+     "p"
     ],
-    "fen": "8/4rp2/1b6/8/8/6B1/2PR4/8 w - - 0 1",
+    "fen": "8/2p1n2n/8/8/8/8/N2N1P2/8 w - - 0 1",
     "easyPill": false,
     "pieces": 6,
-    "white": "bpr",
-    "black": "bpr",
+    "white": "nnp",
+    "black": "nnp",
     "contractOff": true,
     "hud": {
      "on": true,
@@ -75,46 +75,46 @@
    "want": "둘 먼저 잡거나 조커 · 결과 창이 뜬다 · 기록에 끝난 판 1 · 남아 있던 보통 판의 저장 · 실력 점수는 건드리지 않음 · 보석 칸이 잡은 동물 얼굴 · 카드의 띠가 잡힌 말 수와 같음 · 드로우콜 100 이하",
    "got": {
     "ended": true,
-    "seconds": 13,
-    "reason": "trio",
-    "winner": "w",
+    "seconds": 38,
+    "reason": "limit",
+    "winner": null,
     "captures": {
-     "w": 2,
+     "w": 1,
      "b": 1
     },
-    "plies": 7,
+    "plies": 45,
     "banner": {
-     "title": "승리",
-     "sub": "내 승리 — 말 둘을 먼저 잡았습니다 (2 대 1)",
-     "crown": "👑"
+     "title": "무승부",
+     "sub": "무승부 (1 대 1)",
+     "crown": "🤝"
     },
     "store": {
      "started": 1,
      "finished": 1,
      "last": {
-      "result": "win",
-      "reason": "trio",
-      "plies": 7,
-      "types": "rpb"
+      "result": "draw",
+      "reason": "limit",
+      "plies": 45,
+      "types": "nnp"
      }
     },
     "stores": {
      "resume": "{\"v\":1,\"gameId\":5,\"color\":\"w\",\"rivalId\":null,\"moves\":[{\"from\":\"e2\",\"to\":\"e4\"},{\"from\":\"e7\",\"to\":\"e5\"}]}",
      "skill": null
     },
-    "calls": 46,
+    "calls": 41,
     "gems": [
-     "◆◆",
+     "◆◇",
      "◆◇"
     ],
     "faces": [
-     2,
+     1,
      1
     ],
     "bands": [
+     "BW",
      "--",
-     "B-",
-     "BW"
+     "--"
     ]
    },
    "ok": true
@@ -124,15 +124,15 @@
    "want": "잡힌 순간 그 말의 카드가 흑백으로 점멸하고 잡힌 쪽의 띠(백 = 흰 · 흑 = 검은)가 둘린다 · 「…잡았어요 / 잡혔어요」 알림",
    "got": {
     "bands": [
+     "B-",
      "--",
-     "--",
-     "-W"
+     "--"
     ],
     "flashing": 1,
-    "toast": "내 판다가 잡혔어요백 말 · 카드에 흰 띠",
+    "toast": "상대 캥거루를 잡았어요!카드에 「상대 ✕」 띠",
     "faces": [
-     0,
-     1
+     1,
+     0
     ]
    },
    "ok": true
@@ -143,8 +143,8 @@
    "got": {
     "pressed": true,
     "types": [
-     "b",
      "p",
+     "n",
      "b"
     ],
     "bands": [
@@ -167,31 +167,28 @@
    "item": "desk 조커 낙하",
    "want": "25반수 뒤 가운데 칸에 조커 표시(고리 · 빛기둥 · 별)와 알림 · 그 뒤 판이 끝난다 · 드로우콜 100 이하",
    "got": {
-    "tries": 1,
+    "tries": 3,
     "plies": 26,
     "hill": {
-     "sq": "e4",
-     "held": {
-      "color": "b",
-      "count": 0
-     },
+     "sq": "d4",
+     "held": null,
      "winner": null,
      "left": 19,
      "mark": true
     },
-    "toast": "★ 상대가 조커 칸에! 0/2잡거나 쫓아내세요",
+    "toast": "★ 조커 낙하!빛나는 칸에 말을 올리고 상대 차례를 2번 버티면 승리",
     "board": {
-     "rule": "★ 상대가 조커 칸에! 버팀 0/2",
+     "rule": "★ 조커! 빛나는 칸에서 두 번 버티면 승리",
      "joker": "남은 10차례",
      "covers": [],
      "clipped": false
     },
-    "calls": 48,
+    "calls": 47,
     "end": {
      "done": true,
      "reason": "hill",
      "winner": "b",
-     "plies": 29
+     "plies": 31
     }
    },
    "ok": true
@@ -206,7 +203,7 @@
    "item": "mid 세 칸 릴",
    "want": "판을 열면 화면 가운데에 릴 셋이 돌다 멈추고 말 이름 셋과 이기는 법이 보인다",
    "got": {
-    "names": "미어캣 · 판다 · 미어캣",
+    "names": "호랑이 · 미어캣 · 미어캣",
     "rule": "양쪽 같은 말 셋 · 둘을 먼저 잡으면 승리",
     "reels": 3
    },
@@ -217,15 +214,15 @@
    "want": "?lab=trio → 말 여섯(셋씩, 같은 종류) · 킹 없음 · 계약전 꺼짐 · 점수판(보석 ◇◇ / ◇◇ · 말 셋 그림과 「양쪽 모두 이 셋」 · 조커 칸이 언제 생기고 어떻게 이기는지)이 위쪽 단추를 덮지 않고 화면 안 · 레버 단추 없음 · 드로우콜 100 이하",
    "got": {
     "types": [
+     "q",
      "p",
-     "b",
      "p"
     ],
-    "fen": "8/3p1p2/4b3/8/8/3B4/2P1P3/8 w - - 0 1",
+    "fen": "8/4p2p/6q1/8/8/1Q6/P2P4/8 w - - 0 1",
     "easyPill": false,
     "pieces": 6,
-    "white": "bpp",
-    "black": "bpp",
+    "white": "ppq",
+    "black": "ppq",
     "contractOff": true,
     "hud": {
      "on": true,
@@ -273,45 +270,45 @@
    "want": "둘 먼저 잡거나 조커 · 결과 창이 뜬다 · 기록에 끝난 판 1 · 남아 있던 보통 판의 저장 · 실력 점수는 건드리지 않음 · 보석 칸이 잡은 동물 얼굴 · 카드의 띠가 잡힌 말 수와 같음 · 드로우콜 100 이하",
    "got": {
     "ended": true,
-    "seconds": 17,
+    "seconds": 14,
     "reason": "trio",
-    "winner": "w",
+    "winner": "b",
     "captures": {
-     "w": 2,
-     "b": 1
+     "w": 1,
+     "b": 2
     },
-    "plies": 17,
+    "plies": 10,
     "banner": {
-     "title": "승리",
-     "sub": "내 승리 — 말 둘을 먼저 잡았습니다 (2 대 1)",
-     "crown": "👑"
+     "title": "상대 승리",
+     "sub": "상대 승리 — 말 둘을 먼저 잡았습니다 (1 대 2)",
+     "crown": "🏳️"
     },
     "store": {
      "started": 1,
      "finished": 1,
      "last": {
-      "result": "win",
+      "result": "loss",
       "reason": "trio",
-      "plies": 17,
-      "types": "pbp"
+      "plies": 10,
+      "types": "qpp"
      }
     },
     "stores": {
      "resume": "{\"v\":1,\"gameId\":5,\"color\":\"w\",\"rivalId\":null,\"moves\":[{\"from\":\"e2\",\"to\":\"e4\"},{\"from\":\"e7\",\"to\":\"e5\"}]}",
      "skill": null
     },
-    "calls": 40,
+    "calls": 39,
     "gems": [
-     "◆◆",
-     "◆◇"
+     "◆◇",
+     "◆◆"
     ],
     "faces": [
-     2,
-     1
+     1,
+     2
     ],
     "bands": [
+     "-W",
      "BW",
-     "B-",
      "--"
     ]
    },
@@ -322,12 +319,12 @@
    "want": "잡힌 순간 그 말의 카드가 흑백으로 점멸하고 잡힌 쪽의 띠(백 = 흰 · 흑 = 검은)가 둘린다 · 「…잡았어요 / 잡혔어요」 알림",
    "got": {
     "bands": [
-     "B-",
      "--",
+     "B-",
      "--"
     ],
     "flashing": 1,
-    "toast": "상대 미어캣을 잡았어요!흑 말 · 카드에 검은 띠",
+    "toast": "상대 미어캣을 잡았어요!카드에 「상대 ✕」 띠",
     "faces": [
      1,
      0
@@ -341,9 +338,9 @@
    "got": {
     "pressed": true,
     "types": [
-     "r",
-     "n",
-     "p"
+     "b",
+     "p",
+     "n"
     ],
     "bands": [
      "--",
@@ -368,7 +365,7 @@
     "tries": 2,
     "plies": 26,
     "hill": {
-     "sq": "d5",
+     "sq": "d4",
      "held": null,
      "winner": null,
      "left": 19,
@@ -384,8 +381,8 @@
     "calls": 47,
     "end": {
      "done": true,
-     "reason": "hill",
-     "winner": "w",
+     "reason": "trio",
+     "winner": "b",
      "plies": 30
     }
    },
@@ -401,7 +398,7 @@
    "item": "phone 세 칸 릴",
    "want": "판을 열면 화면 가운데에 릴 셋이 돌다 멈추고 말 이름 셋과 이기는 법이 보인다",
    "got": {
-    "names": "미어캣 · 호랑이 · 미어캣",
+    "names": "판다 · 미어캣 · 판다",
     "rule": "양쪽 같은 말 셋 · 둘을 먼저 잡으면 승리",
     "reels": 3
    },
@@ -412,15 +409,15 @@
    "want": "?lab=trio → 말 여섯(셋씩, 같은 종류) · 킹 없음 · 계약전 꺼짐 · 점수판(보석 ◇◇ / ◇◇ · 말 셋 그림과 「양쪽 모두 이 셋」 · 조커 칸이 언제 생기고 어떻게 이기는지)이 위쪽 단추를 덮지 않고 화면 안 · 레버 단추 없음 · 드로우콜 100 이하",
    "got": {
     "types": [
+     "b",
      "p",
-     "q",
-     "p"
+     "b"
     ],
-    "fen": "8/6pp/6q1/8/8/1Q6/PP6/8 w - - 0 1",
+    "fen": "8/1pb1b3/8/8/8/8/3B1BP1/8 w - - 0 1",
     "easyPill": false,
     "pieces": 6,
-    "white": "ppq",
-    "black": "ppq",
+    "white": "bbp",
+    "black": "bbp",
     "contractOff": true,
     "hud": {
      "on": true,
@@ -468,45 +465,45 @@
    "want": "둘 먼저 잡거나 조커 · 결과 창이 뜬다 · 기록에 끝난 판 1 · 남아 있던 보통 판의 저장 · 실력 점수는 건드리지 않음 · 보석 칸이 잡은 동물 얼굴 · 카드의 띠가 잡힌 말 수와 같음 · 드로우콜 100 이하",
    "got": {
     "ended": true,
-    "seconds": 33,
-    "reason": "trio",
-    "winner": "w",
+    "seconds": 41,
+    "reason": "limit",
+    "winner": null,
     "captures": {
-     "w": 2,
+     "w": 1,
      "b": 1
     },
-    "plies": 31,
+    "plies": 45,
     "banner": {
-     "title": "승리",
-     "sub": "내 승리 — 말 둘을 먼저 잡았습니다 (2 대 1)",
-     "crown": "👑"
+     "title": "무승부",
+     "sub": "무승부 (1 대 1)",
+     "crown": "🤝"
     },
     "store": {
      "started": 1,
      "finished": 1,
      "last": {
-      "result": "win",
-      "reason": "trio",
-      "plies": 31,
-      "types": "pqp"
+      "result": "draw",
+      "reason": "limit",
+      "plies": 45,
+      "types": "bpb"
      }
     },
     "stores": {
      "resume": "{\"v\":1,\"gameId\":5,\"color\":\"w\",\"rivalId\":null,\"moves\":[{\"from\":\"e2\",\"to\":\"e4\"},{\"from\":\"e7\",\"to\":\"e5\"}]}",
      "skill": null
     },
-    "calls": 43,
+    "calls": 40,
     "gems": [
-     "◆◆",
+     "◆◇",
      "◆◇"
     ],
     "faces": [
-     2,
+     1,
      1
     ],
     "bands": [
-     "B-",
      "BW",
+     "--",
      "--"
     ]
    },
@@ -517,12 +514,12 @@
    "want": "잡힌 순간 그 말의 카드가 흑백으로 점멸하고 잡힌 쪽의 띠(백 = 흰 · 흑 = 검은)가 둘린다 · 「…잡았어요 / 잡혔어요」 알림",
    "got": {
     "bands": [
-     "--",
      "B-",
+     "--",
      "--"
     ],
     "flashing": 1,
-    "toast": "상대 호랑이를 잡았어요!흑 말 · 카드에 검은 띠",
+    "toast": "상대 판다를 잡았어요!카드에 「상대 ✕」 띠",
     "faces": [
      1,
      0
@@ -537,8 +534,8 @@
     "pressed": true,
     "types": [
      "b",
-     "r",
-     "p"
+     "p",
+     "r"
     ],
     "bands": [
      "--",
@@ -560,10 +557,10 @@
    "item": "phone 조커 낙하",
    "want": "25반수 뒤 가운데 칸에 조커 표시(고리 · 빛기둥 · 별)와 알림 · 그 뒤 판이 끝난다 · 드로우콜 100 이하",
    "got": {
-    "tries": 1,
+    "tries": 4,
     "plies": 26,
     "hill": {
-     "sq": "e4",
+     "sq": "d5",
      "held": {
       "color": "b",
       "count": 0

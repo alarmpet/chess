@@ -29,6 +29,10 @@ body.cinematic-ui-hidden #contract-hud { display: none; }
 #contract-hud .ch-wager small { display: block; font-size: 10px; font-weight: 700; opacity: 0.85; }
 #contract-hud.can-wager .ch-wager { display: block; }
 #contract-hud.tall .ch-wager { flex: 1 0 100%; }
+/* 이기는 조건 한 줄(LLM 대리 시험 2차 11-26: 「왕관을 채우면 바로 이기는지 모르겠다」) */
+#contract-hud .ch-rule { flex: 1 0 100%; box-sizing: border-box; padding: 3px 9px; border-radius: 9px; background: rgba(24, 52, 56, 0.82); color: #fff6c8; font-size: 11px; font-weight: 800; line-height: 1.25; text-align: center; }
+/* 「판 키우기」 단추가 떠 있는 동안은 그 단추가 조건을 말한다 — 줄을 접어 단추가 판의 윗줄로 내려오지 않게(verify-ir3 「이긴 판」, 폰) */
+#contract-hud.can-wager .ch-rule { display: none; }
 #contract-hud .ch-hill { display: none; color: #fff6c8; font-weight: 900; }
 #contract-hud.overtime .ch-hill { display: inline; }
 #contract-hud .ch-fire { display: none; color: #ffb36b; font-weight: 900; }
@@ -106,6 +110,10 @@ export function turnsLeftFor(pliesLeft, turn, color) {
   return turn === color ? Math.ceil(pliesLeft / 2) : Math.floor(pliesLeft / 2);
 }
 
+/** 위쪽 막대의 이기는 조건(보석 칸 수 = 걸었으면 셋). */
+export const ruleText = (slots = CROWN_SLOTS, en = false) => (en
+  ? `Fill a goal = 1 gem · first to ${slots} gems wins`
+  : `목표 하나를 채우면 보석 하나 · 보석 ${slots === 3 ? '셋' : '둘'}을 먼저 모으면 승리`);
 const goalWord = (g, en = false) => `${pieceName(g.type, en)}${g.count > 1 ? ` ×${g.count}` : ''}`;
 // 조커 세트의 첫 칸은 조커 ★ 가 채운 칸이다
 const cellWord = (set, g, i, en = false) => (set.joker && i === 0 ? (en ? 'Joker ★' : '조커 ★') : goalWord(g, en));
@@ -164,6 +172,7 @@ export function createContractHud(doc = document) {
   let rivalName = '';
   let wagerBtn = null;
   let hillEl = null;        // 조커 낙하(연장) 표시
+  let ruleEl = null;        // 이기는 조건 한 줄
   let wagerFn = null;       // 엔진이 건다(onWager)
   let slotsNow = CROWN_SLOTS;
 
@@ -312,6 +321,8 @@ export function createContractHud(doc = document) {
     head.append(mineEl, theirsEl, el('span', 'ch-fire', en ? '🔥 3 Gems!' : '🔥 보석 셋!'), (hillEl = el('span', 'ch-hill', '')), (turnsEl = el('span', 'ch-turns', '')));
     rivalName = rival;
     root.appendChild(head);
+    ruleEl = el('div', 'ch-rule', ruleText(CROWN_SLOTS, en));
+    root.appendChild(ruleEl);
     goalEls = set.goals.map((g, i) => {
       const box = el('div', 'ch-goal');
       const rows = el('div', 'ch-rows');
@@ -358,6 +369,7 @@ export function createContractHud(doc = document) {
     const en = isEnDoc(doc);
     slotsNow = Math.min(CROWN_MAX, Math.max(CROWN_SLOTS, progress.need?.[me] || CROWN_SLOTS));
     root.classList.toggle('wagered', slotsNow > CROWN_SLOTS);
+    if (ruleEl) ruleEl.textContent = ruleText(slotsNow, en);
     myCrown?.grow(slotsNow);
     theirCrown?.grow(slotsNow);
     root.classList.toggle('can-wager', Boolean(extra.wagerOpen));

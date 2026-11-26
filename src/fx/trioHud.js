@@ -254,7 +254,11 @@ export function createTrioHud({ artBase = './packs/legend/slot/', sound = () => 
         c.classList.toggle('lost-w', m.w);
         c.classList.toggle('lost-b', m.b);
         if ((m.w && !before[i]?.w) || (m.b && !before[i]?.b)) flash(c);
-        const who = en ? [m.b && 'Black', m.w && 'White'].filter(Boolean).join(' · ') : [m.b && '흑', m.w && '백'].filter(Boolean).join(' · ');
+        // 띠의 글자는 「백 · 흑」이 아니라 점수판과 같은 「나 · 상대」(LLM 대리 시험 2차 11-26: 내 말은 노란 받침인데 「백」이라 적혀 어린이 · 초보 역할이 몰랐다).
+        const side = (col) => (col === me ? (en ? 'Me' : '나') : (en ? 'Rival' : '상대'));
+        c.querySelector('.tb-band.w').textContent = `${side('w')} ✕`;
+        c.querySelector('.tb-band.b').textContent = `${side('b')} ✕`;
+        const who = [m.b && side('b'), m.w && side('w')].filter(Boolean).join(' · ');
         c.title = `${tName(cardTypes[i])}${who ? (en ? ` — ${who} captured` : ` — ${who} 잡힘`) : ''}`;
       });
       for (const color of ['w', 'b']) {
@@ -263,9 +267,9 @@ export function createTrioHud({ artBase = './packs/legend/slot/', sound = () => 
           const t = list[list.length - 1];
           const nm = tName(t) || (en ? 'Piece' : '말');
           if (en) {
-            showToast(color === me ? `Your ${nm} captured` : `Captured rival ${nm}!`, color === 'w' ? 'White piece' : 'Black piece', 1500);
+            showToast(color === me ? `Your ${nm} captured` : `Captured rival ${nm}!`, `Card marked “${color === me ? 'Me' : 'Rival'} ✕”`, 1500);
           } else {
-            showToast(color === me ? `내 ${nm}${josa(nm, '이', '가')} 잡혔어요` : `상대 ${nm}${josa(nm, '을', '를')} 잡았어요!`, `${color === me ? '내' : '상대'} 말(${color === 'w' ? '백' : '흑'}) · 카드에 ${color === 'w' ? '흰' : '검은'} 띠`, 1500);
+            showToast(color === me ? `내 ${nm}${josa(nm, '이', '가')} 잡혔어요` : `상대 ${nm}${josa(nm, '을', '를')} 잡았어요!`, `카드에 「${color === me ? '나' : '상대'} ✕」 띠`, 1500);
           }
         }
         seenLost[color] = list.length;

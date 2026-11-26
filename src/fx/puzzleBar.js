@@ -43,6 +43,7 @@ export const PUZZLE_TEXT = {
   ask: '한 수로 내 왕관을 완성하세요',
   wrong: '그 수로는 왕관이 완성되지 않아요. 머리 위에 금빛 왕관이 뜬 상대 말을 잡아 보세요.',
   solved: '왕관 완성! 보석 둘이 모였어요.',
+  wrongShown: '그 수로는 안 돼요. 둘 말을 골라 두었어요 — 금빛 왕관이 뜬 상대 말을 잡아 보세요.',
   missedAsk: '여기서 한 수로 이길 수 있었어요. 찾아보세요',
   next: '다음 문제', first: '이제 첫 판!', again: '새 판', quit: '그만', start: '연습', skip: '✕'
 };
@@ -103,10 +104,11 @@ export function createPuzzleBar({ onStart, onDismiss, onNext, onQuit }) {
       next.style.display = 'none';
       quit.style.display = '';
     },
-    wrong() {
+    /** shown = 둘 말을 골라 칸까지 보여 줬다(연습). */
+    wrong(shown = false) {
       if (!now) return;
       now.state = 'wrong';
-      line.textContent = PUZZLE_TEXT.wrong;
+      line.textContent = shown ? PUZZLE_TEXT.wrongShown : PUZZLE_TEXT.wrong;
     },
     solved() {
       if (!now) return;

@@ -3014,7 +3014,8 @@ let engineStarted = false;
       if ((playerColor === 'w' || playerColor === 'b') && referee.turn() === playerColor && !contractState.winner && !gameOver) {
         const pieceAt = (sq) => { const { r, c } = squareRC(sq); return boardState[r]?.[c] || null; };
         try {
-          if (!puzzle || puzzle.hint) for (const m of finishersAt(referee.fen(), contract, contractState)) { const p = pieceAt(m.target); if (p) contractGold.add(p); }
+          // 연습의 첫 문제는 처음부터 잡을 말에 금빛 딱지(무엇을 잡는지부터 보이게, 11-26). 나머지 문제는 틀린 뒤에만.
+          if (!puzzle || puzzle.hint || (puzzle.kind === 'practice' && puzzle.index === 0)) for (const m of finishersAt(referee.fen(), contract, contractState)) { const p = pieceAt(m.target); if (p) contractGold.add(p); }
           if (!puzzle) for (const sq of dangerSquares(referee.fen(), contract, contractState)) { const p = pieceAt(sq); if (p) contractDanger.add(p); }
         } catch (e) { /* 표시만 잃는다 */ }
       }
@@ -4768,8 +4769,22 @@ let engineStarted = false;
           puzzleStats.wrong += 1;
           if (puzzle.kind === 'rush' && rush) { rush = rushLib.rushWrong(rush); rushBar?.penalty(rushLib.RUSH_PENALTY); if (rush.over) endRush(); }
           refreshContract(false);
-          puzzleBar?.wrong();
           sfx.play('heartBeat', 0, 0.9);
+          // 연습(처음 온 사람)은 틀리면 둘 말을 골라 갈 칸까지 보여 준다(LLM 대리 시험 2차 11-26: 「무엇을 눌러야 할지 안 보인다」).
+          // 왕관 러시는 시간 싸움이라 귀띔(금빛 딱지)만 켠다.
+          if (puzzle.kind === 'practice') {
+            try {
+              const fin = finishersAt(referee.fen(), contract, contractState)[0];
+              if (fin) {
+                const { r, c } = squareRC(fin.from);
+                selectedSquare = { r, c };
+                validMoves = getLegalMovesForPiece(r, c);
+                showSquareHighlights(r, c, validMoves);
+                puzzle.shown = fin.from;
+              }
+            } catch (e) { /* 표시만 잃는다 */ }
+          }
+          puzzleBar?.wrong(puzzle.kind === 'practice' && Boolean(puzzle.shown));
           return false;
         }
       }
@@ -4799,7 +4814,7 @@ let engineStarted = false;
               if (at && at.color === playerColor) contractDanger.add(at);
             }
             sfx.play('heartBeat', 0, 0.9);
-            window.dispatchEvent(new CustomEvent('gamenote', { detail: { ko: '이렇게 두면 상대가 다음 수에 목표를 다 채워요. 그래도 두려면 한 번 더.', en: 'This lets your opponent finish next move. Tap again to play it anyway.', ms: 4200 } }));
+            window.dispatchEvent(new CustomEvent('gamenote', { detail: { ko: '이렇게 두면 상대가 다음 수에 목표를 다 채워요. 그래도 두려면 한 번 더.', en: 'This lets your opponent finish next move. Tap again to play it anyway.', ms: 4200, urgent: true } }));
             return false;
           }
           oopsKey = '';

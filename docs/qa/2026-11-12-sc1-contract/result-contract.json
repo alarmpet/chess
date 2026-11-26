@@ -1,18 +1,18 @@
 {
  "url": "http://localhost:3000/",
- "at": "2026-11-22T12:04:30.341Z",
+ "at": "2026-11-26T09:03:34.576Z",
  "pass": 19,
  "total": 19,
  "measured": {
   "fullGame": {
-   "seconds": 26,
-   "plies": 18,
+   "seconds": 20,
+   "plies": 16,
    "end": {
-    "gameId": 52600643,
+    "gameId": 387406689,
     "set": "p2nb",
     "result": "loss",
     "reason": "contract",
-    "plies": 18,
+    "plies": 16,
     "coins": 10,
     "jackpot": false,
     "respun": false,
@@ -26,7 +26,7 @@
    "progress": {
     "w": {
      "counts": [
-      1,
+      0,
       1,
       0
      ],
@@ -41,7 +41,7 @@
      "done": 2
     }
    },
-   "maxCalls": 85
+   "maxCalls": 79
   }
  },
  "rows": [
@@ -60,7 +60,7 @@
    "want": "세 칸 다 드러남 · 규칙 한 줄 · 남은 차례 24 · 가로(wide) · 화면 안",
    "got": {
     "ended": null,
-    "rival": "정식",
+    "rival": "센",
     "resultIn": false,
     "on": true,
     "layout": "wide",
@@ -98,9 +98,9 @@
     },
     "rect": {
      "x": 14,
-     "y": 105,
+     "y": 78,
      "w": 132,
-     "h": 336
+     "h": 389
     }
    },
    "ok": true
@@ -233,7 +233,7 @@
      1
     ],
     "reply": [
-     "Nf6"
+     "Nc6"
     ],
     "took": true,
     "back": [
@@ -266,13 +266,13 @@
    "want": "AI 대 AI 로 48반수 안에 종료 · 사유 기록 · 전용 기록 1판 · 배너 · 드로우콜 ≤ 100",
    "got": {
     "over": true,
-    "plies": 18,
+    "plies": 16,
     "end": {
-     "gameId": 52600643,
+     "gameId": 387406689,
      "set": "p2nb",
      "result": "loss",
      "reason": "contract",
-     "plies": 18,
+     "plies": 16,
      "coins": 10,
      "jackpot": false,
      "respun": false,
@@ -292,7 +292,7 @@
     "game": 0,
     "contract": 1,
     "bannerOn": true,
-    "maxCalls": 85
+    "maxCalls": 79
    },
    "ok": true
   },
@@ -311,7 +311,7 @@
    "want": "세 칸 다 드러남 · 규칙 한 줄 · 남은 차례 24 · 세로(tall) · 화면 안",
    "got": {
     "ended": null,
-    "rival": "정식",
+    "rival": "센",
     "resultIn": false,
     "on": true,
     "layout": "tall",
@@ -351,7 +351,7 @@
      "x": 8,
      "y": 104,
      "w": 360,
-     "h": 141
+     "h": 171
     }
    },
    "ok": true

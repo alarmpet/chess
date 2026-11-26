@@ -87,7 +87,7 @@ export default function CardLayer({ open, onOpen, onClose, lang }: { open: boole
     const onNote = (e: Event) => {
       const d = (e as CustomEvent).detail || {};
       const text = (en ? d.en : d.ko) || d.ko;
-      if (text) notes.current!.say(text, d.ms || 2400);
+      if (text) notes.current!.say(text, d.ms || 2400, Boolean(d.urgent));
     };
     window.addEventListener('gamenote', onNote);
     return () => window.removeEventListener('gamenote', onNote);

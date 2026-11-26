@@ -56,3 +56,17 @@ test('a lone note keeps its full time, the same text is not queued twice, and th
   c.run(20000);
   assert.deepEqual(shown.slice(2), ['b', 'd', 'e', '']);
 });
+
+test('an urgent note shows at once and the note it pushed out does not cut it short', () => {
+  const c = clock();
+  const shown = [];
+  const q = noteQueue({ show: (t) => shown.push(t), wait: c.wait });
+  q.say('resumed', 6000);
+  c.run(1000);
+  q.say('⚠ oops', 4200, true);
+  assert.equal(shown.at(-1), '⚠ oops', 'no waiting behind the older note');
+  c.run(1000);
+  assert.equal(shown.at(-1), '⚠ oops', "the old note's timer is void");
+  c.run(3300);
+  assert.equal(shown.at(-1), '');
+});

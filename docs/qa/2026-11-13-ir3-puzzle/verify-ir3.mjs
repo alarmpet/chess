@@ -138,7 +138,7 @@ for (const [port, name, phone] of [[9508, 'mouse', false], [9509, 'touch', true]
   check(`${name} 연습 권유`, '문제 12개 이상 받음 · 권유가 뜸 · 화면 안 · HUD 와 겹치지 않음 · 판의 칸을 덮지 않음', { count: a.count, bar: a.bar, over: aOver },
     a.loaded && a.count >= 12 && a.bar.offer && !a.bar.on && inView(a.bar.rect) && aOver && !aOver.hud && aOver.squares === 0);
 
-  // 2) 「연습」을 누르면 첫 문제가 열린다: 판 중간 국면, 금빛 귀띔 없음, 이어 하기 기록 없음
+  // 2) 「연습」을 누르면 첫 문제가 열린다: 판 중간 국면, 잡을 말에 금빛 딱지(첫 문제만, 11-26), 이어 하기 기록 없음
   const p1 = THREE[0];
   const hit = await press('#puzzle-offer .po-go');
   await until(`${W}.debugPuzzle().puzzle?.index === 0 && ${W}.debugHistory().length === ${p1.plies}`, 20000);
@@ -149,9 +149,9 @@ for (const [port, name, phone] of [[9508, 'mouse', false], [9509, 'touch', true]
   const bOver = await overlap();
   const calls = await ev(`${W}.debugRenderCalls()`);
   await shot(`puzzle-ask-${name}.jpg`);
-  check(`${name} 첫 문제`, '단추가 눌림 · 연습 1/3 · 권유 닫힘 · 금빛 0 · 방패 0 · 세트 같음 · 이어 하기 기록 없음 · 줄이 화면 안, HUD·판과 겹치지 않음 · 드로우콜 ≤ 100',
+  check(`${name} 첫 문제`, '단추가 눌림 · 연습 1/3 · 권유 닫힘 · 금빛 1 이상(첫 문제만) · 방패 0 · 세트 같음 · 이어 하기 기록 없음 · 줄이 화면 안, HUD·판과 겹치지 않음 · 드로우콜 ≤ 100',
     { hit, puzzle: b.puzzle, bar: b.bar, gold: bCon.goldPieces, danger: bCon.dangerPieces, set: bCon.set, resume: b.resume, over: bOver, calls },
-    Boolean(hit) && b.puzzle?.kind === 'practice' && b.bar.on && !b.bar.offer && b.bar.tag === '연습 1/3' && b.bar.state === 'ask' && b.bar.next === null && bCon.goldPieces === 0 && bCon.dangerPieces === 0
+    Boolean(hit) && b.puzzle?.kind === 'practice' && b.bar.on && !b.bar.offer && b.bar.tag === '연습 1/3' && b.bar.state === 'ask' && b.bar.next === null && bCon.goldPieces >= 1 && bCon.dangerPieces === 0
     && bCon.set === p1.set && b.resume === false && inView(b.bar.rect) && !bOver.hud && bOver.squares === 0 && calls <= 100);
 
   // 3) 왕관을 완성하지 않는 수는 놓이지 않는다 — 귀띔 글과 금빛 딱지가 켜진다
@@ -160,8 +160,8 @@ for (const [port, name, phone] of [[9508, 'mouse', false], [9509, 'touch', true]
   const c = await pz();
   const cCon = await con();
   await shot(`puzzle-hint-${name}.jpg`);
-  check(`${name} 틀린 수`, '수가 놓이지 않음 · 시도 1 · 귀띔 글 · 금빛 딱지 1 이상 · 상대는 두지 않음', { plies: await plies(), puzzle: c.puzzle, bar: c.bar.line, gold: cCon.goldPieces },
-    (await plies()) === p1.plies && c.puzzle.tries === 1 && c.puzzle.hint === true && c.bar.state === 'wrong' && /금빛 왕관/.test(c.bar.line) && cCon.goldPieces >= 1);
+  check(`${name} 틀린 수`, '수가 놓이지 않음 · 시도 1 · 귀띔 글 · 금빛 딱지 1 이상 · 둘 말을 골라 둠(11-26) · 상대는 두지 않음', { plies: await plies(), puzzle: c.puzzle, bar: c.bar.line, gold: cCon.goldPieces },
+    (await plies()) === p1.plies && c.puzzle.tries === 1 && c.puzzle.hint === true && c.bar.state === 'wrong' && /금빛 왕관/.test(c.bar.line) && cCon.goldPieces >= 1 && c.puzzle.shown === p1.answer.slice(0, 2));
 
   // 4) 답을 두면 왕관 완성: 보석 둘, 종료 배너 없음, 전용 기록에 판이 남지 않음
   await move({ from: p1.answer.slice(0, 2), to: p1.answer.slice(2, 4) });
