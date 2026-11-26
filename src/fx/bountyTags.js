@@ -143,7 +143,7 @@ const PER_GOAL = 8;    // 한 종류는 많아야 폰 여덟
 const SLOTS = 5;       // 목표 셋 + 금빛 결정타 + 위험 방패
 
 export function createBountyTags(scene, { square }) {
-  const SIZE = square * 0.5;
+  const SIZE = square * 0.4;
   const plane = new THREE.PlaneGeometry(1, 1);
   plane.translate(0, 0.5, 0);    // 아래 끝(뾰족한 곳)이 기준점 — 말 머리 바로 위에 선다
   const textures = new Map();

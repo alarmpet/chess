@@ -30,17 +30,30 @@
 
 ```bash
 npm run dev        # Vite, 3000 포트 (.claude/launch.json 의 dev)
-npm test           # 빠른 테스트 428개, 약 7초
+npm test           # 빠른 테스트 441개, 약 7초
 npm run test:slow  # 300판 시뮬 + AI 기록-재생 전체 묶음, 약 160초 (CI 에서 돈다)
 node tools/ai_golden.mjs replay   # AI 기록-재생(`test/fixtures/ai-golden*.json`). AI 를 일부러 바꿨을 때만 record 로 다시 만들고 몇 건이 왜 달라졌는지 적는다 — 기록은 손으로 고치지 않는다
 npm run build      # vite build → dist/
 npm run lint       # tsc --noEmit, 오류 0 (CI 포함)
 npm run gate:assets   # GLB 삼각형·본·텍스처·크기·pack.json 참조 (--report 로 표)
-npm run gate:bundle   # 빌드 뒤 JS/CSS gzip 상한
+npm run gate:bundle   # 빌드 뒤 JS/CSS gzip 상한 (끝 값 3 = dist 에 옛 빌드가 섞였다 — 다시 빌드)
 npm run gate:drawcalls # 빌드 뒤 헤드리스 Chrome 으로 초기 국면·잡기 세 칸·계약전 첫 화면 드로우콜 ≤ 100 (DRAWCALL_URL 로 떠 있는 서버 사용 가능)
 ```
 
-캐릭터·건물·소품 제작은 `~/.claude/skills/chess-character-pipeline` 스킬을 따른다(Flow/ComfyUI 콘셉트 → 로컬 TRELLIS → `tools/make_biped.py` → `tools/build_looks.py`). 긴 작업은 산출물이 늘어나는지로 감시한다.
+캐릭터 제작 절차는 두 곳에 적혀 있다(정본은 대표가 정한다 — 운영 콘솔 결재함): 11-23 리마스터부터 쓴 새 절차는 `~/.codex/skills/wild-crown-character-pipeline`(로컬 TRELLIS → `tools/prepare_legend_piece.py` → `tools/build_looks.py --remaster-growth`), 옛 절차는 `~/.claude/skills/chess-character-pipeline`(Flow/ComfyUI 콘셉트 → `tools/make_biped.py`). 건물 · 바다 소품(`tools/make_building.py`)은 옛 스킬에만 있다. 긴 작업은 산출물이 늘어나는지로 감시한다.
+
+## 운영 콘솔 · 에이전트 배선 (2026-11-26, [계획](docs/plans/2026-11-26-ops-console-plan.md))
+
+```bash
+npm run console          # http://127.0.0.1:8766/ — 저장소를 직접 읽은 상태 · 검사 돌리기 · 결재함(이 PC 에서만, 게임 번들과 무관)
+npm run inbox            # 대표가 결재함에 남긴 「고쳐 줘」. 세션을 열면 STATUS.md 다음에 읽는다. 반영하면 resolve <id> 로 닫는다
+npm run round -- <폴더>  # 세 모델 라운드 실행기(agy · grok · codex): 통합자의 r1-claude.md 가 먼저 있어야 돈다. 답만 골라 r1-*.md 로, 인용 판정까지
+node tools/agents/citations.mjs <답.md>     # 답의 파일:줄 이 실제로 있는가(있다는 것만 본다 — 내용 대조는 통합자의 일)
+node tools/gpu_lock.mjs run <이름> -- <명령>  # GPU 를 쓰는 작업은 이것으로 감싼다(권고 락: 이 락을 거친 작업끼리만 막는다)
+```
+
+- 조직도는 `tools/console/org.json`(맡은 일 15개). 일을 늘릴 때는 **상태를 재는 판정**을 `server.mjs` 의 `probe` 에 함께 넣는다. 재지 못하는 일은 초록으로 칠하지 않는다.
+- 콘솔에서 돌릴 수 있는 것은 `ACTIONS` 에 정해 둔 것뿐이다. 커밋 · 푸시 · 배포 · 원격 DB 는 콘솔이 하지 않는다. 콘솔은 `.env.local` 을 읽지 않는다.
 
 ## 구조
 

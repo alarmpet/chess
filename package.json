@@ -14,7 +14,11 @@
     "gate:assets": "node tools/asset_gate.mjs",
     "gate:bundle": "node tools/bundle_gate.mjs",
     "gate:drawcalls": "node tools/drawcall_gate.mjs",
-    "gate:drawcalls:village": "node tools/drawcall_gate.mjs --village"
+    "gate:drawcalls:village": "node tools/drawcall_gate.mjs --village",
+    "console": "node tools/console/server.mjs",
+    "agents:health": "node tools/agents/health.mjs",
+    "round": "node tools/agents/run-round.mjs",
+    "inbox": "node tools/console/inbox.mjs"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

@@ -26,7 +26,7 @@ export default function CardFace({ animal, rarity, owned = true, isNew = false, 
   const onLeave = () => {
     for (const k of ['--mx', '--my', '--rx', '--ry']) el.current?.style.removeProperty(k);
   };
-  const art = `./packs/legend/cards/${animal}_${rarity}.webp`;
+  const art = owned ? `./packs/legend/cards/${animal}_${rarity}.webp` : './packs/legend/ui/card-back.webp';
   const name = (lang === 'en' ? ANIMAL_EN : ANIMAL_KO)[animal];
   const grade = (lang === 'en' ? RARITY_EN : RARITY_KO)[rarity];
   return (

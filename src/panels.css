@@ -1,0 +1,63 @@
+/* Lazy-loaded modal panels: Settings, Looks, Rivals */
+.settings-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px;
+  margin-bottom: 8px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 14px;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.settings-icon { font-size: 1.3rem; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.settings-text { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.settings-text small { opacity: 0.72; }
+.settings-switch { padding: 4px 12px; border-radius: 999px; background: rgba(255, 255, 255, 0.14); font-size: 0.78rem; font-weight: 700; }
+.settings-switch.on { background: #ffd27a; color: #5a2d0c; }
+.settings-strength { cursor: default; }
+.strength-controls { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
+.strength-controls button:not(.settings-switch) { width: 32px; height: 32px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.25); background: rgba(255, 255, 255, 0.1); color: inherit; font: inherit; font-size: 1.1em; cursor: pointer; }
+.strength-controls button:disabled { opacity: 0.35; cursor: default; }
+.strength-controls .settings-switch { cursor: pointer; border: 0; font: inherit; }
+.strength-step { display: block; white-space: nowrap; font-weight: 600; margin: 1px 0 2px; }
+@media (max-width: 480px) { .settings-strength { flex-wrap: wrap; } .settings-strength .strength-controls { margin-left: auto; } }
+
+/* Appearance panel (PLAN §14.2 · §14.3) */
+.look-panel { max-width: 640px; }
+.look-note { margin: 0 0 12px; font-weight: 700; color: #fde68a; }
+.look-side-tabs { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+.look-side-btn.active { border-color: rgba(234, 179, 8, 0.8); color: #fef08a; }
+.look-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 0; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+.look-role { min-width: 120px; font-weight: 700; color: #e2e8f0; }
+.look-stages { display: flex; gap: 6px; flex-wrap: wrap; }
+.look-chip { padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.2); background: rgba(15, 23, 42, 0.6); color: #cbd5e1; cursor: pointer; font-size: 13px; }
+.look-chip.active { border-color: rgba(234, 179, 8, 0.85); color: #fef08a; background: rgba(120, 80, 10, 0.35); }
+.look-chip:disabled, .look-slot select:disabled { opacity: 0.6; cursor: progress; }
+.look-chip.locked { opacity: 0.45; cursor: not-allowed; border-style: dashed; }
+.look-next { flex-basis: 100%; font-size: 12px; color: #fda4af; margin-top: 2px; }
+.look-slot { display: flex; align-items: center; gap: 6px; color: #94a3b8; font-size: 13px; }
+.look-slot select { background: rgba(15, 23, 42, 0.8); color: #e2e8f0; border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 6px; padding: 3px 6px; }
+.look-foot { margin-top: 12px; font-size: 12px; color: #94a3b8; }
+
+/* Rivals panel */
+.rival-panel { max-width: 560px; }
+.rival-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+.rival-text { flex: 1; min-width: 0; }
+.rival-name { font-weight: 700; color: #e2e8f0; }
+.rival-blurb { font-size: 13px; color: #94a3b8; margin-top: 2px; }
+.rival-rewards { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.rival-reward { padding: 2px 8px; border-radius: 999px; font-size: 12px; border: 1px solid rgba(255, 255, 255, 0.15); color: #64748b; }
+.rival-reward.owned { border-color: rgba(234, 179, 8, 0.8); color: #fef08a; }
+.rival-reward.next { border-color: rgba(125, 211, 252, 0.85); color: #e0f2fe; background: rgba(14, 116, 144, 0.25); }
+.rival-path { margin-top: 4px; font-size: 12px; color: #94a3b8; }
+.rival-row.active .rival-name { color: #fde68a; }
+.rival-stage { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 800; vertical-align: middle; }
+.rival-stage.easy { background: #bdf0b4; color: #1f4d17; }
+.rival-stage.normal { background: #ffe08a; color: #5a3b00; }
+.rival-stage.hard { background: #ffb3a7; color: #5a1408; }
+.rival-style { font-size: 12px; color: #cbd5e1; margin-top: 2px; }
+.rival-free { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; }

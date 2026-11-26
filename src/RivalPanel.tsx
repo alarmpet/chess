@@ -2,6 +2,8 @@
 // list shows what is still to win. Looks only — the same note as the appearance panel (PLAN §14.0 display rule).
 import { useEffect, useState } from 'react';
 import { FIRST_EASY_GAMES, STAGE_NAME, STAGES } from './cards/rivalLadder.js';
+import './panels.css';
+import HudIcon from './shared/HudIcon';
 
 type Named = { ko?: string; en?: string };
 type Rival = { id: string; name?: Named; blurb?: Named; rewards: string[]; stage?: 'easy' | 'normal' | 'hard' | null; style?: Named | null };
@@ -46,7 +48,7 @@ export default function RivalPanel({ open, onClose, lang }: { open: boolean; onC
       <div className="panel-card rival-panel" onClick={(e) => e.stopPropagation()}>
         <div className="panel-header">
           <div className="panel-title">
-            <span>🏆</span>
+            <HudIcon name="trophy" size={20} />
             <span>{lang === 'en' ? 'Rivals' : '라이벌'}</span>
           </div>
           <button type="button" className="panel-close" onClick={onClose}>✕</button>

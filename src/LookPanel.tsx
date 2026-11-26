@@ -4,6 +4,8 @@
 import { useEffect, useState } from 'react';
 import { loadVillage } from './village/store';
 import { earnedLooks } from './village/economy.js';
+import './panels.css';
+import HudIcon from './shared/HudIcon';
 
 type Named = { ko?: string; en?: string };
 type Stage = { id: string; name?: Named; desc?: Named };
@@ -69,7 +71,7 @@ export default function LookPanel({ open, onClose, lang }: { open: boolean; onCl
       <div className="panel-card look-panel" onClick={(e) => e.stopPropagation()}>
         <div className="panel-header">
           <div className="panel-title">
-            <span>🎨</span>
+            <HudIcon name="looks" size={20} />
             <span>{lang === 'en' ? 'Looks' : '외형'}</span>
           </div>
           <button type="button" className="panel-close" onClick={onClose}>✕</button>

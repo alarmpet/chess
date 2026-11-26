@@ -29,6 +29,7 @@ function useOnce(open: boolean) {
 }
 import { initWizardChess } from './wizardChessEngine.js';
 import { getCurrentLang, getTranslations, setAppLanguage, subscribeLanguage, Language } from './i18n';
+import HudIcon from './shared/HudIcon';
 
 export default function App() {
   const initializedRef = useRef(false);
@@ -100,12 +101,26 @@ export default function App() {
     return () => { window.removeEventListener('gamefinished', onFinished); window.removeEventListener('contractfinished', onContract); };
   }, []);
 
-  // 왕관 계약전 켜 둠(메뉴). 엔진이 뜬 뒤에 읽는다.
+  // 놀이 방식 (왕관 계약전 · 3대3 스피드 · 클래식). 메뉴를 열 때 엔진에서 읽는다.
   const [contractOn, setContractOn] = useState(false);
+  const [playMode, setPlayMode] = useState<'contract' | 'trio' | 'classic' | 'summon'>('contract');
   useEffect(() => {
-    if (mobileSheetOpen) setContractOn(Boolean((window as any).wizardChess?.isContractOn?.()));
+    if (!mobileSheetOpen) return;
+    const wc = (window as any).wizardChess;
+    setContractOn(Boolean(wc?.isContractOn?.()));
+    if (wc?.getPlayMode) setPlayMode(wc.getPlayMode());
   }, [mobileSheetOpen]);
-  const toggleContract = () => setContractOn(Boolean((window as any).wizardChess?.setContractLab?.(!contractOn, true)));
+  const choosePlayMode = (mode: 'contract' | 'trio' | 'classic') => {
+    const wc = (window as any).wizardChess;
+    if (wc?.setPlayMode) {
+      const next = wc.setPlayMode(mode);
+      setPlayMode(next);
+      setContractOn(next === 'contract');
+      setMobileSheetOpen(false);
+    } else if (mode !== 'trio') {
+      setContractOn(Boolean(wc?.setContractLab?.(mode === 'contract', true)));
+    }
+  };
 
   const appliedStages = useRef('{}');   // 엔진이 처음 가진 외형(모두 아기)
   // 절차적 섬(PI-3): 체스 판 둘레의 해안선이 군도의 지금 섬을 따른다 — 마을에서 섬을 옮기고 돌아오면 판 화면이 바뀐다.
@@ -186,11 +201,14 @@ export default function App() {
   return (
     <>
       <div id="loading-overlay">
-        <div className="loader-title">{t.loadingTitle}</div>
-        <div className="loader-bar-wrap">
-          <div className="loader-bar" id="loader-bar"></div>
+        <div className="loader-card">
+          <div className="loader-crest"><HudIcon name="crown" size={38} /></div>
+          <div className="loader-title">{t.loadingTitle}</div>
+          <div className="loader-bar-wrap">
+            <div className="loader-bar" id="loader-bar"></div>
+          </div>
+          <div id="loader-text">{t.loadingSub}</div>
         </div>
-        <div id="loader-text">{t.loadingSub}</div>
       </div>
 
       <div id="canvas-container"></div>
@@ -220,21 +238,21 @@ export default function App() {
         {/* Always on screen: the four places a player goes between moves. Everything else sits in the menu. */}
         <div className="hud-group" id="hud-quick">
           <button type="button" className="hud-btn quick-btn" id="btn-cards" onClick={() => setCardsOpen(true)} title={en ? 'Card album' : '카드 도감'}>
-            <span aria-hidden="true">🃏</span><span className="quick-label">{en ? 'Cards' : '카드'}</span>
+            <HudIcon name="cards" size={16} /><span className="quick-label">{en ? 'Cards' : '카드'}</span>
           </button>
           <button type="button" className="hud-btn quick-btn" id="btn-village" onClick={openVillage} title={en ? 'Your island village' : '내 말들이 사는 섬 마을'}>
-            <span aria-hidden="true">🏡</span><span className="quick-label">{en ? 'Village' : '마을'}</span>
+            <HudIcon name="village" size={16} /><span className="quick-label">{en ? 'Village' : '마을'}</span>
           </button>
           <button type="button" className="hud-btn quick-btn" id="btn-rivals" onClick={() => setRivalOpen(true)} title={en ? 'Beat a rival to win its item' : '라이벌을 이기고 소품 얻기'}>
-            <span aria-hidden="true">🏆</span><span className="quick-label">{en ? 'Rivals' : '라이벌'}</span>
+            <HudIcon name="trophy" size={16} /><span className="quick-label">{en ? 'Rivals' : '라이벌'}</span>
           </button>
           {HAND_BRAIN_ENABLED && (
             <button type="button" className="hud-btn quick-btn" id="btn-handbrain" onClick={() => setHandBrainOpen(true)} title={en ? 'Hand and brain: two play one side' : '손과 뇌: 둘이 한 편'}>
-              <span aria-hidden="true">🤝</span><span className="quick-label">{en ? 'Together' : '함께'}</span>
+              <HudIcon name="friends" size={16} /><span className="quick-label">{en ? 'Together' : '함께'}</span>
             </button>
           )}
           <button type="button" className="hud-btn quick-btn" id="btn-online" onClick={() => setOnlineOpen(true)} title={en ? 'Invite a friend for a 1:1 game' : '친구를 초대해 1:1 대전'}>
-            <span aria-hidden="true">👫</span><span className="quick-label">{en ? 'Friend' : '친구'}</span>
+            <HudIcon name="friends" size={16} /><span className="quick-label">{en ? 'Friend' : '친구'}</span>
           </button>
           <button
             type="button"
@@ -245,7 +263,7 @@ export default function App() {
             aria-controls="hud-right"
             onClick={() => setMobileSheetOpen((prev) => !prev)}
           >
-            <span aria-hidden="true">☰</span><span className="quick-label">{en ? 'Menu' : '메뉴'}</span>
+            <HudIcon name="menu" size={16} /><span className="quick-label">{en ? 'Menu' : '메뉴'}</span>
           </button>
         </div>
 
@@ -278,27 +296,62 @@ export default function App() {
 
           <div className="mobile-sheet-section-label">{en ? 'This game' : '이번 판'}</div>
           <button className="hud-btn" id="btn-reset" title={en ? 'Start a fresh game' : '새 판 시작'} onClick={() => setMobileSheetOpen(false)}>
-            {en ? '♻️ New game' : '♻️ 새 판'}
+            <HudIcon name="daily" size={14} /><span>{en ? 'New game' : '새 판'}</span>
           </button>
           <button className="hud-btn" id="btn-resign" title={en ? 'Resign this game' : '이번 판 기권하기'} onClick={() => setMobileSheetOpen(false)}>
-            {en ? '🏳️ Resign' : '🏳️ 기권'}
+            <HudIcon name="quest" size={14} /><span>{en ? 'Resign' : '기권'}</span>
           </button>
           <button className="hud-btn" id="btn-side-toggle" title={en ? 'Switch between White and Black' : '백/흑 바꾸기'} onClick={() => setMobileSheetOpen(false)}>
             {t.playAsBlack}
           </button>
 
           <div className="mobile-sheet-section-label">{en ? 'Game type' : '놀이 방식'}</div>
-          <button className={`hud-btn hud-btn-wide${contractOn ? ' active' : ''}`} id="btn-contract" aria-pressed={contractOn} title={en ? 'Crown Contract: first to fill two of three goals wins. Applies from the next new game.' : '왕관 계약전: 세 목표 가운데 둘을 먼저 채우면 이겨요. 다음 새 판부터 적용돼요.'} onClick={toggleContract}>
-            {en ? `👑 Crown Contract: ${contractOn ? 'On' : 'Off'}` : `👑 왕관 계약전: ${contractOn ? '켬' : '끔'}`}
-          </button>
-          {contractOn && (
+          <div className="mode-grid" role="group" aria-label={en ? 'Game type' : '놀이 방식'}>
+            <button
+              type="button"
+              className={`mode-card${playMode === 'contract' ? ' active' : ''}`}
+              id="btn-contract"
+              aria-pressed={playMode === 'contract'}
+              title={en ? 'Crown Contract: first to fill two of three goals wins' : '왕관 계약전: 세 목표 가운데 둘을 먼저 채우면 승리'}
+              onClick={() => choosePlayMode('contract')}
+            >
+              <HudIcon name="crown" size={16} />
+              <span>{en ? 'Contract' : '왕관 계약'}</span>
+              <small>{en ? '2 of 3 goals' : '목표 2개'}</small>
+            </button>
+            <button
+              type="button"
+              className={`mode-card${playMode === 'trio' ? ' active' : ''}`}
+              id="btn-trio"
+              aria-pressed={playMode === 'trio'}
+              title={en ? '3v3 Trio: three matching pieces each, first to capture two wins' : '3대3 스피드: 같은 말 셋으로 겨루어 둘 먼저 잡기'}
+              onClick={() => choosePlayMode('trio')}
+            >
+              <HudIcon name="lightning" size={16} />
+              <span>{en ? '3v3 Trio' : '3대3 스피드'}</span>
+              <small>{en ? 'First to 2' : '둘 잡기'}</small>
+            </button>
+            <button
+              type="button"
+              className={`mode-card${playMode === 'classic' ? ' active' : ''}`}
+              id="btn-classic"
+              aria-pressed={playMode === 'classic'}
+              title={en ? 'Classic chess rules' : '정통 체스 규칙으로 한 판'}
+              onClick={() => choosePlayMode('classic')}
+            >
+              <HudIcon name="trophy" size={16} />
+              <span>{en ? 'Classic' : '클래식'}</span>
+              <small>{en ? 'Standard' : '정통 체스'}</small>
+            </button>
+          </div>
+          {(playMode === 'contract' || contractOn) && (
             <button className="hud-btn hud-btn-wide" id="btn-daily" title={en ? 'Daily Contract: one contract a day, the same for everyone. Your first game of the day is recorded.' : '오늘의 계약: 하루에 하나, 모두 같은 계약 · 같은 상대. 그날의 첫 판이 기록에 남아요.'} onClick={() => { setMobileSheetOpen(false); (window as any).wizardChess?.startDaily?.(); }}>
-              {en ? '📅 Daily Contract' : '📅 오늘의 계약'}
+              <HudIcon name="daily" size={15} /><span>{en ? 'Daily Contract' : '오늘의 계약'}</span>
             </button>
           )}
-          {contractOn && (
+          {(playMode === 'contract' || contractOn) && (
             <button className="hud-btn hud-btn-wide" id="btn-rush" title={en ? 'Crown Rush: finish as many one-move crowns as you can in 60 seconds' : '왕관 러시: 한 수로 왕관을 완성하는 문제를 60초 동안 연달아'} onClick={() => { setMobileSheetOpen(false); (window as any).wizardChess?.startRush?.(); }}>
-              {en ? '⚡ Crown Rush · 60s' : '⚡ 왕관 러시 · 60초'}
+              <HudIcon name="lightning" size={15} /><span>{en ? 'Crown Rush · 60s' : '왕관 러시 · 60초'}</span>
             </button>
           )}
           <div className="mobile-sheet-section-label">{en ? 'View' : '보기'}</div>
@@ -309,13 +362,13 @@ export default function App() {
 
           <div className="mobile-sheet-section-label">{en ? 'More' : '더 보기'}</div>
           <button type="button" className="hud-btn" id="btn-looks" onClick={() => { setLookOpen(true); setMobileSheetOpen(false); }} title={en ? 'Looks only; the moves stay the same' : '외형만 바뀌고 수는 같습니다'}>
-            {en ? '🎨 Looks' : '🎨 외형'}
+            <HudIcon name="looks" size={15} /><span>{en ? 'Looks' : '외형'}</span>
           </button>
           <button className="hud-btn" id="btn-settings" onClick={() => { setSettingsOpen(true); setMobileSheetOpen(false); }}>
-            {en ? '⚙️ Settings' : '⚙️ 설정'}
+            <HudIcon name="settings" size={15} /><span>{en ? 'Settings' : '설정'}</span>
           </button>
           <button type="button" className="hud-btn" id="btn-lang-toggle" onClick={handleToggleLang} title={lang === 'ko' ? 'Switch to English' : '한국어로 전환'}>
-            🌐 {t.langSwitchLabel}
+            {t.langSwitchLabel}
           </button>
           <button className="hud-btn" id="btn-hide-ui" title={t.hideUi} onClick={() => setMobileSheetOpen(false)}>
             {t.hideUi}
@@ -366,7 +419,8 @@ export default function App() {
       <CardLayer open={cardsOpen} onOpen={() => setCardsOpen(true)} onClose={() => setCardsOpen(false)} lang={lang === 'en' ? 'en' : 'ko'} />
       {lastGame && !villageOpen && (
         <button type="button" className="village-toast" id="village-toast" onClick={openVillage}>
-          🌱 심기 → ♟ 한 판 ✓ → 🧺 거두기 {gainText(lastGame)} — 섬으로
+          <HudIcon name="village" size={15} />
+          <span>{en ? `Game done \u2713 \u2192 Harvest ${gainText(lastGame)} \u2014 Island` : `심기 \u2192 한 판 \u2713 \u2192 거두기 ${gainText(lastGame)} \u2014 섬으로`}</span>
         </button>
       )}
       {villageMounted && <Suspense fallback={null}><VillageView open={villageOpen} onClose={closeVillage} lang={lang === 'en' ? 'en' : 'ko'} summary={lastGame} dive={diving} /></Suspense>}

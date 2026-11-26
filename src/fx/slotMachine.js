@@ -35,7 +35,10 @@ export const slotBounce = (u) => (u <= 0 || u >= 0.45 ? 0 : 0.16 * Math.exp(-u *
 export const slotTarget = (type) => 40 + Math.max(0, SLOT_ORDER.indexOf(type));
 
 const NAMES = { p: '미어캣', n: '캥거루', b: '판다', r: '코뿔소', q: '호랑이' };
+const NAMES_EN = { p: 'Meerkat', n: 'Kangaroo', b: 'Panda', r: 'Rhino', q: 'Tiger' };
 const ANIMALS = { p: 'meerkat', n: 'kangaroo', b: 'panda', r: 'rhino', q: 'tiger' };
+const isEnDoc = () => typeof document !== 'undefined' && document.documentElement.lang === 'en';
+const tName = (t) => (isEnDoc() ? NAMES_EN[t] : NAMES[t]) || '';
 const GLYPHS = { p: '♟', n: '♞', b: '♝', r: '♜', q: '♛' };
 // 판 위 보석 · HUD 와 같은 색(src/fx/crownGems.js)
 const GEM_COLORS = { p: '#ffc233', n: '#35d6b8', b: '#a877ff', r: '#ff7a5c', q: '#ff7ec0' };
@@ -79,10 +82,10 @@ const CSS = `
 #slot-machine .sm-strip { position: absolute; left: 0; right: 0; top: 0; will-change: transform; }
 #slot-machine .sm-reel.fast .sm-strip { filter: blur(0.13em); }
 #slot-machine .sm-tile { position: relative; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; }
-#slot-machine .sm-face { position: relative; width: 84%; aspect-ratio: 1; border-radius: 20%; background-color: #cfeaff; box-shadow: 0 0 0 0.14em #c98a2b, 0 0.14em 0.3em rgba(0, 0, 0, 0.35); }
-#slot-machine .sm-pic { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; }
-/* 카드 그림(400×560)의 가운데 — 나무 틀 안쪽의 동물만 보이게 172% 로 키워 자른다 */
-#slot-machine .sm-pic img { position: absolute; left: -36%; top: -50.7%; width: 172%; height: auto; max-width: none; pointer-events: none; }
+#slot-machine .sm-face { position: relative; width: 84%; aspect-ratio: 1; border-radius: 20%; background: radial-gradient(circle at 50% 34%, #fff8df, #8edce9 88%); box-shadow: 0 0 0 0.14em #c98a2b, 0 0.14em 0.3em rgba(0, 0, 0, 0.35); }
+#slot-machine .sm-pic { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; display: flex; align-items: flex-end; justify-content: center; }
+/* 투명 배경 3D 토이 초상(packs/legend/slot/<동물>.webp) */
+#slot-machine .sm-pic img { width: 92%; height: 92%; object-fit: contain; transform: translateY(3%); pointer-events: none; filter: drop-shadow(0 0.08em 0.14em rgba(20, 24, 32, 0.32)); }
 #slot-machine .sm-glyph { position: absolute; right: -0.25em; bottom: -0.25em; width: 1.55em; height: 1.55em; border-radius: 50%; display: flex; align-items: center; justify-content: center;
   font-size: 0.95em; line-height: 1; color: #fff; background: #2b1d10; box-shadow: 0 0 0 0.1em #ffcf5a; }
 #slot-machine .sm-shade { position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
@@ -172,14 +175,14 @@ const el = (tag, cls, text) => {
  * `sound(name, pitch)` 는 소리(없어도 된다). `artBase` 는 카드 그림 폴더.
  * 돌려주는 것은 예전 소라 릴과 같은 모양(play · skip · update · active · revealing · state)에 pull · waiting · busy · cancel 을 더했다.
  */
-export function createSlotMachine({ sound = () => {}, artBase = './packs/legend/cards/' } = {}) {
+export function createSlotMachine({ sound = () => {}, artBase = './packs/legend/slot/' } = {}) {
   if (!document.getElementById('slot-machine-css')) {
     const style = el('style');
     style.id = 'slot-machine-css';
     style.textContent = CSS;
     document.head.appendChild(style);
   }
-  const art = (type) => `${artBase}${ANIMALS[type]}_0.webp`;
+  const art = (type) => `${artBase}${ANIMALS[type]}.webp`;
   for (const type of SLOT_ORDER) { const img = new Image(); img.src = art(type); img.decode?.().catch(() => {}); }   // 미리 받아 풀어 둔다
 
   const root = el('div');
@@ -367,11 +370,11 @@ export function createSlotMachine({ sound = () => {}, artBase = './packs/legend/
         r.reel.classList.add('stopped');
         // 잭팟은 칸마다의 수량 대신 동물 이름만 — 「몇 마리 사냥」은 안내 띠가 말한다
         r.count.textContent = jackpot ? '' : `×${goal.count}`;
-        plateEls[i].textContent = jackpot ? NAMES[goal.type] : `${NAMES[goal.type]} ×${goal.count}`;
+        plateEls[i].textContent = jackpot ? tName(goal.type) : `${tName(goal.type)} ×${goal.count}`;
         plateEls[i].classList.add('on');
         const spinning = reels.filter((x) => !x.stopped).length;
         if (!reduced) sparks(r.reel, spinning ? 6 : 14, GEM_COLORS[goal.type] || '#ffd24a', spinning ? 5 : 8);
-        if (spinning === 1) msg.textContent = jackpot ? '같은 말이 둘…! 설마?!' : '두근두근… 마지막 하나!';
+        if (spinning === 1) msg.textContent = isEnDoc() ? (jackpot ? 'Two matching…?!' : 'Hold on… last one!') : (jackpot ? '같은 말이 둘…! 설마?!' : '두근두근… 마지막 하나!');
         if (onStop) onStop(i, goal);
         if (!spinning) win();
       }
@@ -379,16 +382,19 @@ export function createSlotMachine({ sound = () => {}, artBase = './packs/legend/
   }
 
   function win() {
+    const en = isEnDoc();
     setPhase('done');
     root.classList.add('win');
-    msg.textContent = jackpot ? `🎰 잭팟! ${NAMES[srcGoals[0].type]} ${joker ? srcGoals[1].count : srcGoals[0].count + srcGoals[1].count}마리 사냥 — 보상 2배` : '🎯 표적 확정! 먼저 둘을 잡으면 왕관 완성';
+    msg.textContent = en
+      ? (jackpot ? `🎰 JACKPOT! Hunt ${joker ? srcGoals[1].count : srcGoals[0].count + srcGoals[1].count} ${tName(srcGoals[0].type)} — 2× prize` : '🎯 Targets set! Fill two first to forge your crown')
+      : (jackpot ? `🎰 잭팟! ${tName(srcGoals[0].type)} ${joker ? srcGoals[1].count : srcGoals[0].count + srcGoals[1].count}마리 사냥 — 보상 2배` : '🎯 표적 확정! 먼저 둘을 잡으면 왕관 완성');
     // 잭팟이 아니고 아직 다시 돌리지 않았으면 고를 시간을 준다
     choosing = Boolean(offer && !respun && !jackpot);
     if (choosing) {
       held = false;
       lock = null;
       endAt = t + SLOT_CHOICE_SEC;
-      msg.textContent = '🎯 표적 확정! 아쉬우면 한 칸 잠그고 한 번 더';
+      msg.textContent = en ? '🎯 Targets set! Lock one reel & respin, or go!' : '🎯 표적 확정! 아쉬우면 한 칸 잠그고 한 번 더';
       root.classList.add('choice');
       showChoice();
       keepBtn.focus({ preventScroll: true });
@@ -405,25 +411,29 @@ export function createSlotMachine({ sound = () => {}, artBase = './packs/legend/
   }
 
   function showChoice() {
+    const en = isEnDoc();
     for (const [i, r] of reels.entries()) {
       r.reel.classList.toggle('locked', lock === i);
       r.reel.classList.toggle('nolock', !offer?.lockable?.[i]);
       r.reel.disabled = false;
-      r.reel.setAttribute('aria-label', `${plateEls[i].textContent} ${offer?.lockable?.[i] ? '잠금' : '잠금 불가'}`);
+      r.reel.setAttribute('aria-label', `${plateEls[i].textContent} ${offer?.lockable?.[i] ? (en ? 'Lock' : '잠금') : (en ? 'Locked' : '잠금 불가')}`);
       r.reel.setAttribute('aria-pressed', String(lock === i));
     }
     respinBtn.innerHTML = '';
-    respinBtn.append(lock == null ? '🔁 셋 다 다시' : '🔁 나머지 둘 다시', ' ', el('small', '', '도토리 −30%'));
+    respinBtn.append(en ? (lock == null ? '🔁 Respin all 3' : '🔁 Respin other 2') : (lock == null ? '🔁 셋 다 다시' : '🔁 나머지 둘 다시'), ' ', el('small', '', en ? 'Acorns −30%' : '도토리 −30%'));
     keepBtn.classList.toggle('held', held);
     keepFill.style.display = held ? 'none' : '';
   }
   /** 고르는 중에 릴을 누른다: 그 칸을 잠그거나 푼다(한 칸만). 잠가도 갈 세트가 없는 칸은 못 잠근다. */
   function lockReel(i) {
     if (!choosing || !reels[i]) return false;
+    const en = isEnDoc();
     held = true;
-    if (!offer.lockable?.[i]) { msg.textContent = '이 칸은 잠가도 바꿀 표적이 없어요'; showChoice(); return false; }
+    if (!offer.lockable?.[i]) { msg.textContent = en ? 'This reel has no alternate target set' : '이 칸은 잠가도 바꿀 표적이 없어요'; showChoice(); return false; }
     lock = lock === i ? null : i;
-    msg.textContent = lock == null ? '잠금을 풀었어요 — 셋 다 다시 돌릴 수 있어요' : `🔒 ${NAMES[goals[i].type]}는 그대로 — 나머지 둘을 다시!`;
+    msg.textContent = en
+      ? (lock == null ? 'Unlocked — respin all three' : `🔒 ${tName(goals[i].type)} locked — respin the rest!`)
+      : (lock == null ? '잠금을 풀었어요 — 셋 다 다시 돌릴 수 있어요' : `🔒 ${tName(goals[i].type)}는 그대로 — 나머지 둘을 다시!`);
     sound('slotTick', lock == null ? 0.8 : 1.3);
     showChoice();
     return true;
@@ -441,7 +451,7 @@ export function createSlotMachine({ sound = () => {}, artBase = './packs/legend/
   function respin() {
     if (!choosing) return false;
     const next = offer.pick(lock);
-    if (!next?.set) { msg.textContent = '지금은 다시 돌릴 수 없어요'; return false; }
+    if (!next?.set) { msg.textContent = isEnDoc() ? 'Cannot respin right now' : '지금은 다시 돌릴 수 없어요'; return false; }
     respun = true;
     choosing = false;
     root.classList.remove('choice', 'win', 'shake');
@@ -484,7 +494,7 @@ export function createSlotMachine({ sound = () => {}, artBase = './packs/legend/
     lever.classList.remove('pulled');
     void lever.offsetWidth;
     lever.classList.add('pulled');
-    msg.textContent = '한 번 더… 돌아간다!';
+    msg.textContent = isEnDoc() ? 'Spinning again…!' : '한 번 더… 돌아간다!';
     sound('slotLever', 1.12);
     setPhase('spin');
     skipBtn.focus({ preventScroll: true });
@@ -496,6 +506,12 @@ export function createSlotMachine({ sound = () => {}, artBase = './packs/legend/
    * `opts.respin` = { lockable, pick } 을 주면 멈춘 뒤 「잠그고 다시 돌리기」를 고를 수 있다.
    */
   function play(set, stop = null, opts = {}) {
+    const en = isEnDoc();
+    title.textContent = en ? 'Crown Slot' : '왕관 슬롯';
+    pullBtn.textContent = en ? 'Pull Lever' : '레버 당기기';
+    skipBtn.textContent = en ? 'Skip' : '결과 바로 보기';
+    keepBtn.lastChild.textContent = en ? 'Start Now' : '이대로 시작';
+    lever.setAttribute('aria-label', en ? 'Pull lever' : '레버 당기기');
     if (phase === 'idle' && !root.contains(document.activeElement)) previousFocus = document.activeElement;
     srcGoals = set.goals.slice(0, 3);
     goals = srcGoals.map((g, index) => ({ ...g, index }));
@@ -518,14 +534,16 @@ export function createSlotMachine({ sound = () => {}, artBase = './packs/legend/
     cab.style.removeProperty('--lx');
     cab.style.removeProperty('--ly');
     lever.classList.remove('pulled');
-    msg.textContent = opts.pot > 0 ? `🌰 쌓인 판돈 ${opts.pot} — 이번 판을 이기면 다 가져가요!` : '레버를 당겨 이번 판에 잡을 말 셋을 뽑아요!';
+    msg.textContent = opts.pot > 0
+      ? (en ? `🌰 Carried pot ${opts.pot} — win to take it all!` : `🌰 쌓인 판돈 ${opts.pot} — 이번 판을 이기면 다 가져가요!`)
+      : (en ? 'Pull the lever to spin three match targets!' : '레버를 당겨 이번 판에 잡을 말 셋을 뽑아요!');
     for (const [i, r] of reels.entries()) {
       r.stopped = false;
       r.last = -1;
       r.target = slotTarget(goals[i].type);
       r.reel.classList.remove('stopped', 'fast', 'locked', 'nolock');
       r.reel.removeAttribute('aria-pressed');
-      r.reel.setAttribute('aria-label', `표적 ${i + 1}`);
+      r.reel.setAttribute('aria-label', en ? `Target ${i + 1}` : `표적 ${i + 1}`);
       r.count.textContent = '';
       plateEls[i].textContent = '—';
       plateEls[i].classList.remove('on');
@@ -550,7 +568,7 @@ export function createSlotMachine({ sound = () => {}, artBase = './packs/legend/
     lever.classList.remove('pulled');
     void lever.offsetWidth;
     lever.classList.add('pulled');
-    msg.textContent = '돌아간다…!';
+    msg.textContent = isEnDoc() ? 'Spinning…!' : '돌아간다…!';
     sound('slotLever', 1);
     setPhase('spin');
     skipBtn.focus({ preventScroll: true });
@@ -624,8 +642,20 @@ export function createSlotMachine({ sound = () => {}, artBase = './packs/legend/
   respinBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); respin(); });
   for (const [i, r] of reels.entries()) r.reel.addEventListener('click', (e) => { if (!choosing) return; e.preventDefault(); e.stopPropagation(); lockReel(i); });
 
+  function refreshLang() {
+    const en = isEnDoc();
+    title.textContent = en ? 'Crown Slot' : '왕관 슬롯';
+    pullBtn.textContent = en ? 'Pull Lever' : '레버 당기기';
+    skipBtn.textContent = en ? 'Skip' : '결과 바로 보기';
+    if (keepBtn.lastChild) keepBtn.lastChild.textContent = en ? 'Start Now' : '이대로 시작';
+    lever.setAttribute('aria-label', en ? 'Pull lever' : '레버 당기기');
+    for (const [i, r] of reels.entries()) r.reel.setAttribute('aria-label', en ? `Target ${i + 1}` : `표적 ${i + 1}`);
+    if (phase === 'wait') msg.textContent = en ? 'Pull the lever to spin three match targets!' : '레버를 당겨 이번 판에 잡을 말 셋을 뽑아요!';
+    if (choosing) showChoice();
+  }
+
   return {
-    play, pull, skip, cancel, update, keep, respin, lockReel,
+    play, pull, skip, cancel, update, keep, respin, lockReel, refreshLang,
     /** 멈춘 뒤 「이대로 · 다시」를 고르는 중인가. */
     choosing: () => choosing,
     /** 레버를 당긴 뒤 기계가 다 빠질 때까지. */

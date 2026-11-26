@@ -94,23 +94,41 @@ body.contract-hud-wide .card-note { left: 160px; }
 `;
 
 export const HINT_TEXT = '보석 둘로 왕관을 먼저 완성하면 승리! 상대 왕을 제압해도 이겨요.';
+export const HINT_TEXT_EN = 'First to fill two crown gems wins! Checkmate also wins.';
 export const HINT_SEC = 5;
+
+const NAMES_EN = { p: 'Meerkat', n: 'Kangaroo', b: 'Panda', r: 'Rhino', q: 'Tiger' };
+const isEnDoc = (d = typeof document !== 'undefined' ? document : null) => d?.documentElement?.lang === 'en';
+const pieceName = (t, en = false) => (en ? NAMES_EN[t] : NAMES[t]) || '';
 
 /** 남은 내 차례 수: 남은 반수 가운데 내가 둘 몫. `turn` 은 지금 둘 색. */
 export function turnsLeftFor(pliesLeft, turn, color) {
   return turn === color ? Math.ceil(pliesLeft / 2) : Math.floor(pliesLeft / 2);
 }
 
-const goalWord = (g) => `${NAMES[g.type]}${g.count > 1 ? ` ×${g.count}` : ''}`;
+const goalWord = (g, en = false) => `${pieceName(g.type, en)}${g.count > 1 ? ` ×${g.count}` : ''}`;
 // 조커 세트의 첫 칸은 조커 ★ 가 채운 칸이다
-const cellWord = (set, g, i) => (set.joker && i === 0 ? '조커 ★' : goalWord(g));
-const filled = (set, side) => set.goals.map((g, i) => (side.counts[i] >= g.count ? cellWord(set, g, i) : null)).filter(Boolean).join(' · ');
+const cellWord = (set, g, i, en = false) => (set.joker && i === 0 ? (en ? 'Joker ★' : '조커 ★') : goalWord(g, en));
+const filled = (set, side, en = false) => set.goals.map((g, i) => (side.counts[i] >= g.count ? cellWord(set, g, i, en) : null)).filter(Boolean).join(' · ');
 
 /**
  * 끝난 까닭 한 문장(IR-0) — 내 쪽에서 본 말로, 실제로 채운 목표를 적는다.
  * `end` = { reason, result('win'|'loss'|'draw'), mine, theirs } · mine/theirs 는 contractProgress 의 한쪽({ counts, done }).
  */
-export function resultLine(set, { reason, result, mine, theirs }) {
+export function resultLine(set, { reason, result, mine, theirs }, en = isEnDoc()) {
+  if (en) {
+    const score = `${mine.done}–${theirs.done} gems`;
+    if (reason === 'checkmate') return result === 'win' ? 'Checkmate! You subdued the rival king.' : 'Checkmate! Your king fell.';
+    if (reason === 'hill') return result === 'win' ? 'Held the Joker square twice to claim the Joker Crown.' : 'Rival held the Joker square twice.';
+    if (reason === 'contract') return result === 'win' ? `Completed the crown first with ${filled(set, mine, true)}.` : `Rival completed the crown first with ${filled(set, theirs, true)}.`;
+    if (reason === 'limit') return result === 'win' ? `24 turns up — won ${score}.` : result === 'loss' ? `24 turns up — lost ${score}.` : `24 turns up — tied ${score}.`;
+    if (reason === 'resign') return 'You resigned.';
+    if (reason === 'kings') return 'Draw — only kings remain.';
+    if (reason === 'stalemate') return 'Draw by stalemate.';
+    if (reason === 'threefold') return 'Draw by threefold repetition.';
+    if (reason === 'fifty') return 'Draw by the 50-move rule.';
+    return result === 'win' ? 'You win!' : result === 'loss' ? 'Defeat.' : 'Draw.';
+  }
   // 「0으로 · 1로 · 2로」 — 끝 숫자의 받침에 맞춘다
   const score = `보석 ${mine.done} 대 ${theirs.done}${[0, 3, 6].includes(theirs.done % 10) ? '으' : ''}`;
   if (reason === 'checkmate') return result === 'win' ? '상대 왕을 제압해 이겼어요.' : '내 왕이 제압당했어요.';
@@ -193,21 +211,22 @@ export function createContractHud(doc = document) {
    */
   function finish(end) {
     if (!set) return;
+    const en = isEnDoc(doc);
     dropResult();
     root.classList.add('done');
     noteRoom(null);
     const box = el('div', 'contract-result');
     box.id = 'contract-result';
-    const line = resultLine(set, end);
+    const line = resultLine(set, end, en);
     box.classList.toggle('wagered', slotsNow > CROWN_SLOTS);
     const score = el('div', 'cr-score');
-    for (const [who, side, color] of [['내 왕관', end.mine, me], ['상대', end.theirs, me === 'w' ? 'b' : 'w']]) {
+    for (const [who, side, color] of [[en ? 'My Crown' : '내 왕관', end.mine, me], [en ? 'Rival' : '상대', end.theirs, me === 'w' ? 'b' : 'w']]) {
       const part = el('span', '', who);
       const row = crownRow(slotsNow);
       row.paint(gemTypes(side, end.gems?.[color]), false);
-      const box = el('span', 'cr-gems');
-      box.append(...row.gems);
-      part.appendChild(box);
+      const gemWrap = el('span', 'cr-gems');
+      gemWrap.append(...row.gems);
+      part.appendChild(gemWrap);
       score.appendChild(part);
     }
     const goals = el('div', 'cr-goals');
@@ -215,13 +234,15 @@ export function createContractHud(doc = document) {
       const chip = el('div', 'cr-goal');
       chip.classList.toggle('mine-done', end.mine.counts[i] >= g.count);
       chip.classList.toggle('theirs-done', end.theirs.counts[i] >= g.count);
-      chip.append(el('span', '', set.joker && i === 0 ? cellWord(set, g, i) : `${GLYPHS[g.type]} ${goalWord(g)}`), el('small', '', `나 ${end.mine.counts[i]}/${g.count} · 상대 ${end.theirs.counts[i]}/${g.count}`));
+      chip.append(el('span', '', set.joker && i === 0 ? cellWord(set, g, i, en) : `${GLYPHS[g.type]} ${goalWord(g, en)}`), el('small', '', en ? `Me ${end.mine.counts[i]}/${g.count} · Foe ${end.theirs.counts[i]}/${g.count}` : `나 ${end.mine.counts[i]}/${g.count} · 상대 ${end.theirs.counts[i]}/${g.count}`));
       goals.appendChild(chip);
     });
     box.append(el('div', 'cr-line', line), score, goals);
     // 판돈 이월: 비긴 판은 받지 않고 쌓인다. 이기면 쌓인 것까지, 지면 사라진다.
-    if (end.carried > 0) { const pay = el('div', 'cr-pay', `🌰 판돈 ${end.carried} — 다음 판을 이기면 다 가져가요`); pay.id = 'contract-pay'; box.appendChild(pay); }
-    if (end.coins > 0) { const pay = el('div', 'cr-pay', `${end.pot > 0 ? `🏆 쌓인 판돈 +${end.pot} 포함 · ` : ''}${end.lostPot > 0 ? `쌓인 판돈 ${end.lostPot}은 상대에게 · ` : ''}${end.wager && end.result === 'win' && end.reason === 'contract' ? '🔥 판 키우기 성공 2배 · ' : ''}${end.jackpot ? '🎰 잭팟 판 2배 · ' : ''}${end.respun ? '🔁 다시 돌린 판 −30% · ' : ''}🌰 도토리 +${end.coins}${end.work > 0 ? ` · 🔨 공방 진도 +${end.work}일` : ''}`); pay.id = 'contract-pay'; box.appendChild(pay); }
+    if (end.carried > 0) { const pay = el('div', 'cr-pay', en ? `🌰 Pot ${end.carried} — win next game to claim all` : `🌰 판돈 ${end.carried} — 다음 판을 이기면 다 가져가요`); pay.id = 'contract-pay'; box.appendChild(pay); }
+    if (end.coins > 0) { const pay = el('div', 'cr-pay', en
+      ? `${end.pot > 0 ? `🏆 Carried pot +${end.pot} · ` : ''}${end.lostPot > 0 ? `Pot ${end.lostPot} to rival · ` : ''}${end.wager && end.result === 'win' && end.reason === 'contract' ? '🔥 Double Down 2× · ' : ''}${end.jackpot ? '🎰 Jackpot 2× · ' : ''}${end.respun ? '🔁 Respun −30% · ' : ''}🌰 Acorns +${end.coins}${end.work > 0 ? ` · 🔨 Craft +${end.work}d` : ''}`
+      : `${end.pot > 0 ? `🏆 쌓인 판돈 +${end.pot} 포함 · ` : ''}${end.lostPot > 0 ? `쌓인 판돈 ${end.lostPot}은 상대에게 · ` : ''}${end.wager && end.result === 'win' && end.reason === 'contract' ? '🔥 판 키우기 성공 2배 · ' : ''}${end.jackpot ? '🎰 잭팟 판 2배 · ' : ''}${end.respun ? '🔁 다시 돌린 판 −30% · ' : ''}🌰 도토리 +${end.coins}${end.work > 0 ? ` · 🔨 공방 진도 +${end.work}일` : ''}`); pay.id = 'contract-pay'; box.appendChild(pay); }
     if (end.note) box.appendChild(el('div', 'cr-note', end.note));
     // 오늘의 계약: 그날 첫 판의 칸 줄(여덟 칸씩)과 내보내기 단추. 다시 둔 판이면 「연습」이라고 말한다.
     if (end.daily) {
@@ -229,17 +250,21 @@ export function createContractHud(doc = document) {
       const wrap = el('div', 'cr-daily');
       wrap.id = 'contract-daily';
       const day = d.key.slice(5).replace('-', '/');
-      wrap.appendChild(el('div', 'cr-daily-head', `📅 오늘의 계약 ${day}${d.streak > 1 ? ` · 🔥 ${d.streak}일째` : ''}${d.first ? '' : ' · 연습(기록은 첫 판)'}`));
+      wrap.appendChild(el('div', 'cr-daily-head', en
+        ? `📅 Daily ${day}${d.streak > 1 ? ` · 🔥 ${d.streak}d streak` : ''}${d.first ? '' : ' · Practice (1st game recorded)'}`
+        : `📅 오늘의 계약 ${day}${d.streak > 1 ? ` · 🔥 ${d.streak}일째` : ''}${d.first ? '' : ' · 연습(기록은 첫 판)'}`));
       const cells = el('div', 'cr-daily-cells');
       const chars = Array.from(d.cells);
       for (let i = 0; i < chars.length; i += 8) cells.appendChild(el('div', '', chars.slice(i, i + 8).join('')));
       wrap.appendChild(cells);
-      const share = el('button', 'cr-share', '📋 결과 복사 · 공유');
+      const share = el('button', 'cr-share', en ? '📋 Copy / Share' : '📋 결과 복사 · 공유');
       share.type = 'button';
       share.id = 'contract-share';
       share.addEventListener('click', async () => {
         const r = await d.share();
-        share.textContent = r?.ok ? (r.how === 'share' ? '✅ 보냈어요' : '✅ 복사했어요 — 붙여 넣어 보내세요') : '복사하지 못했어요';
+        share.textContent = r?.ok
+          ? (en ? (r.how === 'share' ? '✅ Shared!' : '✅ Copied to clipboard') : (r.how === 'share' ? '✅ 보냈어요' : '✅ 복사했어요 — 붙여 넣어 보내세요'))
+          : (en ? 'Copy failed' : '복사하지 못했어요');
         share.classList.toggle('done', Boolean(r?.ok));
       });
       wrap.appendChild(share);
@@ -247,7 +272,7 @@ export function createContractHud(doc = document) {
     }
     // 놓친 왕관(IR-3): 이 판에서 실제로 지나친 결정타가 있을 때만. 누르면 그 국면이 연습으로 열린다.
     if (end.missed) {
-      const again = el('button', 'cr-missed', '👑 놓친 왕관 다시 보기');
+      const again = el('button', 'cr-missed', en ? '👑 Review Missed Crown' : '👑 놓친 왕관 다시 보기');
       again.type = 'button';
       again.addEventListener('click', () => end.missed());
       box.appendChild(again);
@@ -267,6 +292,7 @@ export function createContractHud(doc = document) {
   }
 
   function show(nextSet, myColor, wide, rival = '') {
+    const en = isEnDoc(doc);
     dropResult();
     noteRoom(wide);
     set = nextSet;
@@ -278,27 +304,27 @@ export function createContractHud(doc = document) {
     const head = el('div', 'ch-head');
     myCrown = crownRow();
     theirCrown = crownRow();
-    const mineEl = el('span', 'ch-crown', '내 왕관');
+    const mineEl = el('span', 'ch-crown', en ? 'My Crown' : '내 왕관');
     mineEl.append(...myCrown.gems);
     // 상대 단계 이름(IR-1)은 상대 왕관 앞에 붙는다: 「입문 상대 ◇◇」
-    const theirsEl = el('span', 'ch-crown theirs', rival ? `${rival} 상대` : '상대');
+    const theirsEl = el('span', 'ch-crown theirs', en ? (rival ? `${rival}` : 'Rival') : (rival ? `${rival} 상대` : '상대'));
     theirsEl.append(...theirCrown.gems);
-    head.append(mineEl, theirsEl, el('span', 'ch-fire', '🔥 보석 셋!'), (hillEl = el('span', 'ch-hill', '')), (turnsEl = el('span', 'ch-turns', '')));
+    head.append(mineEl, theirsEl, el('span', 'ch-fire', en ? '🔥 3 Gems!' : '🔥 보석 셋!'), (hillEl = el('span', 'ch-hill', '')), (turnsEl = el('span', 'ch-turns', '')));
     rivalName = rival;
     root.appendChild(head);
     goalEls = set.goals.map((g, i) => {
       const box = el('div', 'ch-goal');
       const rows = el('div', 'ch-rows');
       const mine = el('div', 'ch-row');
-      mine.appendChild(el('span', 'ch-who', '나'));
+      mine.appendChild(el('span', 'ch-who', en ? 'Me' : '나'));
       const pips = Array.from({ length: g.count }, () => mine.appendChild(el('span', 'ch-pip')));
       const theirs = el('div', 'ch-row');
-      theirs.appendChild(el('span', 'ch-who', '상대'));
+      theirs.appendChild(el('span', 'ch-who', en ? 'Foe' : '상대'));
       const dots = Array.from({ length: g.count }, () => theirs.appendChild(el('span', 'ch-dot')));
       rows.append(mine, theirs);
       // 조커 세트의 첫 칸은 조커가 채운 칸이다
       const jokerCell = Boolean(set.joker) && i === 0;
-      box.append(el('span', 'ch-glyph', jokerCell ? GLYPHS.j : GLYPHS[g.type]), el('span', 'ch-name', jokerCell ? '조커 ★' : `${NAMES[g.type]} ×${g.count}`), rows);
+      box.append(el('span', 'ch-glyph', jokerCell ? GLYPHS.j : GLYPHS[g.type]), el('span', 'ch-name', jokerCell ? (en ? 'Joker ★' : '조커 ★') : `${pieceName(g.type, en)} ×${g.count}`), rows);
       root.appendChild(box);
       return { box, pips, dots };
     });
@@ -306,11 +332,11 @@ export function createContractHud(doc = document) {
     wagerBtn = el('button', 'ch-wager');
     wagerBtn.type = 'button';
     wagerBtn.id = 'contract-wager';
-    wagerBtn.append('🔥 판 키우기', el('small', '', '둘 다 보석 셋 · 이기면 2배'));
+    wagerBtn.append(en ? '🔥 Double Down' : '🔥 판 키우기', el('small', '', en ? 'Both 3 gems · 2× prize' : '둘 다 보석 셋 · 이기면 2배'));
     wagerBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); if (wagerFn) wagerFn(); });
     wagerBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
     root.appendChild(wagerBtn);
-    hintEl = el('div', 'ch-hint', HINT_TEXT);
+    hintEl = el('div', 'ch-hint', en ? HINT_TEXT_EN : HINT_TEXT);
     root.appendChild(hintEl);
   }
 
@@ -319,7 +345,7 @@ export function createContractHud(doc = document) {
   }
 
   /** 규칙 한 줄을 잠깐 띄운다(릴이 끝난 뒤 한 번). */
-  function hint(seconds = HINT_SEC, text = HINT_TEXT) {
+  function hint(seconds = HINT_SEC, text = isEnDoc(doc) ? HINT_TEXT_EN : HINT_TEXT) {
     if (!hintEl) return;
     hintEl.textContent = text;
     hintLeft = seconds;
@@ -329,6 +355,7 @@ export function createContractHud(doc = document) {
   /** 진도와 남은 차례. `progress` 는 contractProgress, `turn` 은 지금 둘 색. */
   function update(progress, pliesLeft, turn, gems = null, extra = {}) {
     if (!set || !progress) return;
+    const en = isEnDoc(doc);
     slotsNow = Math.min(CROWN_MAX, Math.max(CROWN_SLOTS, progress.need?.[me] || CROWN_SLOTS));
     root.classList.toggle('wagered', slotsNow > CROWN_SLOTS);
     myCrown?.grow(slotsNow);
@@ -336,7 +363,7 @@ export function createContractHud(doc = document) {
     root.classList.toggle('can-wager', Boolean(extra.wagerOpen));
     // 조커 낙하(연장): 누가 조커 칸에서 몇 번 버텼는지
     root.classList.toggle('overtime', Boolean(extra.hill));
-    if (hillEl) hillEl.textContent = !extra.hill ? '' : !extra.hill.held ? '★ 연장 · 조커 칸 비었음' : `★ ${extra.hill.held.color === me ? '내 말' : '상대'} 버팀 ${extra.hill.held.count}/${extra.hill.need}`;
+    if (hillEl) hillEl.textContent = !extra.hill ? '' : !extra.hill.held ? (en ? '★ OT · Joker square open' : '★ 연장 · 조커 칸 비었음') : (en ? `★ ${extra.hill.held.color === me ? 'Mine' : 'Foe'} holds ${extra.hill.held.count}/${extra.hill.need}` : `★ ${extra.hill.held.color === me ? '내 말' : '상대'} 버팀 ${extra.hill.held.count}/${extra.hill.need}`);
     const mine = progress[me];
     const theirs = progress[me === 'w' ? 'b' : 'w'];
     myCrown?.paint(gemTypes(mine, gems?.[me]));
@@ -348,7 +375,7 @@ export function createContractHud(doc = document) {
       g.box.classList.toggle('theirs-done', theirs.counts[i] >= set.goals[i].count);
     });
     const left = turnsLeftFor(pliesLeft, turn, me);
-    turnsEl.textContent = extra.hill ? `연장 ${left}` : `남은 차례 ${left}`;
+    turnsEl.textContent = extra.hill ? (en ? `OT ${left}` : `연장 ${left}`) : (en ? `${left} left` : `남은 차례 ${left}`);
     turnsEl.classList.toggle('low', left <= 5);
     last = { hill: extra.hill ? hillEl?.textContent || '' : null, mine: mine.counts.slice(), theirs: theirs.counts.slice(), mineDone: mine.done, theirsDone: theirs.done, turnsLeft: left, slots: slotsNow, canWager: Boolean(extra.wagerOpen),
       crown: { mine: myCrown.gems.map((g) => g.textContent || null), theirs: theirCrown.gems.map((g) => g.textContent || null) } };

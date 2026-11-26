@@ -39,11 +39,8 @@ const engine = () => (window as any).wizardChess;
 // chess.js piece letters to the engine's piece names (the bounty notes name the animal).
 const PIECE_OF: Record<string, string> = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
 
-// 을/를 by the last syllable's final consonant.
-function objectParticle(word: string) {
-  const code = word.charCodeAt(word.length - 1) - 0xac00;
-  return code >= 0 && code < 11172 && code % 28 ? '을' : '를';
-}
+import { josa } from '../shared/ko.js';
+const objectParticle = (word: string) => josa(word, '을', '를');
 
 // Today's quests from the save, brought up to the device's day (quests.js). Rolls come from the day, not the game.
 function todayQuests() {

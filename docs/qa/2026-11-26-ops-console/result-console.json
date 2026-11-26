@@ -1,0 +1,176 @@
+{
+ "url": "http://127.0.0.1:8766",
+ "at": "2026-11-26T07:24:07.228Z",
+ "pass": 6,
+ "total": 6,
+ "rows": [
+  {
+   "item": "상태 API",
+   "want": "한 번의 GET 으로 git · 검사 · dist · 열린 항목 · 라운드 · GPU · 포트 · 조직도 · 결재가 온다. 모든 일에 상태와 근거 한 줄",
+   "got": {
+    "branch": "feat/phase-0a-pack-manifest",
+    "dirty": 66,
+    "gates": 7,
+    "open": 54,
+    "rounds": 27,
+    "vram": "4162/8188",
+    "roles": 15,
+    "approvals": [
+     "commit",
+     "push",
+     "d1",
+     "skills",
+     "human-test"
+    ],
+    "keys": 22
+   },
+   "ok": true
+  },
+  {
+   "item": "재지 않은 것은 초록이 아니다",
+   "want": "돌린 적 없는 검사는 「재지 않음」, 원격 DB 가 없으면 「막힘」",
+   "got": {
+    "idle": [
+     "test",
+     "golden",
+     "assets",
+     "bundle",
+     "drawcalls",
+     "health"
+    ],
+    "d1": {
+     "state": "block",
+     "note": "원격 DB 없음(로컬만)"
+    }
+   },
+   "ok": true
+  },
+  {
+   "item": "보안",
+   "want": "토큰 없는 요청 403 · 다른 출처 403 · 정해 두지 않은 검사 거절 · /media 는 docs/qa · docs/concepts 의 그림만",
+   "got": {
+    "noToken": 403,
+    "badOrigin": 403,
+    "unknown": {
+     "ok": false,
+     "why": "모르는 검사"
+    },
+    "media": [
+     404,
+     404,
+     404
+    ],
+    "token": true
+   },
+   "ok": true
+  },
+  {
+   "item": "검사 돌리기",
+   "want": "「타입 검사」를 눌러 실제로 돈다 · 도는 동안 둘째는 거절 · 끝나면 통과/실패 · 걸린 시간 · 그때의 커밋이 남는다",
+   "got": {
+    "started": {
+     "ok": true
+    },
+    "second": {
+     "ok": false,
+     "why": "「타입 검사」가 도는 중"
+    },
+    "last": {
+     "at": "2026-11-26T07:23:48.542Z",
+     "ok": true,
+     "code": 0,
+     "seconds": 1,
+     "summary": "> tsc --noEmit",
+     "head": "d968f61",
+     "dirty": true
+    },
+    "stale": false,
+    "logChars": 46
+   },
+   "ok": true
+  },
+  {
+   "item": "결재 → 받은함 → 닫기",
+   "want": "「고쳐 줘」가 decisions.jsonl 에 쌓이고 · 상태의 받은함과 inbox.mjs 에 보이고 · resolve 로 닫힌다 · 모르는 결재는 거절",
+   "got": {
+    "saved": true,
+    "inInbox": true,
+    "cliShows": true,
+    "afterResolve": false,
+    "decided": "fix",
+    "bad": 400
+   },
+   "ok": true
+  },
+  {
+   "item": "화면",
+   "want": "다섯 탭이 데스크(밝게) · 폰(어둡게)에서 그려지고 옆으로 넘치지 않는다 · 페이지 예외 0",
+   "got": {
+    "seen": {
+     "desk-home": {
+      "id": "home",
+      "chars": 1348,
+      "wide": false,
+      "cards": 15
+     },
+     "desk-org": {
+      "id": "org",
+      "chars": 945,
+      "wide": false,
+      "cards": 17
+     },
+     "desk-approvals": {
+      "id": "approvals",
+      "chars": 696,
+      "wide": false,
+      "cards": 5
+     },
+     "desk-log": {
+      "id": "log",
+      "chars": 1522,
+      "wide": false,
+      "cards": 3
+     },
+     "desk-rules": {
+      "id": "rules",
+      "chars": 1061,
+      "wide": false,
+      "cards": 4
+     },
+     "phone-home": {
+      "id": "home",
+      "chars": 1348,
+      "wide": false,
+      "cards": 15
+     },
+     "phone-org": {
+      "id": "org",
+      "chars": 945,
+      "wide": false,
+      "cards": 17
+     },
+     "phone-approvals": {
+      "id": "approvals",
+      "chars": 696,
+      "wide": false,
+      "cards": 5
+     },
+     "phone-log": {
+      "id": "log",
+      "chars": 1522,
+      "wide": false,
+      "cards": 3
+     },
+     "phone-rules": {
+      "id": "rules",
+      "chars": 1061,
+      "wide": false,
+      "cards": 4
+     }
+    },
+    "errors": []
+   },
+   "ok": true
+  }
+ ]
+}

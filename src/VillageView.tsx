@@ -15,6 +15,8 @@ import { CRAFT_COINS, CRAFT_PARTS, GRAIN_BUY_PRICE, PARTS_MAX, PARTS_PER_DAY, WO
 import { buildingCost, newVillage, squareTaken } from './village/economy.js';
 import { ISLANDS_TOTAL, LAST_THEME, MIDDLE_THEMES, THEMES, boostedAnimals, finishArch, islandIndex, nextChoices } from './village/archipelago.js';
 import './village/archipelago.css';
+import './village/village.css';
+import HudIcon from './shared/HudIcon';
 import { heightColor, islandHeightmap, ISLAND_LOOKS } from './village/islandNoise.js';
 
 /** 군도 지도의 섬 그림(절차적 섬 PI-2): 그 섬의 높이 지도를 색표로 칠한다. 안 간 섬은 실루엣만. 사진이 없어도 일곱 섬이 제 모양이다. */
@@ -52,8 +54,7 @@ const ROLE_OF_ANIMAL: Record<string, string> = { lion: 'king', tiger: 'queen', r
 const SHAPE_KO: Record<string, string> = { meerkat: '앞 칸', kangaroo: 'L자', panda: '대각선', rhino: '십자', tiger: '십자와 대각선', lion: '주변 8칸' };
 const PIECE_ANIMAL: Record<string, string> = { pawn: '미어캣', knight: '캥거루', bishop: '판다', rook: '코뿔소', queen: '호랑이' };
 
-// 받침이 있으면 앞 조사, 없으면 뒤 조사.
-const josa = (word: string, withFinal: string, without: string) => ((word.charCodeAt(word.length - 1) - 0xac00) % 28 ? withFinal : without);
+import { josa } from './shared/ko.js';
 const role = (slot: string) => (slot[3] === '2' || slot[3] === '7' ? 'pawn' : ROLE_OF[slot[2]]);
 export const slotLabel = (slot: string, names: Record<string, string>) => {
   if (names[slot]) return names[slot];
@@ -328,8 +329,9 @@ export default function VillageView({ open, onClose, lang, summary, dive = false
   }, [cardKey, open, cardQuiet]);
 
   if (!open) return null;
+  const en = lang === 'en';
   const rivals = villageRivals();
-  const rivalName = (id: string) => rivals.find((r: any) => r.id === id)?.name?.ko || id;
+  const rivalName = (id: string) => rivals.find((r: any) => r.id === id)?.name?.[en ? 'en' : 'ko'] || rivals.find((r: any) => r.id === id)?.name?.ko || id;
   const hero = village?.walk?.slot;
   const quest = village?.quest;
   const questHome = quest && village.built.find((b: any) => b.id === quest.buildingId);
@@ -337,33 +339,32 @@ export default function VillageView({ open, onClose, lang, summary, dive = false
   const owned = col ? Object.keys(col.cards).filter((id) => col.cards[id] > 0).sort((a, b) => tenantRarity(b) - tenantRarity(a)) : [];
   const reason = (id: string) => {
     const why = tenantBlocked(village, col, building.id, id);
-    return why === 'rarity' ? `${RARITY_KO[BUILDINGS[building.kind as keyof typeof BUILDINGS].minRarity]} 이상만` : why === 'busy' ? '다른 집에 살아요' : '';
+    return why === 'rarity' ? (en ? `${RARITY_KO[BUILDINGS[building.kind as keyof typeof BUILDINGS].minRarity]}+ only` : `${RARITY_KO[BUILDINGS[building.kind as keyof typeof BUILDINGS].minRarity]} 이상만`) : why === 'busy' ? (en ? 'Lives elsewhere' : '다른 집에 살아요') : '';
   };
 
   return (
     <div className={`village-view${dive ? ' diving' : ''}`} id="village-view" ref={viewRef}>
       <div className="village-canvas" ref={hostRef} />
       <div className="village-top" ref={topRef}>
-        {/* TA-5 (2026-11-04 시험 A): 그림만으로는 어린이가 못 읽어 이름을 함께 쓴다. */}
-        <span className="village-pill" title="도토리 — 판이 끝나면 받아요">🌰 도토리 {village?.coins ?? 0}</span>
-        <span className="village-pill" title="곡물 — 밭에서 자라요">🌾 곡물 {village?.grain ?? 0}/{GRAIN_MAX}</span>
-        <span className="village-pill" title="빵 — 빵집이 곡물로 구워요">🥖 빵 {village?.bread ?? 0}/{BREAD_MAX}</span>
+        <span className="village-pill" title={en ? 'Acorns — earned after each match' : '도토리 — 판이 끝나면 받아요'}><HudIcon name="acorn" size={14} /> <span className="vp-lbl">{en ? 'Acorns' : '도토리'}</span> {village?.coins ?? 0}</span>
+        <span className="village-pill" title={en ? 'Grain — grows in fields' : '곡물 — 밭에서 자라요'}><HudIcon name="grain" size={14} /> <span className="vp-lbl">{en ? 'Grain' : '곡물'}</span> {village?.grain ?? 0}/{GRAIN_MAX}</span>
+        <span className="village-pill" title={en ? 'Bread — baked from grain' : '빵 — 빵집이 곡물로 구워요'}><HudIcon name="bread" size={14} /> <span className="vp-lbl">{en ? 'Bread' : '빵'}</span> {village?.bread ?? 0}/{BREAD_MAX}</span>
         {village && (() => {
           const score = decorScore(village);
           const nx = nextScoreLevel(village);
-          return <span className="village-pill" id="village-decor" title={nx ? `꾸밈 점수 — ${nx.need}점 더 모으면 매대 Lv.${nx.level}` : '꾸밈 점수 — 매대가 가장 높은 레벨이에요'}>✨ 꾸밈 {score}</span>;
+          return <span className="village-pill" id="village-decor" title={nx ? (en ? `Decor — ${nx.need} more for Stall Lv.${nx.level}` : `꾸밈 점수 — ${nx.need}점 더 모으면 매대 Lv.${nx.level}`) : (en ? 'Decor — stall at max level' : '꾸밈 점수 — 매대가 가장 높은 레벨이에요')}><HudIcon name="stardust" size={14} /> <span className="vp-lbl">{en ? 'Decor' : '꾸밈'}</span> {score}</span>;
         })()}
         {village && (
-          <span className="village-pill" id="village-guests" title={`손님 도감 — ${Object.keys(GUESTS).map((k) => `${(GUESTS as any)[k].icon} ${(GUESTS as any)[k].ko}${village.guestBook?.[k] ? ` ${village.guestBook[k]}번` : ' ?'}`).join(' · ')}`}>
-            🐠 손님 {Object.keys(village.guestBook || {}).length}/{Object.keys(GUESTS).length}
+          <span className="village-pill" id="village-guests" title={en ? 'Guestbook — visitors attracted by props' : `손님 도감 — ${Object.keys(GUESTS).map((k) => `${(GUESTS as any)[k].icon} ${(GUESTS as any)[k].ko}${village.guestBook?.[k] ? ` ${village.guestBook[k]}번` : ' ?'}`).join(' · ')}`}>
+            <HudIcon name="friends" size={14} /> <span className="vp-lbl">{en ? 'Guests' : '손님'}</span> {Object.keys(village.guestBook || {}).length}/{Object.keys(GUESTS).length}
           </span>
         )}
-        <span className="village-pill" title="쓰다듬기 — 하루에 열 번까지">🤚 쓰다듬기 {Math.min(village?.petCount ?? 0, PET_DAILY_CAP)}/{PET_DAILY_CAP}</span>
+        <span className="village-pill" title={en ? 'Pets — up to 10 a day' : '쓰다듬기 — 하루에 열 번까지'}><HudIcon name="pet" size={14} /> <span className="vp-lbl">{en ? 'Pets' : '쓰다듬기'}</span> {Math.min(village?.petCount ?? 0, PET_DAILY_CAP)}/{PET_DAILY_CAP}</span>
         <span className="village-tools">
-          <button type="button" className="hud-btn" aria-label="왼쪽으로 돌리기" onClick={() => island.current?.rotate(-1)}>⟲</button>
-          <button type="button" className="hud-btn" aria-label="오른쪽으로 돌리기" onClick={() => island.current?.rotate(1)}>⟳</button>
-          <button type="button" className="hud-btn" id="village-zoom-in" aria-label="크게 보기" onClick={() => island.current?.zoomStep(1)}>➕</button>
-          <button type="button" className="hud-btn" id="village-zoom-out" aria-label="돔 전체 보기" onClick={() => island.current?.zoomStep(-1)}>➖</button>
+          <button type="button" className="hud-btn vt-cam" aria-label={en ? 'Rotate left' : '왼쪽으로 돌리기'} onClick={() => island.current?.rotate(-1)}>⟲</button>
+          <button type="button" className="hud-btn vt-cam" aria-label={en ? 'Rotate right' : '오른쪽으로 돌리기'} onClick={() => island.current?.rotate(1)}>⟳</button>
+          <button type="button" className="hud-btn vt-cam" id="village-zoom-in" aria-label={en ? 'Zoom in' : '크게 보기'} onClick={() => island.current?.zoomStep(1)}>➕</button>
+          <button type="button" className="hud-btn vt-cam" id="village-zoom-out" aria-label={en ? 'Zoom out' : '돔 전체 보기'} onClick={() => island.current?.zoomStep(-1)}>➖</button>
           {village && nightOpen(village) && (
             <button
               type="button"
@@ -376,25 +377,25 @@ export default function VillageView({ open, onClose, lang, summary, dive = false
                 commit({ ...loadVillage(), night: on });
               }}
             >
-              {night ? '☀️ 낮' : '🌙 밤'}
+              {night ? (en ? '☀️ Day' : '☀️ 낮') : (en ? '🌙 Night' : '🌙 밤')}
             </button>
           )}
           {(village?.pending?.length || 0) > 0 && (
             <button type="button" className="hud-btn village-collect" id="village-collect" onClick={collect}>
-              🧺 모아 받기 · 🎁 {village.pending.length} · 🌰 {village.pending.reduce((n: number, g: any) => n + (g.acorns || 0), 0)}
+              🧺 {en ? 'Collect' : '모아 받기'} · 🎁 {village.pending.length} · 🌰 {village.pending.reduce((n: number, g: any) => n + (g.acorns || 0), 0)}
             </button>
           )}
-          <button type="button" className={`hud-btn${village && workshopOffered(village) ? ' village-new' : ''}`} id="village-workshop" aria-label="공방" onClick={() => { setShelfOpen(false); setShopOpen(!shopOpen); }}>🔨</button>
-          <button type="button" className="hud-btn" id="village-map" aria-label="군도 지도" title={village ? `${THEMES[village.arch.current as keyof typeof THEMES].ko} — ${THEMES[village.arch.current as keyof typeof THEMES].rule}` : ''} onClick={() => setMapOpen(mapOpen ? null : 'look')}>🗺 {village ? `${Math.min(ISLANDS_TOTAL, islandIndex(village.arch))}/${ISLANDS_TOTAL}` : ''}</button>
-          <button type="button" className="hud-btn" id="village-shelf" aria-label="매대" onClick={() => setShelfOpen(!shelfOpen)}>🛒</button>
-          <button type="button" className="hud-btn" id="village-album" onClick={() => setPhotos(photos ? null : loadIslandPhotos())}>📷</button>
-          <button type="button" className="hud-btn" id="village-marks" aria-label="표식" onClick={() => setMarks(marks ? null : currentMarks())}>🏅</button>
-          <button type="button" className="hud-btn" id="village-cert" aria-label="영주 증명서" onClick={makeCert}>📜</button>
-          <button type="button" className="hud-btn" onClick={onClose}>{lang === 'en' ? 'Back to the board' : '♟ 체스로'}</button>
+          <button type="button" className={`hud-btn${village && workshopOffered(village) ? ' village-new' : ''}`} id="village-workshop" aria-label={en ? 'Workshop' : '공방'} onClick={() => { setShelfOpen(false); setShopOpen(!shopOpen); }}>🔨</button>
+          <button type="button" className="hud-btn" id="village-map" aria-label={en ? 'Archipelago map' : '군도 지도'} title={village ? `${THEMES[village.arch.current as keyof typeof THEMES].ko} — ${THEMES[village.arch.current as keyof typeof THEMES].rule}` : ''} onClick={() => setMapOpen(mapOpen ? null : 'look')}>🗺 {village ? `${Math.min(ISLANDS_TOTAL, islandIndex(village.arch))}/${ISLANDS_TOTAL}` : ''}</button>
+          <button type="button" className="hud-btn" id="village-shelf" aria-label={en ? 'Market stall' : '매대'} onClick={() => setShelfOpen(!shelfOpen)}>🛒</button>
+          <button type="button" className="hud-btn" id="village-album" aria-label={en ? 'Island album' : '섬 앨범'} onClick={() => setPhotos(photos ? null : loadIslandPhotos())}>📷</button>
+          <button type="button" className="hud-btn" id="village-marks" aria-label={en ? 'Badges' : '표식'} onClick={() => setMarks(marks ? null : currentMarks())}>🏅</button>
+          <button type="button" className="hud-btn" id="village-cert" aria-label={en ? 'Certificate' : '영주 증명서'} onClick={makeCert}>📜</button>
+          <button type="button" className="hud-btn" onClick={onClose}>{en ? 'Back to Chess' : '♟ 체스로'}</button>
         </span>
       </div>
 
-      <LoopStrip village={village} summary={summary} hasCards={owned.length > 0} dew={dew} onPlay={onClose} />
+      <LoopStrip village={village} summary={summary} hasCards={owned.length > 0} dew={dew} lang={lang} onPlay={onClose} />
 
       {(summary || away.length > 0 || note || questHome || dew || newWeek || propAt || (village && workshopOffered(village))) && (
         <div className={`village-card${cardQuiet ? ' quiet' : ''}`} id="village-card">
@@ -790,8 +791,8 @@ export default function VillageView({ open, onClose, lang, summary, dive = false
                 title={b.effect}
                 onClick={() => { setPicking(picking === id ? null : id); setNote(picking === id ? '' : '지을 칸을 누르세요.'); }}
               >
-                <span>{b.icon}</span>
-                <span>{b.ko}</span>
+                <img className="b-thumb" src={`./packs/legend/ui/town/${id}.webp`} alt="" />
+                <span>{lang === 'en' ? b.en : b.ko}</span>
                 <small>🌰 {village ? buildingCost(village, id) : b.cost}{b.minRarity > 0 ? ` · ${RARITY_KO[b.minRarity]}` : ''}</small>
               </button>
             );

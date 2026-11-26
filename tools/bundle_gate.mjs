@@ -17,6 +17,20 @@ const FIRST_GZ_KB = 400;                             // 첫 화면 JS
 const FIRST_RAW_KB = 1400;
 
 if (!existsSync(DIST)) { console.error('dist/assets 가 없다. 먼저 npm run build'); process.exit(2); }
+// 옛 빌드의 조각이 dist 에 남아 있으면(같은 이름 · 다른 해시가 둘 이상) 합계가 두 배로 세어진다 — 2026-11-26 에 그 때문에
+// 「js gzip 1017KB > 600KB」로 떨어졌다(코드 탓이 아니었다). 크기를 재기 전에 알리고 멈춘다(끝 값 3 = 다시 빌드).
+{
+  const stems = new Map();
+  for (const f of readdirSync(DIST)) {
+    const m = f.match(/^(.*)-[A-Za-z0-9_-]{8}\.(js|css)$/);
+    if (m) stems.set(`${m[1]}.${m[2]}`, [...(stems.get(`${m[1]}.${m[2]}`) || []), f]);
+  }
+  const dup = [...stems.entries()].filter(([, v]) => v.length > 1);
+  if (dup.length) {
+    console.error(`dist/assets 에 옛 빌드 파일이 섞여 있다(${dup.length}개 이름이 해시 둘 이상: ${dup.slice(0, 3).map(([k, v]) => `${k} ×${v.length}`).join(', ')}…). dist 를 지우고 npm run build 를 다시 한다.`);
+    process.exit(3);
+  }
+}
 const sum = { js: [0, 0], css: [0, 0] };
 for (const f of readdirSync(DIST)) {
   const ext = f.endsWith('.js') ? 'js' : f.endsWith('.css') ? 'css' : null;

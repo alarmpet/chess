@@ -152,6 +152,7 @@ export function getInitialLanguage(): Language {
 }
 
 let currentLang: Language = getInitialLanguage();
+if (typeof document !== 'undefined') document.documentElement.lang = currentLang;
 const listeners = new Set<(lang: Language) => void>();
 
 export function getCurrentLang(): Language {
@@ -163,6 +164,8 @@ export function getTranslations(lang: Language = currentLang): Translations {
 }
 
 export function setAppLanguage(lang: Language): void {
+  currentLang = lang;
+  if (typeof document !== 'undefined') document.documentElement.lang = lang;
   currentLang = lang;
   try {
     localStorage.setItem(STORAGE_KEY, lang);

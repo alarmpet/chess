@@ -9,6 +9,9 @@
 
 const ANIMALS = { p: 'meerkat', n: 'kangaroo', b: 'panda', r: 'rhino', q: 'tiger' };
 const NAMES = { p: '미어캣', n: '캥거루', b: '판다', r: '코뿔소', q: '호랑이' };
+const NAMES_EN = { p: 'Meerkat', n: 'Kangaroo', b: 'Panda', r: 'Rhino', q: 'Tiger' };
+const isEnDoc = () => typeof document !== 'undefined' && document.documentElement.lang === 'en';
+const tName = (t) => (isEnDoc() ? NAMES_EN[t] : NAMES[t]) || '';
 export const TRIO_REEL_MS = [700, 1050, 1400];   // 세 칸이 멈추는 때
 export const TRIO_INTRO_MS = 2300;               // 릴이 화면에서 걷히는 때
 
@@ -33,14 +36,14 @@ body.cinematic-ui-hidden #trio-board, body.cinematic-ui-hidden #trio-toast { dis
 #trio-board .tb-side.them .tb-gem { border-color: rgba(255, 170, 150, 0.9); }
 #trio-board .tb-gem.on { border-color: #fff6cf; background: linear-gradient(135deg, #fff3a8, #ffb72e 60%, #e98a00); box-shadow: 0 0 12px rgba(255, 196, 60, 0.95); }
 #trio-board .tb-side.them .tb-gem.on { background: linear-gradient(135deg, #ffd0c4, #ff7a5c 60%, #d8452a); box-shadow: 0 0 12px rgba(255, 120, 90, 0.95); }
-#trio-board .tb-gem.face { transform: none; border-radius: 50%; background-size: 190%; background-position: 50% 28%; background-color: #fff4d6; border-width: 3px; }
+#trio-board .tb-gem.face { transform: none; border-radius: 50%; background-size: 92%; background-position: 50% 45%; background-color: #9fe3f0; border-width: 2.5px; }
 #trio-board .tb-gem.pop { animation: tb-gem 0.5s cubic-bezier(0.2, 1.7, 0.4, 1) both; }
-#trio-board .tb-side .tb-gem.on.face { background-color: #fff4d6; background-size: 190%; background-position: 50% 28%; background-repeat: no-repeat; }
+#trio-board .tb-side .tb-gem.on.face { background-color: #ffe9a8; background-size: 92%; background-position: 50% 45%; background-repeat: no-repeat; }
 #trio-board .tb-gem.face.pop { animation: tb-face 0.5s cubic-bezier(0.2, 1.7, 0.4, 1) both; }
 #trio-board .tb-side.point .tb-gem:not(.on) { animation: tb-want 0.9s ease-in-out infinite; }
 #trio-board .tb-cards { display: flex; gap: 5px; align-items: center; }
-#trio-board .tb-card { position: relative; width: 46px; height: 46px; border-radius: 10px; overflow: hidden; background: #fff4d6; border: 2px solid var(--wc-gold, #e9bd77); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35); }
-#trio-board .tb-card img { width: 100%; height: 100%; object-fit: cover; display: block; transition: filter 0.3s; }
+#trio-board .tb-card { position: relative; width: 46px; height: 46px; border-radius: 10px; overflow: hidden; background: radial-gradient(circle at 50% 35%, #fff8e2, #8edce9 90%); border: 2px solid var(--wc-gold, #e9bd77); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35); }
+#trio-board .tb-card img { width: 92%; height: 92%; margin: 4% auto 0; object-fit: contain; display: block; transition: filter 0.3s; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.25)); }
 #trio-board .tb-card.lost-w.lost-b img { filter: grayscale(1) brightness(0.65); }
 /* 잡힌 쪽의 띠: 위 = 흑, 아래 = 백. 잡힌 순간에는 카드 둘레가 흑백으로 점멸한다. */
 #trio-board .tb-band { position: absolute; left: 0; right: 0; height: 34%; display: none; align-items: center; justify-content: center; font-size: 10px; font-weight: 900; letter-spacing: 0.02em; line-height: 1; }
@@ -112,16 +115,16 @@ body.cinematic-ui-hidden #trio-board, body.cinematic-ui-hidden #trio-toast { dis
 
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
 const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
-/** 받침이 있으면 a, 없으면 b(「캥거루가」 · 「판다가」 · 「미어캣이」). */
-const josa = (word, a, b) => { const c = word.charCodeAt(word.length - 1) - 0xac00; return c >= 0 && c <= 11171 && c % 28 ? a : b; };
+import { josa } from '../shared/ko.js';
 /** 말 셋을 사람 말로: 「호랑이 · 판다 · 미어캣」(뽑힌 순서 그대로) */
-export const trioLabel = (types) => types.map((t) => NAMES[t] || '?').join(' · ');
+export const trioLabel = (types, en = isEnDoc()) => types.map((t) => (en ? NAMES_EN[t] : NAMES[t]) || '?').join(' · ');
 
-export function createTrioHud({ artBase = './packs/legend/cards/', sound = () => {} } = {}) {
+export function createTrioHud({ artBase = './packs/legend/slot/', sound = () => {} } = {}) {
+  const en = isEnDoc();
   const style = el('style');
   style.textContent = CSS;
   document.head.appendChild(style);
-  const art = (type) => `${artBase}${ANIMALS[type] || 'meerkat'}_0.webp`;
+  const art = (type) => `${artBase}${ANIMALS[type] || 'meerkat'}.webp`;
 
   const board = el('div');
   board.id = 'trio-board';
@@ -130,17 +133,17 @@ export function createTrioHud({ artBase = './packs/legend/cards/', sound = () =>
   const side = (cls, label) => {
     const box = el('div', `tb-side ${cls}`);
     const name = el('div', 'tb-name');
-    name.append(el('span', null, label), el('i', null, '차례'));
+    name.append(el('span', null, label), el('i', null, en ? 'Turn' : '차례'));
     const gems = el('div', 'tb-gems');
     box.append(name, gems);
     return { box, gems };
   };
-  const mine = side('mine', '나');
-  const them = side('them', '상대');
+  const mine = side('mine', en ? 'Me' : '나');
+  const them = side('them', en ? 'Rival' : '상대');
   const cards = el('div', 'tb-cards');
   row.append(mine.box, cards, them.box);
   const foot = el('div', 'tb-foot');
-  const rule = el('span', 'tb-rule', '둘 먼저 잡으면 승리');
+  const rule = el('span', 'tb-rule', en ? 'First to capture 2 wins' : '둘 먼저 잡으면 승리');
   const track = el('div', 'tb-track');
   const fill = el('b');
   track.append(fill);
@@ -151,7 +154,7 @@ export function createTrioHud({ artBase = './packs/legend/cards/', sound = () =>
   toast.id = 'trio-toast';
   const intro = el('div');
   intro.id = 'trio-intro';
-  const introTitle = el('div', 'ti-title', '🎰 이번 판의 말');
+  const introTitle = el('div', 'ti-title', en ? '🎰 This Round' : '🎰 이번 판의 말');
   const machine = el('div', 'ti-machine');
   const reels = [0, 1, 2].map(() => { const r = el('div', 'ti-reel'); const img = el('img'); img.alt = ''; img.src = art('p'); r.append(img); machine.append(r); return { r, img }; });
   const introNames = el('div', 'ti-names', '');
@@ -187,7 +190,7 @@ export function createTrioHud({ artBase = './packs/legend/cards/', sound = () =>
       g.classList.toggle('on', on);
       g.classList.toggle('face', Boolean(face));
       g.style.backgroundImage = face ? `url("${face}")` : '';
-      g.title = face ? NAMES[faces[i]] || '' : '';
+      g.title = face ? tName(faces[i]) : '';
     });
   }
   /**
@@ -227,14 +230,13 @@ export function createTrioHud({ artBase = './packs/legend/cards/', sound = () =>
     show() { board.classList.add('on'); place(); const top = document.getElementById('hud-top'); if (watch && top) watch.observe(top); },
     hide() { board.classList.remove('on'); toast.classList.remove('on'); intro.classList.remove('on'); watch?.disconnect(); },
     busy: () => spinning,
-    /**
-     * mineN · theirsN = 잡은 수, need = 이기는 수, turn = 'mine' | 'theirs' | null(판 끝),
-     * toJoker = 조커까지 남은 반수(null 이면 숨김), jokerAt = 조커가 떨어지는 반수, hill = { held: { mine, count }, need, left } | null,
-     * ended = 판이 끝났으면 아랫줄에 적을 한 마디(예: 「내 승리 2 대 1」),
-     * lost = { w: [잡힌 백 말 종류…], b: [잡힌 흑 말 종류…] }(잡힌 순서), me = 내 색('w' | 'b')
-     */
     update({ mineN = 0, theirsN = 0, need = 2, turn = null, toJoker = null, jokerAt = 25, hill = null, ended = '', lost = { w: [], b: [] }, me = 'w' } = {}) {
+      const en = isEnDoc();
       const other = me === 'w' ? 'b' : 'w';
+      mine.box.querySelector('.tb-name span').textContent = en ? 'Me' : '나';
+      mine.box.querySelector('.tb-name i').textContent = en ? 'Turn' : '차례';
+      them.box.querySelector('.tb-name span').textContent = en ? 'Rival' : '상대';
+      them.box.querySelector('.tb-name i').textContent = en ? 'Turn' : '차례';
       gemsInto(mine.gems, mineN, need, last.mineN, lost[other] || []);
       gemsInto(them.gems, theirsN, need, last.theirsN, lost[me] || []);
       // 카드의 띠: 새로 잡힌 것만 점멸하고 한 줄 알림
@@ -245,15 +247,19 @@ export function createTrioHud({ artBase = './packs/legend/cards/', sound = () =>
         c.classList.toggle('lost-w', m.w);
         c.classList.toggle('lost-b', m.b);
         if ((m.w && !before[i]?.w) || (m.b && !before[i]?.b)) flash(c);
-        const who = [m.b && '흑', m.w && '백'].filter(Boolean).join(' · ');
-        c.title = `${NAMES[cardTypes[i]] || ''}${who ? ` — ${who} 잡힘` : ''}`;
+        const who = en ? [m.b && 'Black', m.w && 'White'].filter(Boolean).join(' · ') : [m.b && '흑', m.w && '백'].filter(Boolean).join(' · ');
+        c.title = `${tName(cardTypes[i])}${who ? (en ? ` — ${who} captured` : ` — ${who} 잡힘`) : ''}`;
       });
       for (const color of ['w', 'b']) {
         const list = lost[color] || [];
         if (list.length > seenLost[color]) {
           const t = list[list.length - 1];
-          const nm = NAMES[t] || '말';
-          showToast(color === me ? `내 ${nm}${josa(nm, '이', '가')} 잡혔어요` : `상대 ${nm}${josa(nm, '을', '를')} 잡았어요!`, color === 'w' ? '백 말 · 카드에 흰 띠' : '흑 말 · 카드에 검은 띠', 1500);
+          const nm = tName(t) || (en ? 'Piece' : '말');
+          if (en) {
+            showToast(color === me ? `Your ${nm} captured` : `Captured rival ${nm}!`, color === 'w' ? 'White piece' : 'Black piece', 1500);
+          } else {
+            showToast(color === me ? `내 ${nm}${josa(nm, '이', '가')} 잡혔어요` : `상대 ${nm}${josa(nm, '을', '를')} 잡았어요!`, color === 'w' ? '백 말 · 카드에 흰 띠' : '흑 말 · 카드에 검은 띠', 1500);
+          }
         }
         seenLost[color] = list.length;
       }
@@ -265,26 +271,30 @@ export function createTrioHud({ artBase = './packs/legend/cards/', sound = () =>
       board.classList.toggle('over', turn == null);
       board.classList.toggle('joker', Boolean(hill));
       if (hill) {
-        rule.textContent = !hill.held ? '★ 조커! 빛나는 칸에서 두 번 버티면 승리' : hill.held.mine ? `★ 내 말이 조커 칸에! 버팀 ${hill.held.count}/${hill.need}` : `★ 상대가 조커 칸에! 버팀 ${hill.held.count}/${hill.need}`;
-        joker.textContent = hill.left != null ? `남은 ${Math.ceil(hill.left / 2)}차례` : '';
+        rule.textContent = en
+          ? (!hill.held ? '★ Joker! Hold the glowing square twice to win' : hill.held.mine ? `★ Yours holds ${hill.held.count}/${hill.need}` : `★ Rival holds ${hill.held.count}/${hill.need}`)
+          : (!hill.held ? '★ 조커! 빛나는 칸에서 두 번 버티면 승리' : hill.held.mine ? `★ 내 말이 조커 칸에! 버팀 ${hill.held.count}/${hill.need}` : `★ 상대가 조커 칸에! 버팀 ${hill.held.count}/${hill.need}`);
+        joker.textContent = hill.left != null ? (en ? `${Math.ceil(hill.left / 2)} turns left` : `남은 ${Math.ceil(hill.left / 2)}차례`) : '';
       } else {
-        rule.textContent = ended || '둘 먼저 잡으면 승리';
+        rule.textContent = ended || (en ? 'First to capture 2 wins' : '둘 먼저 잡으면 승리');
         const left = toJoker == null ? null : Math.max(0, toJoker);
         track.style.display = left == null ? 'none' : '';
         fill.style.width = left == null ? '0%' : `${Math.round((1 - left / jokerAt) * 100)}%`;
-        joker.textContent = left == null ? '' : `★ 조커까지 ${Math.ceil(left / 2)}차례`;
+        joker.textContent = left == null ? '' : (en ? `★ Joker in ${Math.ceil(left / 2)}` : `★ 조커까지 ${Math.ceil(left / 2)}차례`);
       }
-      board.setAttribute('aria-label', `나 ${mineN} 대 상대 ${theirsN}, ${need}개 먼저 잡으면 승리`);
+      board.setAttribute('aria-label', en ? `Me ${mineN} vs Rival ${theirsN}, first to ${need}` : `나 ${mineN} 대 상대 ${theirsN}, ${need}개 먼저 잡으면 승리`);
       place();
     },
     /** 판 시작: 세 칸 릴이 하나씩 멈춘다. types = 이번 판의 말 셋. sub = 이기는 법 한 줄. */
-    async rollArmy(types, { sub = '둘을 먼저 잡으면 승리' } = {}) {
+    async rollArmy(types, { sub = isEnDoc() ? 'First to capture 2 wins' : '둘을 먼저 잡으면 승리' } = {}) {
       const me = ++run;
+      const en = isEnDoc();
       cardTypes = [...types];
       seenLost = { w: 0, b: 0 };
-      cards.replaceChildren(...types.map((t) => { const c = el('div', 'tb-card'); const img = el('img'); img.alt = NAMES[t] || ''; img.src = art(t); c.append(img, el('span', 'tb-band b', '흑 ✕'), el('span', 'tb-band w', '백 ✕')); c.title = NAMES[t] || ''; return c; }));
+      introTitle.textContent = en ? '🎰 This Round' : '🎰 이번 판의 말';
+      cards.replaceChildren(...types.map((t) => { const c = el('div', 'tb-card'); const img = el('img'); img.alt = tName(t); img.src = art(t); c.append(img, el('span', 'tb-band b', en ? 'B ✕' : '흑 ✕'), el('span', 'tb-band w', en ? 'W ✕' : '백 ✕')); c.title = tName(t); return c; }));
       place();
-      if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { showToast(`🎰 ${trioLabel(types)}`, sub, 2200); return; }
+      if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { showToast(`🎰 ${trioLabel(types, en)}`, sub, 2200); return; }
       spinning = true;
       introNames.textContent = '';
       introRule.textContent = sub;
@@ -306,7 +316,7 @@ export function createTrioHud({ artBase = './packs/legend/cards/', sound = () =>
             void x.r.offsetWidth;
             x.r.classList.add('hit');
             sound('slotCoins', 1 + i * 0.12);
-            introNames.textContent = trioLabel(types.slice(0, i + 1));
+            introNames.textContent = trioLabel(types.slice(0, i + 1), en);
           } else x.img.src = art(pool[(tick + i * 2) % pool.length]);
         });
         sound('slotTick', 1 + (tick % 3) * 0.05);
@@ -315,7 +325,7 @@ export function createTrioHud({ artBase = './packs/legend/cards/', sound = () =>
       }
       if (run !== me) return;   // 그 사이 새 판을 열었다 — 새 릴이 이어받는다
       reels.forEach((x, i) => { x.r.classList.remove('spin'); x.img.src = art(types[i]); x.r.classList.add('hit'); });
-      introNames.textContent = trioLabel(types);
+      introNames.textContent = trioLabel(types, en);
       await sleep(Math.max(0, TRIO_INTRO_MS - TRIO_REEL_MS[2] - 400));
       if (run !== me) return;
       intro.classList.add('out');

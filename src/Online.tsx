@@ -12,6 +12,7 @@ import { awardText, featLine, processStamps } from './rank/awards.js';
 import { plyText } from './rank/report.js';
 import { RANK_BUILD } from './rank/abuse.js';
 import { badgeLabel } from './rank/glicko2.js';
+import './online.css';
 
 type Place = { tier: string; step: number | null; into: number; pct: number | null; points: number };
 type Friend = { id: string; me?: boolean; rank: number; points: number; place: Place; wins?: number; losses?: number; draws?: number; games?: number; last?: number; frame?: string | null };

@@ -7,7 +7,12 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { getCurrentLang, getTranslations, subscribeLanguage } from './i18n';
 import { fetchPackManifest, resolveClipName, toAttackProfile, normalizePromotion, modelNameFor, REQUIRED_CLIP_ROLES, OPTIONAL_CLIP_ROLES, ITEM_SLOTS, stageIds, stageModelFor, slotsFor, sanitizeCosmetics, capStage, sanitizeRivalProgress, nextRivalReward, trophyRole, rivalShowcase, rivalWearer } from './packs/packManifest.js';
 import { Referee, TYPE_FROM_LETTER, squareRC } from './rules/referee.js';
-import { chooseMove, positionKey } from './rules/ai.js';
+const positionKey = (fen) => fen.split(' ').slice(0, 4).join(' ');
+let aiChooseMove = null;
+async function loadChooseMove() {
+  if (!aiChooseMove) aiChooseMove = (await import('./rules/ai.js')).chooseMove;
+  return aiChooseMove;
+}
 import { DAILY_KEY, addDailyResult, dailyDone, dailyMoveSeed, dailyRecord, dailySet, dailyShareText, dayKey, sanitizeDailyStore } from './rules/dailyContract.js';
 import { RESUME_KEY, replayResume, resumeRecord, sanitizeResume, takebackEntry } from './rules/resume.js';
 import { sfx } from './audio/sfx.js';
@@ -1322,12 +1327,11 @@ export function initWizardChess() {
     // 소라 릴 (슬롯 체스 PP-1): 판 시작에 이번 판 계약 목표 셋을 공개한다. 시험 스위치(?lab=contract) 뒤에서만 돈다 —
     // 계약으로 판을 끝내는 규칙과 계약을 아는 AI 가 아직 없다(SC-1).
     // 릴 모듈은 첫 화면 묶음에 넣지 않는다(번들 상한) — 시험 스위치가 켜질 때 받아 온다.
-    let reelLib = null;           // src/fx/shellReel.js — 파도타기 곡선만 쓴다
     let shellReel = null;         // 왕관 슬롯머신(src/fx/slotMachine.js, 11-18). 이름은 예전 소라 릴에서 왔다
     let aiHeldBySlot = false;     // 슬롯머신이 떠 있어 미뤄 둔 AI 의 첫 수
     function loadShellReel() {
       if (shellReel) return Promise.resolve(shellReel);
-      return Promise.all([import('./fx/shellReel.js'), import('./fx/bountyTags.js'), import('./fx/contractHud.js'), import('./fx/crownGems.js'), import('./rules/crownPuzzles.js'), import('./rules/crownPuzzleData.js'), import('./fx/puzzleBar.js'), import('./fx/slotMachine.js'), import('./rules/crownRush.js'), import('./rules/crownRushData.js'), import('./fx/rushBar.js')]).then(([lib, tagLib, hudLib, gemsLib, pzLib, pzData, barLib, slotLib, rushRules, rushSet, rushBarLib]) => {
+      return Promise.all([import('./fx/bountyTags.js'), import('./fx/contractHud.js'), import('./fx/crownGems.js'), import('./rules/crownPuzzles.js'), import('./rules/crownPuzzleData.js'), import('./fx/puzzleBar.js'), import('./fx/slotMachine.js'), import('./rules/crownRush.js'), import('./rules/crownRushData.js'), import('./fx/rushBar.js')]).then(([tagLib, hudLib, gemsLib, pzLib, pzData, barLib, slotLib, rushRules, rushSet, rushBarLib]) => {
         rushLib = rushRules;
         rushData = rushSet.CROWN_RUSH;
         rushBar = rushBar || rushBarLib.createRushBar({ onAgain: () => startRush(), onClose: () => closeRush() });
@@ -1336,7 +1340,6 @@ export function initWizardChess() {
         puzzleBar = puzzleBar || barLib.createPuzzleBar({ onStart: () => startPractice(0), onDismiss: () => setPracticeDone(), onNext: () => nextPuzzle(), onQuit: () => quitPuzzle() });
         gemLib = gemsLib;
         crownGems = crownGems || gemsLib.createCrownGems(scene, { square: BOARD_SQ_SIZE });
-        reelLib = lib;
         shellReel = shellReel || slotLib.createSlotMachine({ sound: (name, pitch = 1) => sfx.play(name, 0, pitch) });
         bountyTags = bountyTags || tagLib.createBountyTags(scene, { square: BOARD_SQ_SIZE });
         if (!contractHud) { contractHud = hudLib.createContractHud(); contractHud.onWager(() => declareWager()); }
@@ -1349,8 +1352,8 @@ export function initWizardChess() {
     // 슬롯 소환전 1단계(시험 스위치 ?lab=summon, docs/plans/2026-11-20-slot-summon-plan.md): 계약전 · 릴 대신 소환전 규칙으로 둔다.
     const summonLab = labSwitch === 'summon';
     // 3대 3 소환전(시험 스위치 ?lab=trio, 계획서 2026-11-24 §7): 빈 판에 같은 말 셋씩, 킹 · 증원 없음, 둘 먼저 잡으면 승리, 25반수 뒤 조커 낙하.
-    const trioLab = labSwitch === 'trio';
-    const slotLab = summonLab || trioLab;   // 둘 다: 계약전 끔 · 이어 하기 · 되돌리기 · 정산 없음, 위쪽 막대는 summonHud
+    let trioLab = labSwitch === 'trio';
+    let slotLab = summonLab || trioLab;   // 둘 다: 계약전 끔 · 이어 하기 · 되돌리기 · 정산 없음, 위쪽 막대는 summonHud
     let trioDeal = null;              // 이번 판에 뽑힌 것 { types, cells, fen }
     let trioState = 'none';           // 'playing' | 'finished'
     let trioLast = null;              // 마지막 판정(확인용)
@@ -1366,18 +1369,26 @@ export function initWizardChess() {
     let summonStore = sanitizeSummonStore((() => { try { return JSON.parse(window.localStorage.getItem(SUMMON_KEY) || 'null'); } catch (e) { return null; } })());
     const saveSummonStore = () => { try { window.localStorage.setItem(SUMMON_KEY, JSON.stringify(summonStore)); } catch (e) { /* 막히면 기록만 잃는다 */ } };
     const summonCaptures = () => ({ w: capturedByWhite, b: capturedByBlack });
-    if (slotLab) {
+    function ensureSlotHud(useTrio) {
       sfx.preload?.();
+      if (summonHud && Boolean(summonHud.isTrio) === Boolean(useTrio)) {
+        summonHud.show();
+        refreshSummon();
+        return Promise.resolve(summonHud);
+      }
+      if (summonHud) summonHud.hide();
       // 3대 3 은 전용 화면(src/fx/trioHud.js: 세 칸 릴 · 점수판), 옛 소환전은 summonHud. 둘 다 같은 이름의 함수를 낸다.
-      (trioLab ? import('./fx/trioHud.js').then((m) => m.createTrioHud({ sound: (name, pitch = 1) => sfx.play(name, 0, pitch) }))
-        : import('./fx/summonHud.js').then((m) => m.createSummonHud({ onLever: () => pullSummonLever(playerColor), sound: (name, pitch = 1) => sfx.play(name, 0, pitch) }))).then((hud) => {
+      return (useTrio ? import('./fx/trioHud.js').then((m) => Object.assign(m.createTrioHud({ sound: (name, pitch = 1) => sfx.play(name, 0, pitch) }), { isTrio: true }))
+        : import('./fx/summonHud.js').then((m) => Object.assign(m.createSummonHud({ onLever: () => pullSummonLever(playerColor), sound: (name, pitch = 1) => sfx.play(name, 0, pitch) }), { isTrio: false }))).then((hud) => {
         summonHud = hud;
         summonHud.show();
         refreshSummon();
         if (summonArmy && summonState === 'playing' && !moveHistory.length) summonHud.rollArmy(SUMMON_ARMIES[summonArmy]);
         if (trioDeal && trioState === 'playing' && !moveHistory.length) rollTrioReel();
+        return summonHud;
       });
     }
+    if (slotLab) ensureSlotHud(trioLab);
     const TRIO_INTRO = '양쪽 같은 말 셋 · 둘을 먼저 잡으면 승리';
     const rollTrioReel = () => summonHud?.rollArmy(trioDeal.types, { sub: TRIO_INTRO });
     /** 3대 3 판을 차린다: 슬롯이 뽑은 말 셋을 두 진영에 같은 종류로. resetChessBoard 가 32칸 대신 부른다. */
@@ -2576,14 +2587,6 @@ let engineStarted = false;
     const SKIP_SPEED = 4;
     let skipFast = false;
 
-    // Multiplayer State
-    let roomCode = null;
-    let playerToken = localStorage.getItem('wizard_chess_token') || '';
-    let roomEventSource = null;
-    let roomPollTimer = null;
-    let appliedMoveSeq = 0;
-    let appliedResetCount = 0;
-
     // Camera Animation & Telemetry State
     const cameraTelemetry = {
       lastAttackSamples: [],
@@ -2812,6 +2815,9 @@ let engineStarted = false;
     }
     // 소라 릴의 파도타기(PP-1): 소라가 멈출 때마다 판 위 말들이 그쪽에서부터 차례로 폴짝 뛴다. 표적이 된 종류는 더 높이
     // 뛴다(뜨끔). 높이만 잠깐 더하고 정확히 제자리로 돌아온다 — 수가 움직이기 시작하면 바로 내려놓는다.
+    const WAVE_HOP_SEC = 0.24;
+    const hopHeight = (u) => (u <= 0 || u >= 1 ? 0 : Math.sin(Math.PI * u));
+    const waveDelay = (squares) => Math.max(0, squares) / 9;
     const reelHops = [];   // { mesh, baseY, delay, age, amp }
     function settleReelHops() {
       for (const h of reelHops) h.mesh.position.y = h.baseY;
@@ -2827,7 +2833,7 @@ let engineStarted = false;
           if (riding) reelHops.splice(reelHops.indexOf(riding), 1);
           p.mesh.position.y = baseY;
           const squares = Math.hypot(p.mesh.position.x - origin.x, p.mesh.position.z - origin.z) / BOARD_SQ_SIZE;
-          reelHops.push({ mesh: p.mesh, baseY, delay: reelLib.waveDelay(squares), age: 0, amp: BOARD_SQ_SIZE * (p.type === targetType ? 0.42 : 0.16) });
+          reelHops.push({ mesh: p.mesh, baseY, delay: waveDelay(squares), age: 0, amp: BOARD_SQ_SIZE * (p.type === targetType ? 0.42 : 0.16) });
           n += 1;
         }
       }
@@ -2839,13 +2845,13 @@ let engineStarted = false;
       for (let i = reelHops.length - 1; i >= 0; i--) {
         const h = reelHops[i];
         h.age += dt;
-        const u = (h.age - h.delay) / reelLib.WAVE_HOP_SEC;
+        const u = (h.age - h.delay) / WAVE_HOP_SEC;
         if (u >= 1) {
           h.mesh.position.y = h.baseY;
           reelHops.splice(i, 1);
           continue;
         }
-        h.mesh.position.y = h.baseY + h.amp * reelLib.hopHeight(u);
+        h.mesh.position.y = h.baseY + h.amp * hopHeight(u);
       }
     }
     const REEL_TYPE = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen' };
@@ -5618,9 +5624,10 @@ let engineStarted = false;
       const to = squareRC(pick.to);
       return { fromR: from.r, fromC: from.c, toR: to.r, toC: to.c, promotion: pick.promotion ? TYPE_FROM_LETTER[pick.promotion] : undefined };
     }
-    function chooseSmartAIMove(color) {
+    async function chooseSmartAIMove(color) {
       if (referee.turn() !== color) return null;
       const ask = aiAskFor(color);
+      const chooseMove = await loadChooseMove();
       return engineMoveOf(chooseMove(ask.fen, ask.opts));
     }
 
@@ -5687,9 +5694,16 @@ let engineStarted = false;
         worker.postMessage({ id: aiAsk, fen: ask.fen, opts: ask.opts });
         return true;
       }
-      const chosen = chooseSmartAIMove(currentTurn);
-      if (!chosen) return false;
-      return executeChessMove(chosen.fromR, chosen.fromC, chosen.toR, chosen.toC, { promotion: chosen.promotion, fromAi: true });
+      const askTurn = currentTurn;
+      const askGame = gameId;
+      const askFen = referee.fen();
+      aiThinking = true;
+      chooseSmartAIMove(askTurn).then((chosen) => {
+        aiThinking = false;
+        if (!chosen || gameOver || isAnimatingMove || gameId !== askGame || currentTurn !== askTurn || referee.fen() !== askFen) return;
+        executeChessMove(chosen.fromR, chosen.fromC, chosen.toR, chosen.toC, { promotion: chosen.promotion, fromAi: true });
+      });
+      return true;
     }
 
     // ── DR-2a 미리 두기(premove) 1수 ──────────────────────────────────────────────────────────────────────────
@@ -6169,7 +6183,12 @@ let engineStarted = false;
         if (!scriptDeviated && scriptMoves.length > 0 && scriptCursor >= scriptMoves.length) {
           return false;
         }
-        const aiFallback = chooseSmartAIMove(currentTurn);
+        if (!aiChooseMove) {
+          loadChooseMove().then(() => stepScriptForward());
+          return false;
+        }
+        const ask = aiAskFor(currentTurn);
+        const aiFallback = engineMoveOf(aiChooseMove(ask.fen, ask.opts));
         if (!aiFallback) return false;
         nextMove = {
           fromR: aiFallback.fromR,
@@ -7066,329 +7085,6 @@ let engineStarted = false;
     }
 
     // =========================================================================
-    // Multiplayer Room Synchronization (Same-Origin API + Static Site Fallback)
-    // =========================================================================
-    const CLOUD_MP_API_BASE = '';
-    const isStaticHost =
-      window.location.hostname.includes('zipline') ||
-      window.location.hostname.includes('github.io') ||
-      window.location.protocol === 'file:';
-
-    let staticBroadcastChannel = null;
-    try {
-      if (typeof BroadcastChannel !== 'undefined') {
-        staticBroadcastChannel = new BroadcastChannel('wizard_chess_mp_channel');
-        staticBroadcastChannel.onmessage = (ev) => {
-          const msg = ev.data;
-          if (msg && msg.type === 'room_state' && msg.room && msg.room.code === roomCode) {
-            applyRemoteRoomState(msg.room);
-          }
-        };
-      }
-    } catch (e) {}
-
-    window.addEventListener('storage', (ev) => {
-      if (ev.key === `wizard_chess_room_${roomCode}` && ev.newValue) {
-        try {
-          applyRemoteRoomState(JSON.parse(ev.newValue));
-        } catch (e) {}
-      }
-    });
-
-    function getStaticRoom(code) {
-      try {
-        const raw = localStorage.getItem(`wizard_chess_room_${code}`);
-        return raw ? JSON.parse(raw) : null;
-      } catch (e) {
-        return null;
-      }
-    }
-
-    function saveAndBroadcastStaticRoom(room) {
-      try {
-        localStorage.setItem(`wizard_chess_room_${room.code}`, JSON.stringify(room));
-      } catch (e) {}
-      try {
-        if (staticBroadcastChannel) {
-          staticBroadcastChannel.postMessage({ type: 'room_state', room });
-        }
-      } catch (e) {}
-    }
-
-    function ensurePlayerToken() {
-      if (!playerToken) {
-        playerToken = 'tok_' + Math.random().toString(36).slice(2, 12) + Date.now().toString(36);
-        try {
-          localStorage.setItem('wizard_chess_token', playerToken);
-        } catch (e) {}
-      }
-      return playerToken;
-    }
-
-    async function mpApiRequest(apiPath, options = {}) {
-      const bases = isStaticHost
-        ? (CLOUD_MP_API_BASE ? [CLOUD_MP_API_BASE] : [])
-        : (CLOUD_MP_API_BASE ? ['', CLOUD_MP_API_BASE] : ['']);
-      for (const base of bases) {
-        try {
-          const res = await fetch(`${base}${apiPath}`, options);
-          if (res.ok) {
-            const ct = res.headers.get('content-type') || '';
-            if (ct.includes('application/json')) {
-              return await res.json();
-            }
-          }
-        } catch (e) {}
-      }
-      return null;
-    }
-
-    async function sendMultiplayerMove(movePayload) {
-      if (!roomCode) return;
-      // 1. Update static local/BroadcastChannel room store immediately
-      const stRoom = getStaticRoom(roomCode);
-      if (stRoom) {
-        stRoom.moves = stRoom.moves || [];
-        stRoom.moves.push({
-          seq: stRoom.moves.length + 1,
-          color: movePayload.color,
-          from: movePayload.from,
-          to: movePayload.to,
-          promotion: movePayload.promotion || 'queen',
-          ts: Date.now()
-        });
-        stRoom.turn = movePayload.color === 'w' ? 'b' : 'w';
-        stRoom.updatedAt = Date.now();
-        saveAndBroadcastStaticRoom(stRoom);
-      }
-      // 2. Also broadcast to cloud/local room API if reachable
-      await mpApiRequest(`/api/rooms/${roomCode}/move`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(movePayload)
-      });
-    }
-
-    function stopMultiplayerSync() {
-      if (roomEventSource) {
-        roomEventSource.close();
-        roomEventSource = null;
-      }
-      if (roomPollTimer) {
-        clearInterval(roomPollTimer);
-        roomPollTimer = null;
-      }
-    }
-
-    function applyRemoteRoomState(room) {
-      if (!room) return;
-      const statusEl = document.getElementById('hud-room-status');
-      const bothReady = room.whiteJoined && room.blackJoined;
-      if (statusEl) {
-        statusEl.textContent = bothReady ? '2/2 Connected' : 'Waiting for Opponent';
-      }
-      const mpMsg = document.getElementById('mp-status-msg');
-      if (mpMsg && roomCode) {
-        mpMsg.textContent = bothReady
-          ? `Both players connected to Room ${room.code}!`
-          : `Room ${room.code} ready — waiting for second player to join...`;
-      }
-
-      if (room.resetCount > appliedResetCount) {
-        appliedResetCount = room.resetCount;
-        appliedMoveSeq = 0;
-        resetChessBoard(false);
-      }
-
-      if (Array.isArray(room.moves) && room.moves.length > appliedMoveSeq) {
-        const tryApplyNext = () => {
-          if (isAnimatingMove) {
-            setTimeout(tryApplyNext, 120);
-            return;
-          }
-          if (appliedMoveSeq >= room.moves.length) return;
-          const nextMove = room.moves[appliedMoveSeq];
-          appliedMoveSeq = nextMove.seq || (appliedMoveSeq + 1);
-          const pieceAtFrom = boardState[nextMove.from.r]?.[nextMove.from.c];
-          if (pieceAtFrom) {
-            executeChessMove(
-              nextMove.from.r,
-              nextMove.from.c,
-              nextMove.to.r,
-              nextMove.to.c,
-              { fromRemote: true, promotion: nextMove.promotion }
-            );
-          }
-          if (appliedMoveSeq < room.moves.length) {
-            setTimeout(tryApplyNext, 250);
-          }
-        };
-        tryApplyNext();
-      }
-    }
-
-    function startMultiplayerSync(code) {
-      stopMultiplayerSync();
-      roomCode = code;
-
-      if (!isStaticHost) {
-        try {
-          roomEventSource = new EventSource(`/api/rooms/${code}/events`);
-          roomEventSource.onmessage = (ev) => {
-            try {
-              const data = JSON.parse(ev.data);
-              if (data.room) applyRemoteRoomState(data.room);
-            } catch (e) {}
-          };
-        } catch (e) {}
-      }
-
-      roomPollTimer = setInterval(async () => {
-        if (gameMode !== 'multi' || !roomCode) return;
-        const data = await mpApiRequest(
-          `/api/rooms/${roomCode}/state?playerToken=${encodeURIComponent(playerToken)}`
-        );
-        if (data && data.ok && data.room) {
-          saveAndBroadcastStaticRoom(data.room);
-          applyRemoteRoomState(data.room);
-          return;
-        }
-        const stRoom = getStaticRoom(roomCode);
-        if (stRoom) {
-          applyRemoteRoomState(stRoom);
-        }
-      }, 1500);
-    }
-
-    async function createMultiplayerRoom(preferredColor) {
-      const mpMsg = document.getElementById('mp-status-msg');
-      mpMsg.textContent = 'Creating room...';
-      ensurePlayerToken();
-
-      let data = await mpApiRequest('/api/rooms/create', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ preferredColor, playerToken })
-      });
-
-      // Pure static fallback if neither local nor remote server is reachable
-      if (!data || !data.ok) {
-        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-        let genCode = '';
-        for (let i = 0; i < 4; i++) {
-          genCode += chars[Math.floor(Math.random() * chars.length)];
-        }
-        const side = preferredColor === 'b' ? 'b' : 'w';
-        const staticRoom = {
-          code: genCode,
-          status: 'waiting',
-          whiteJoined: side === 'w',
-          blackJoined: side === 'b',
-          turn: 'w',
-          moves: [],
-          resetCount: 0,
-          updatedAt: Date.now()
-        };
-        saveAndBroadcastStaticRoom(staticRoom);
-        data = {
-          ok: true,
-          code: genCode,
-          color: side,
-          playerToken,
-          room: staticRoom
-        };
-      } else if (data.room) {
-        saveAndBroadcastStaticRoom(data.room);
-      }
-
-      playerToken = data.playerToken;
-      try {
-        localStorage.setItem('wizard_chess_token', playerToken);
-      } catch (e) {}
-      scriptedGameActive = false;
-      gameMode = 'multi';
-      playerColor = data.color;
-      roomCode = data.code;
-      appliedMoveSeq = 0;
-      appliedResetCount = data.room.resetCount || 0;
-
-      document.getElementById('modal-room-code').textContent = roomCode;
-      document.getElementById('room-created-panel').style.display = 'block';
-
-      resetChessBoard(true);
-      startMultiplayerSync(roomCode);
-      applyRemoteRoomState(data.room);
-      window.history.replaceState({}, '', `?room=${roomCode}`);
-    }
-
-    async function joinMultiplayerRoom(codeInput) {
-      const code = String(codeInput || '').trim().toUpperCase();
-      const mpMsg = document.getElementById('mp-status-msg');
-      if (!code) {
-        mpMsg.textContent = 'Please enter a 4-character Room Code.';
-        return false;
-      }
-      mpMsg.textContent = `Joining room ${code}...`;
-      ensurePlayerToken();
-
-      let data = await mpApiRequest('/api/rooms/join', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code, playerToken })
-      });
-
-      if (!data || !data.ok) {
-        let stRoom = getStaticRoom(code);
-        if (!stRoom) {
-          stRoom = {
-            code,
-            status: 'playing',
-            whiteJoined: true,
-            blackJoined: true,
-            turn: 'w',
-            moves: [],
-            resetCount: 0,
-            updatedAt: Date.now()
-          };
-        } else {
-          if (!stRoom.whiteJoined) stRoom.whiteJoined = true;
-          else if (!stRoom.blackJoined) stRoom.blackJoined = true;
-          stRoom.status = stRoom.whiteJoined && stRoom.blackJoined ? 'playing' : 'waiting';
-          stRoom.updatedAt = Date.now();
-        }
-        const assignedColor = !stRoom.blackJoined ? 'w' : 'b';
-        saveAndBroadcastStaticRoom(stRoom);
-        data = {
-          ok: true,
-          code,
-          color: assignedColor,
-          playerToken,
-          room: stRoom
-        };
-      } else if (data.room) {
-        saveAndBroadcastStaticRoom(data.room);
-      }
-
-      playerToken = data.playerToken;
-      try {
-        localStorage.setItem('wizard_chess_token', playerToken);
-      } catch (e) {}
-      scriptedGameActive = false;
-      gameMode = 'multi';
-      playerColor = data.color;
-      roomCode = data.code;
-      appliedMoveSeq = 0;
-      appliedResetCount = data.room.resetCount || 0;
-
-      resetChessBoard(true);
-      startMultiplayerSync(roomCode);
-      applyRemoteRoomState(data.room);
-      window.history.replaceState({}, '', `?room=${roomCode}`);
-      closeLobbyModal();
-      return true;
-    }
-
-    // =========================================================================
     // Camera Presets & HUD Controls
     // =========================================================================
     const camButtons = [
@@ -7489,7 +7185,6 @@ let engineStarted = false;
       updateTurnUI();
     });
 
-    document.getElementById('btn-script-modal')?.addEventListener('click', () => openLobbyModal('script'));
     document.getElementById('btn-script-prev')?.addEventListener('click', () => stepScriptBackward());
     document.getElementById('btn-script-next')?.addEventListener('click', () => stepScriptForward());
 
@@ -7568,134 +7263,6 @@ let engineStarted = false;
       if (gameMode === 'multi') { window.dispatchEvent(new CustomEvent('onlinebutton', { detail: { kind: 'new' } })); return; }
       if (askToQuit('new')) return;
       resetChessBoard(true, false);
-    });
-
-    // =========================================================================
-    // Lobby & Director Script Modal Interactions
-    // =========================================================================
-    const lobbyModal = document.getElementById('lobby-modal');
-    let selectedSpColor = 'w';
-    let selectedMpColor = 'w';
-
-    function openLobbyModal(tab = null) {
-      lobbyModal?.classList.add('open');
-      if (tab === 'multi') switchLobbyTab('multi');
-      else if (tab === 'script') switchLobbyTab('script');
-      else if (tab === 'single') switchLobbyTab('single');
-    }
-
-    function closeLobbyModal() {
-      lobbyModal?.classList.remove('open');
-    }
-
-    function switchLobbyTab(tab) {
-      const isSingle = tab === 'single';
-      const isMulti = tab === 'multi';
-      const isScript = tab === 'script';
-      document.getElementById('tab-single').classList.toggle('active', isSingle);
-      document.getElementById('tab-multi').classList.toggle('active', isMulti);
-      document.getElementById('tab-script').classList.toggle('active', isScript);
-      document.getElementById('panel-single').style.display = isSingle ? 'block' : 'none';
-      document.getElementById('panel-multi').style.display = isMulti ? 'block' : 'none';
-      document.getElementById('panel-script').style.display = isScript ? 'block' : 'none';
-    }
-
-    document.getElementById('btn-lobby')?.addEventListener('click', () => openLobbyModal());
-    document.getElementById('btn-close-lobby')?.addEventListener('click', closeLobbyModal);
-    document.getElementById('tab-single')?.addEventListener('click', () => switchLobbyTab('single'));
-    document.getElementById('tab-multi')?.addEventListener('click', () => switchLobbyTab('multi'));
-    document.getElementById('tab-script')?.addEventListener('click', () => switchLobbyTab('script'));
-
-    document.getElementById('btn-preset-scandi')?.addEventListener('click', () => {
-      document.getElementById('input-notation').value = DEFAULT_DIRECTOR_NOTATION;
-    });
-    document.getElementById('btn-preset-italian')?.addEventListener('click', () => {
-      document.getElementById('input-notation').value =
-        '1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 Nf6 5. d4 exd4 6. cxd4 Bb4+';
-    });
-    document.getElementById('btn-preset-scholar')?.addEventListener('click', () => {
-      document.getElementById('input-notation').value =
-        '1. e4 e5 2. Bc4 Nc6 3. Qh5 Nf6 4. Qxf7#';
-    });
-
-    document.getElementById('btn-load-notation')?.addEventListener('click', () => {
-      const val = document.getElementById('input-notation').value;
-      const res = loadNotationScript(val, { orientCamera: false });
-      if (res.ok) {
-        closeLobbyModal();
-      } else {
-        document.getElementById('script-status-msg').textContent =
-          'Could not parse notation. Please enter valid PGN/SAN (e.g. 1. e4 e5 2. Nf3 Nc6) or UCI.';
-      }
-    });
-
-    document.getElementById('pick-sp-white')?.addEventListener('click', () => {
-      selectedSpColor = 'w';
-      document.getElementById('pick-sp-white').classList.add('selected');
-      document.getElementById('pick-sp-black').classList.remove('selected');
-    });
-    document.getElementById('pick-sp-black')?.addEventListener('click', () => {
-      selectedSpColor = 'b';
-      document.getElementById('pick-sp-black').classList.add('selected');
-      document.getElementById('pick-sp-white').classList.remove('selected');
-    });
-
-    document.getElementById('btn-start-single')?.addEventListener('click', () => {
-      stopMultiplayerSync();
-      scriptedGameActive = false;
-      gameMode = 'single';
-      roomCode = null;
-      playerColor = selectedSpColor;
-      window.history.replaceState({}, '', window.location.pathname);
-      closeLobbyModal();
-      resetChessBoard(true);
-    });
-
-    document.getElementById('pick-mp-white')?.addEventListener('click', () => {
-      selectedMpColor = 'w';
-      document.getElementById('pick-mp-white').classList.add('selected');
-      document.getElementById('pick-mp-black').classList.remove('selected');
-    });
-    document.getElementById('pick-mp-black')?.addEventListener('click', () => {
-      selectedMpColor = 'b';
-      document.getElementById('pick-mp-black').classList.add('selected');
-      document.getElementById('pick-mp-white').classList.remove('selected');
-    });
-
-    document.getElementById('btn-create-room')?.addEventListener('click', () => {
-      createMultiplayerRoom(selectedMpColor);
-    });
-
-    document.getElementById('btn-enter-created-room')?.addEventListener('click', () => {
-      closeLobbyModal();
-    });
-
-    document.getElementById('btn-copy-code')?.addEventListener('click', () => {
-      if (!roomCode) return;
-      navigator.clipboard?.writeText(roomCode);
-      document.getElementById('mp-status-msg').textContent = `Copied room code ${roomCode}!`;
-    });
-
-    document.getElementById('btn-copy-link')?.addEventListener('click', () => {
-      if (!roomCode) return;
-      const inviteUrl = `${window.location.origin}${window.location.pathname}?room=${roomCode}`;
-      navigator.clipboard?.writeText(inviteUrl);
-      document.getElementById('mp-status-msg').textContent = 'Copied invite link to clipboard!';
-    });
-
-    document.getElementById('room-pill')?.addEventListener('click', () => {
-      openLobbyModal('multi');
-    });
-
-    document.getElementById('btn-join-room')?.addEventListener('click', () => {
-      const val = document.getElementById('input-room-code').value;
-      joinMultiplayerRoom(val);
-    });
-
-    document.getElementById('input-room-code')?.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        joinMultiplayerRoom(e.target.value);
-      }
     });
 
     document.getElementById('btn-checkmate-stepback')?.addEventListener('click', () => {
@@ -7913,6 +7480,25 @@ let engineStarted = false;
         return contractLab;
       },
       isContractOn: () => contractLab,
+      getPlayMode: () => (trioLab ? 'trio' : summonLab ? 'summon' : contractLab ? 'contract' : 'classic'),
+      setPlayMode: (mode) => {
+        if (summonLab) return 'summon';
+        const next = mode === 'trio' || mode === 'classic' ? mode : 'contract';
+        const wasTrio = trioLab;
+        trioLab = next === 'trio';
+        slotLab = summonLab || trioLab;
+        contractLab = next === 'contract';
+        if (next === 'contract') { loadShellReel(); sfx.preload?.(); }
+        if (next !== 'trio' && wasTrio) { summonHud?.hide(); trioState = 'none'; }
+        if (next !== 'contract') { contract = null; contractHud?.hide(); hudGame = 0; hudSet = null; }
+        if (next === 'contract' || next === 'classic') {
+          contractStore = { ...contractStore, on: next === 'contract' };
+          try { window.localStorage.setItem(CONTRACT_STORE_KEY, JSON.stringify(contractStore)); } catch (e) { /* */ }
+        }
+        if (trioLab) ensureSlotHud(true);
+        resetChessBoard(true, false);
+        return next;
+      },
       debugSamples: () => sfx.samples(),
       playReel: (setId) => loadShellReel().then(() => startContractReel(setId)),
       skipReel: () => Boolean(shellReel?.skip()),
@@ -8057,11 +7643,12 @@ let engineStarted = false;
       executeChessMove,
       triggerAIMoveNow,
       resetChessBoard,
-      openLobbyModal,
-      closeLobbyModal,
       toggleUI,
       onLanguageChanged: () => {
         updateTurnUI();
+        shellReel?.refreshLang?.();
+        if (contractLab && contract) { hudGame = 0; syncContractHud(0); }
+        if (trioLab) refreshSummon();
       },
       loadNotation: (pgn, opts) => loadNotationScript(pgn, opts),
       stepScriptForward,
@@ -8086,14 +7673,12 @@ let engineStarted = false;
         return path;
       },
       setSinglePlayerSide: (color) => {
-        stopMultiplayerSync();
         scriptedGameActive = false;
         gameMode = 'single';
         playerColor = color === 'b' ? 'b' : 'w';
         resetChessBoard(true);
       },
       setupCustomScenario: (pieces, turn = 'w') => {
-        stopMultiplayerSync();
         if (aiTimer) {
           clearTimeout(aiTimer);
           aiTimer = null;
@@ -8155,7 +7740,6 @@ let engineStarted = false;
         uiHidden: document.body.classList.contains('cinematic-ui-hidden'),
         playerColor,
         currentTurn,
-        roomCode,
         isAnimatingMove,
         gameOver,
         checkmateState: { ...checkmateState },
@@ -8268,42 +7852,6 @@ let engineStarted = false;
           ctx.fillStyle = '#f0ece1';
           ctx.font = '600 13px Inter, sans-serif';
           ctx.fillText(`${turnStr}   |   ${modeStr}`, 155, 42);
-
-          if (lobbyModal?.classList.contains('open')) {
-            ctx.fillStyle = 'rgba(6, 8, 14, 0.72)';
-            ctx.fillRect(0, 0, window.innerWidth, window.innerHeight);
-            const cw = 440;
-            const ch = 290;
-            const cx = (window.innerWidth - cw) / 2;
-            const cy = (window.innerHeight - ch) / 2;
-            ctx.fillStyle = 'rgba(14, 17, 26, 0.96)';
-            ctx.strokeStyle = '#d4af37';
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.roundRect(cx, cy, cw, ch, 16);
-            ctx.fill();
-            ctx.stroke();
-
-            ctx.fillStyle = '#d4af37';
-            ctx.font = 'bold 18px Inter, sans-serif';
-            ctx.fillText('MULTIPLAYER LOBBY • ROOM CODE', cx + 28, cy + 42);
-
-            ctx.fillStyle = '#9aa0a6';
-            ctx.font = '13px Inter, sans-serif';
-            ctx.fillText('Share this 4-character Room Code with Player 2:', cx + 28, cy + 82);
-
-            ctx.fillStyle = '#f5d76e';
-            ctx.font = 'bold 38px monospace';
-            ctx.fillText(roomCode || '----', cx + 150, cy + 138);
-
-            ctx.fillStyle = '#4ea8de';
-            ctx.font = '600 14px Inter, sans-serif';
-            ctx.fillText('Create Room  •  Join Room by Code  •  Live Move Sync', cx + 42, cy + 195);
-
-            ctx.fillStyle = '#f0ece1';
-            ctx.font = '13px Inter, sans-serif';
-            ctx.fillText(`Host Assigned: ${playerColor === 'w' ? 'White' : 'Black'}  |  Status: Waiting for Opponent`, cx + 48, cy + 240);
-          }
           ctx.restore();
         }
 

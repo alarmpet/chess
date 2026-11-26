@@ -249,15 +249,17 @@ void main() {
   shafts.renderOrder = 6;
   root.add(shafts);
 
-  // ── 체스판 섬의 밑면: 화면 맨 위에 걸친 어두운 흙판, 가장자리로 햇빛이 새어 든다. 「판 밑에 있다」가 읽히게 하는 물건(2콜).
+  // ── 체스판 섬의 밑면: 화면 맨 위에 걸친 어두운 흙판, 가장자리로 햇빛이 새어 든다. 줌인(closeness)할수록 위로 물러나 시야를 가리지 않는다.
+  const undersideMat = quiet(new THREE.MeshStandardMaterial({ color: 0x3a2a1c, roughness: 1, emissive: 0x0a1a24, transparent: true, opacity: 1 }));
   const underside = new THREE.Mesh(
     new THREE.CylinderGeometry(BOARD_R, BOARD_R * 0.86, 1.6, 64),
-    quiet(new THREE.MeshStandardMaterial({ color: 0x3a2a1c, roughness: 1, emissive: 0x0a1a24 }))
+    undersideMat
   );
   underside.position.y = BOARD_Y + 0.8;
+  const leakMat = quiet(new THREE.MeshBasicMaterial({ color: 0xbff4ff, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
   const leak = new THREE.Mesh(
     new THREE.TorusGeometry(BOARD_R + 0.1, 0.35, 8, 96).rotateX(Math.PI / 2),
-    quiet(new THREE.MeshBasicMaterial({ color: 0xbff4ff, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }))
+    leakMat
   );
   leak.position.y = BOARD_Y + 0.05;
   root.add(underside, leak);
@@ -378,6 +380,18 @@ transformed.y += sin(uTime * 0.45 + jid * 2.1) * 0.6;`);
   const ocean = { edge: (x: number, z: number) => Math.hypot(x, z) - domeLocal, floorY: () => 0, waterY: 1.62 };
   let life: ((t: number) => void) | null = null;
 
+  let ceilingCloseness = 0;
+  let ceilingTallFade = 0;
+  const syncCeiling = () => {
+    const fade = Math.max(ceilingCloseness * 1.65, ceilingTallFade);
+    underside.position.y = BOARD_Y + 0.8 + ceilingCloseness * 6.5;
+    undersideMat.opacity = Math.max(0, 1 - fade);
+    undersideMat.depthWrite = undersideMat.opacity > 0.95;
+    underside.visible = undersideMat.opacity > 0.02;
+    leakMat.opacity = Math.max(0, 0.55 * (1 - Math.max(ceilingCloseness * 1.4, ceilingTallFade)));
+    leak.visible = leakMat.opacity > 0.02;
+  };
+
   return {
     root,
     dome,
@@ -398,6 +412,8 @@ transformed.y += sin(uTime * 0.45 + jid * 2.1) * 0.6;`);
       ribMat.depthWrite = c < 0.05;
       ribMat.userData = { outlineParameters: { alpha: 1 - 0.9 * c, visible: c < 0.95 } };
       glassFade.value = 1 - 0.75 * c;
+      ceilingCloseness = c;
+      syncCeiling();
     },
     tick(t: number) {
       time.value = t;
@@ -409,6 +425,8 @@ transformed.y += sin(uTime * 0.45 + jid * 2.1) * 0.6;`);
       fog.far = dist + 24;
       snow.uniforms.uScale.value = pxPerUnit;
       bubbles.uniforms.uScale.value = pxPerUnit;
+      ceilingTallFade = Math.min(1, Math.max(0, (dist - 36) / 10));
+      syncCeiling();
     },
     setPalette(name: 'day' | 'night') {
       const p = PALETTES[name];

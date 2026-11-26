@@ -57,7 +57,7 @@ const FRAG_DIM = `
 
 // 바닥: uv 가운데가 원점, 반지름 1 = 원판 끝. uK 종류, uT 0~1(전체 진행), uC 기 모으기 0~1, uB 터진 뒤 0~1
 const FRAG_FLOOR = `
-  uniform float uK; uniform float uT; uniform float uC; uniform float uB; uniform float uGain; uniform vec3 uA; uniform vec3 uHi; uniform vec2 uDir;
+  uniform float uK; uniform float uT; uniform float uC; uniform float uB; uniform float uGain; uniform vec3 uA; uniform vec3 uHi; uniform vec2 uDir; uniform sampler2D uVfx; uniform float uHasVfx;
   varying vec2 vUv;
   ${GLSL}
   void main() {
@@ -79,32 +79,33 @@ const FRAG_FLOOR = `
     // 종류별 문양 · 흔적 (uB 가 오르며 나타나고 끝에서 옅어진다)
     float show = smoothstep(0.02, 0.2, uB) * (1.0 - smoothstep(0.78, 1.0, uT));
     float n = fbm(q * 5.0 + uT * 1.5);
+    float maskSample = uHasVfx > 0.5 ? texture2D(uVfx, vUv).r : 0.0;
     if (uK < 0.5) {            // 미어캣: 별 발자국이 소용돌이로
       float arm = smoothstep(0.55, 1.0, cos(ang * 5.0 + r * 11.0 - uT * 9.0));
       a += arm * smoothstep(0.75, 0.15, r) * show * 0.9;
-    } else if (uK < 1.5) {     // 캥거루: 그을린 균열이 사방으로
+    } else if (uK < 1.5) {     // 캥거루: 그을린 균열 + 번개 텍스처 마스크
       float crack = smoothstep(0.86, 1.0, cos(ang * 7.0 + n * 3.0)) * smoothstep(0.9, 0.05, r);
       float scorch = smoothstep(0.5, 0.0, r) * (0.5 + 0.5 * n);
-      a += (crack * 1.2 + scorch * 0.6) * show; hot += crack * show;
-    } else if (uK < 2.5) {     // 판다: 겹 고리 법진 + 발바닥(가운데 둥근 판 + 발가락 넷) + 대나무 마디 살
+      a += (crack * 1.2 + scorch * 0.6 + maskSample * 0.85) * show; hot += (crack + maskSample * 0.65) * show;
+    } else if (uK < 2.5) {     // 판다: 겹 고리 법진 + 성스러운 문양 마스크
       float rings = smoothstep(0.02, 0.0, abs(r - 0.82)) + smoothstep(0.014, 0.0, abs(r - 0.74)) + smoothstep(0.02, 0.0, abs(r - 0.46));
       float ticks = smoothstep(0.8, 1.0, cos(ang * 24.0 + uT * 3.0)) * step(0.74, r) * step(r, 0.82);
       float leaves = smoothstep(0.7, 1.0, cos(ang * 6.0 - uT * 2.0)) * smoothstep(0.72, 0.5, r) * smoothstep(0.44, 0.5, r);
       vec2 p = q; float pad = smoothstep(0.2, 0.17, length(p - vec2(0.0, -0.06)));
       for (int i = 0; i < 4; i++) { float f = float(i) - 1.5; pad += smoothstep(0.085, 0.065, length(p - vec2(f * 0.13, 0.17 - abs(f) * 0.035))); }
-      a += (rings + ticks * 0.8 + leaves * 0.7 + pad * 0.9) * show; hot += pad * show * 0.5;
+      a += (rings + ticks * 0.8 + leaves * 0.7 + pad * 0.9 + maskSample * 0.75) * show; hot += (pad * 0.5 + maskSample * 0.45) * show;
     } else if (uK < 3.5) {     // 코뿔소: 판 전체가 젖는다 — 방향을 따라 밀려 가는 물결 + 잔물결
       float along = dot(q, uDir);
       float front = smoothstep(0.05, 0.0, abs(along - (uB * 2.4 - 1.1)));
       float wet = smoothstep(uB * 2.4 - 1.1, uB * 2.4 - 1.6, along) * smoothstep(1.0, 0.7, r);
       float ripple = 0.5 + 0.5 * sin(r * 34.0 - uT * 22.0 + n * 4.0);
       a += (front * 0.9 + wet * (0.12 + 0.22 * ripple * n)) * show; hot += front * show * 0.7;
-    } else if (uK < 4.5) {     // 호랑이: 발톱 세 줄이 판을 가른다
+    } else if (uK < 4.5) {     // 호랑이: 발톱 세 줄 + 베기 마스크
       vec2 d = uDir; vec2 pr = vec2(dot(q, d), dot(q, vec2(-d.y, d.x)));
       float claws = 0.0;
       for (int i = 0; i < 3; i++) { float off = (float(i) - 1.0) * 0.16; float taper = smoothstep(0.85, 0.0, abs(pr.x)); claws += smoothstep(0.045 * taper + 0.004, 0.0, abs(pr.y - off - 0.05 * sin(pr.x * 3.0))) * taper; }
       float reveal = smoothstep(uB * 2.6 - 1.0, uB * 2.6 - 1.3, pr.x);
-      a += claws * reveal * show * 1.4; hot += claws * reveal * show;
+      a += (claws * reveal * 1.4 + maskSample * reveal * 0.85) * show; hot += (claws + maskSample * 0.65) * reveal * show;
     } else {                   // 사자: 갈기 살이 판 끝까지
       float rays = smoothstep(0.35, 1.0, cos(ang * 12.0 + n * 2.0));
       a += rays * smoothstep(0.95, 0.1, r) * smoothstep(0.05, 0.2, r) * show * 0.4;
@@ -195,7 +196,10 @@ const FRAG_SPIRIT = `
     float mx = max(tx.r, max(tx.g, tx.b)), mn = min(tx.r, min(tx.g, tx.b));
     float chroma = mx - mn;
     float lum = dot(tx.rgb, vec3(0.3, 0.59, 0.11));
-    float fig = max(smoothstep(0.07, 0.2, chroma), smoothstep(0.5, 0.28, lum));   // 색이 있거나 어두운 곳이 동물
+    // 투명 PNG/WebP 초상은 알파를 직접 쓰고, 불투명 옛 그림은 채도/어둠으로 오려 낸다
+    float fig = tx.a < 0.98
+      ? smoothstep(0.08, 0.65, tx.a) * (0.4 + 0.6 * max(smoothstep(0.07, 0.2, chroma), lum))
+      : max(smoothstep(0.07, 0.2, chroma), smoothstep(0.5, 0.28, lum));
     vec2 q = vUv * 2.0 - 1.0;
     float mask = smoothstep(1.0, 0.72, length(q * vec2(1.0, 0.92)));
     float appear = smoothstep(uB * 1.5 - 0.15, uB * 1.5 - 0.5, vUv.y - n * 0.2);      // 아래부터 차오른다
@@ -234,7 +238,7 @@ const ease = (x) => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 -
 export function createSpectacleFx(scene, camera, { square = 0.34, surfaceY = 0, artBase = './packs/legend/slot/' } = {}) {
   const half = square * 4;
   const add = (m, order) => { m.visible = false; m.frustumCulled = false; m.renderOrder = order; scene.add(m); return m; };
-  const U = () => ({ uK: { value: 0 }, uT: { value: 0 }, uC: { value: 0 }, uB: { value: 0 }, uGain: { value: 1 }, uA: { value: new THREE.Color() }, uHi: { value: new THREE.Color() }, uDir: { value: new THREE.Vector2(1, 0) }, uSeed: { value: 0 } });
+  const U = () => ({ uK: { value: 0 }, uT: { value: 0 }, uC: { value: 0 }, uB: { value: 0 }, uGain: { value: 1 }, uA: { value: new THREE.Color() }, uHi: { value: new THREE.Color() }, uDir: { value: new THREE.Vector2(1, 0) }, uSeed: { value: 0 }, uVfx: { value: null }, uHasVfx: { value: 0 } });
   const dim = add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat(FRAG_DIM, { uDim: { value: 0 }, uTint: { value: new THREE.Color() } }, { vert: VERT_SCREEN, blending: THREE.NormalBlending })), 30);
   dim.name = 'spectacle-dim';
   const floor = add(new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat(FRAG_FLOOR, U())), 31);
@@ -252,6 +256,9 @@ export function createSpectacleFx(scene, camera, { square = 0.34, surfaceY = 0, 
   const meshes = [dim, floor, spirit, main, parts];
 
   const portraits = {};
+  const vfxMasks = {};
+  const VFX_MASK = { knight: 'vfx-bolt', bishop: 'vfx-seal', queen: 'vfx-slash' };
+  const uiBase = artBase.replace(/\/slot\/?$/, '/ui/');
   const loader = new THREE.TextureLoader();
   function portrait(kind) {
     const name = PORTRAIT[kind];
@@ -259,7 +266,13 @@ export function createSpectacleFx(scene, camera, { square = 0.34, surfaceY = 0, 
     if (!portraits[kind]) { portraits[kind] = loader.load(`${artBase}${name}.webp`); portraits[kind].colorSpace = THREE.SRGBColorSpace; }
     return portraits[kind];
   }
-  for (const k of KINDS) portrait(k);   // 미리 받아 둔다(슬롯이 이미 받은 그림이라 캐시에서 온다)
+  function vfxMask(kind) {
+    const name = VFX_MASK[kind];
+    if (!name) return null;
+    if (!vfxMasks[kind]) { vfxMasks[kind] = loader.load(`${uiBase}${name}.webp`); }
+    return vfxMasks[kind];
+  }
+  for (const k of KINDS) { portrait(k); vfxMask(k); }   // 미리 받아 둔다(슬롯이 이미 받은 그림이라 캐시에서 온다)
 
   let cur = null;      // { kind, at, from, dir, seed }
   let clock = 0;
@@ -302,6 +315,8 @@ export function createSpectacleFx(scene, camera, { square = 0.34, surfaceY = 0, 
     // 바닥: 기 모으기는 공격한 말 발밑, 터진 뒤는 맞은 칸에서 판보다 크게
     floor.visible = true;
     const fm = floor.material.uniforms;
+    const maskTex = vfxMask(kind);
+    fm.uVfx.value = maskTex; fm.uHasVfx.value = maskTex?.image ? 1 : 0;
     fm.uK.value = k; fm.uT.value = T; fm.uC.value = t < SPECTACLE.burst ? C : 0; fm.uB.value = B2; fm.uGain.value = SPECTACLE_LOOK.floorGain * out * gain;
     fm.uDir.value.set(dir.x, -dir.z);
     setTone(floor.material, kind, SPECTACLE_LOOK.floor);
@@ -312,6 +327,7 @@ export function createSpectacleFx(scene, camera, { square = 0.34, surfaceY = 0, 
 
     // 세로 판
     const mm = main.material.uniforms;
+    mm.uVfx.value = maskTex; mm.uHasVfx.value = maskTex?.image ? 1 : 0;
     mm.uK.value = k; mm.uT.value = T; mm.uB.value = B; mm.uSeed.value = seed; mm.uGain.value = SPECTACLE_LOOK.mainGain * out * gain;
     setTone(main.material, kind, SPECTACLE_LOOK.main);
     main.visible = t >= SPECTACLE.burst - 0.05 && B < 1;
