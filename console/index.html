@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WILD CROWN 운영 콘솔</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+<style>
+:root{
+  --bg:#f5f4f0; --panel:#ffffff; --line:#e6e3dc; --line2:#efede8; --ink:#16181b; --ink2:#4a4f57; --ink3:#868b93;
+  --side:#15171a; --side2:#1e2125; --side-ink:#e9eaec; --side-ink2:#9aa0a8;
+  --green:#16a34a; --green-bg:#e9f8ee; --green-line:#9fe0b4;
+  --amber:#c2710c; --amber-bg:#fff4e2; --red:#d6332a; --red-bg:#fdecea; --blue:#2563eb; --blue-bg:#eaf1fe;
+  --violet:#7c3aed; --violet-bg:#f2ecfe; --gray-bg:#f1f0ec;
+  --r:14px;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#111315; --panel:#1a1d21; --line:#2a2e34; --line2:#23272c; --ink:#eceef1; --ink2:#b7bcc4; --ink3:#7f858e;
+    --side:#0b0c0e; --side2:#17191c; --green-bg:#11301d; --green-line:#1f6b3a; --amber-bg:#33240e; --red-bg:#3a1714;
+    --blue-bg:#14223f; --violet-bg:#261a40; --gray-bg:#22252a; }
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 "Pretendard Variable",Pretendard,"Malgun Gothic",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;cursor:pointer}
+a{color:inherit}
+/* 1fr 은 minmax(auto,1fr) 이라 줄바꿈 없는 긴 행이 본문을 늘린다 — 390px 에서 홈이 1,432px 가 됐다(2026-11-25 실측) */
+.app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
+main,.card,.grid>*{min-width:0}
+/* sidebar */
+.side{background:var(--side);color:var(--side-ink);padding:22px 14px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh}
+.brand{display:flex;gap:11px;align-items:center;padding:0 6px 22px}
+.mark{width:44px;height:44px;border-radius:12px;background:#22c55e;color:#0b2a16;display:grid;place-items:center;font-weight:800;font-size:21px;flex:none}
+.brand b{display:block;font-size:17px;line-height:1.25}
+.brand small{color:var(--side-ink2);font-size:11.5px}
+.nav button{all:unset;display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;color:var(--side-ink);font-size:15px;cursor:pointer;position:relative}
+.nav button:hover{background:var(--side2)}
+.nav button.on{background:var(--side2);font-weight:700}
+.nav button.on::before{content:"";position:absolute;left:3px;top:10px;bottom:10px;width:3px;border-radius:3px;background:#22c55e}
+.nav .badge{margin-left:auto;background:#ef4444;color:#fff;border-radius:99px;font-size:11.5px;font-weight:700;min-width:20px;height:20px;display:grid;place-items:center;padding:0 6px}
+.who{margin-top:auto;background:var(--side2);border-radius:12px;padding:12px;display:flex;gap:10px;align-items:center}
+.who .av{width:34px;height:34px;border-radius:50%;background:#2b2f35;display:grid;place-items:center;font-size:16px;flex:none}
+.who b{display:block;font-size:13.5px}.who small{color:var(--side-ink2);font-size:11.5px;line-height:1.35;display:block}
+.sync{color:var(--side-ink2);font-size:11.5px;padding:8px 6px 0;display:flex;justify-content:space-between;align-items:center}
+.sync button{all:unset;cursor:pointer;color:var(--side-ink);font-size:12px;padding:3px 8px;border-radius:6px;background:var(--side2)}
+/* main */
+main{padding:34px 38px 60px;max-width:1320px;width:100%}
+h1{font-size:28px;margin:0 0 4px;letter-spacing:-.02em}
+.sub{color:var(--ink3);margin:0 0 24px;font-size:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:20px}
+.card h3{margin:0 0 12px;font-size:16px;display:flex;align-items:center;gap:8px}
+.grid{display:grid;gap:14px}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.stat small{color:var(--ink3);font-size:12.5px}
+.stat b{display:block;font-size:30px;letter-spacing:-.02em;margin-top:2px;font-variant-numeric:tabular-nums}
+.stat.mini b{font-size:19px}
+.stat .hint{color:var(--ink3);font-size:12px;margin-top:2px}
+.g{color:var(--green)}.rd{color:var(--red)}.am{color:var(--amber)}
+.pill{display:inline-flex;align-items:center;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:6px;white-space:nowrap;line-height:1.5}
+.p-green{background:var(--green-bg);color:var(--green)}.p-amber{background:var(--amber-bg);color:var(--amber)}
+.p-red{background:var(--red-bg);color:var(--red)}.p-blue{background:var(--blue-bg);color:var(--blue)}
+.p-violet{background:var(--violet-bg);color:var(--violet)}.p-gray{background:var(--gray-bg);color:var(--ink2)}
+.rows>div{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line2);min-width:0}
+.rows>div:first-child{border-top:0}
+.rows .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rows .m{color:var(--ink3);font-size:12.5px;white-space:nowrap}
+.alert{border:1px solid var(--red);background:var(--red-bg);border-radius:var(--r);padding:14px 18px;margin-bottom:16px;cursor:pointer}
+.alert b{color:var(--red)}
+.alert ul{margin:6px 0 0;padding-left:18px;color:var(--ink2);font-size:14px}
+.eps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.ep{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel)}
+.ep .img{height:120px;background:var(--gray-bg) center/cover no-repeat}
+.ep .c{padding:10px 12px}
+.ep .c b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ep .c small{color:var(--ink3);font-size:11.5px}
+/* org */
+.ceo{margin:0 auto;width:220px;text-align:center;background:var(--ink);color:var(--panel);border-radius:12px;padding:12px}
+.ceo b{font-size:16px}.ceo small{display:block;opacity:.7;font-size:12px}
+.vline{width:2px;height:22px;background:var(--line);margin:0 auto}
+.chief{margin:0 auto;max-width:380px;text-align:center;border:2px solid var(--green);background:var(--green-bg);border-radius:12px;padding:10px 14px}
+.chief b{font-size:16px}.chief small{display:block;color:var(--ink2);font-size:12px}
+.teams{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:4px}
+.team{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.team h4{margin:0;font-size:16px}.team p{margin:2px 0 10px;color:var(--ink3);font-size:12px;line-height:1.4;min-height:34px}
+.role{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;width:100%;padding:9px 10px;border-radius:10px;background:var(--bg);margin-top:6px;cursor:pointer;font-size:13.5px;font-weight:600}
+.role:hover,.role.sel{outline:2px solid var(--green-line)}
+.role .ic{width:24px;height:24px;border-radius:7px;background:var(--green-bg);color:var(--green);display:grid;place-items:center;font-size:12px;flex:none}
+.dot{width:8px;height:8px;border-radius:50%;margin-left:auto;flex:none}
+.d-ok{background:#22c55e}.d-warn{background:#f59e0b}.d-error{background:#ef4444}.d-idle{background:#b8bcc3}
+.legend{display:flex;gap:14px;color:var(--ink3);font-size:12.5px;margin:0 0 14px;flex-wrap:wrap}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.detail{margin-top:14px}
+.detail dl{display:grid;grid-template-columns:90px 1fr;gap:6px 12px;margin:0;font-size:14px}
+.detail dt{color:var(--ink3)}.detail dd{margin:0}
+code{font-family:ui-monospace,Consolas,monospace;font-size:12.5px;background:var(--gray-bg);padding:1px 5px;border-radius:5px}
+/* approvals */
+.ap{border-top:1px solid var(--line2);padding:12px 0}
+.ap:first-child{border-top:0}
+.ap .top{display:flex;gap:10px;align-items:center;min-width:0}
+.ap .top .t{flex:1;font-weight:700;min-width:0;cursor:pointer}
+.ap .meta{color:var(--ink3);font-size:12.5px;white-space:nowrap}
+.btn{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:6px 12px;font-size:13px;font-weight:600}
+.btn.dark{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.btn:disabled{opacity:.5;cursor:default}
+.ap .body{margin:8px 0 0 0;color:var(--ink2);font-size:14px;display:none}
+.ap.open .body{display:block}
+.fix{display:none;margin-top:10px;gap:8px}
+.ap.fixing .fix{display:flex}
+.fix textarea{flex:1;min-height:60px;border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit;background:var(--bg);color:var(--ink)}
+.note{color:var(--ink3);font-size:12.5px;margin-top:14px}
+/* calendar */
+.calhead{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.calhead b{font-size:17px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.cal .dow{text-align:center;color:var(--ink3);font-size:12.5px;font-weight:600}
+.cell{background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:104px;padding:7px;cursor:pointer;min-width:0}
+.cell.out{opacity:.4}.cell.today{border:2px solid var(--green)}.cell.sel{outline:2px solid var(--blue)}
+.cell .n{font-weight:700;font-size:13px;margin-bottom:4px}
+.chip{display:block;font-size:11px;font-weight:600;padding:1px 6px;border-radius:5px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.k-make{background:var(--green-bg);color:var(--green)}.k-fail{background:var(--red-bg);color:var(--red)}
+.k-skip{background:var(--amber-bg);color:var(--amber)}.k-pub{background:var(--blue-bg);color:var(--blue)}
+.k-prep{background:var(--gray-bg);color:var(--ink2)}.k-special{background:var(--violet-bg);color:var(--violet)}
+.k-approval{background:var(--ink);color:var(--panel)}
+.more{color:var(--ink3);font-size:11px;margin-top:3px}
+/* worklog */
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.filters button{border:1px solid var(--line);background:var(--panel);color:var(--ink2);border-radius:99px;padding:4px 12px;font-size:13px}
+.filters button.on{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.brief{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.brief ul{margin:0;padding-left:18px;color:var(--ink2)}
+.brief li{margin:3px 0}
+.rules ol{margin:0;padding-left:22px}.rules li{margin:4px 0}
+.rules li small{color:var(--ink3)}
+.empty{color:var(--ink3);font-size:14px;padding:6px 0}
+.job .jhead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+.job .jhead b{font-size:16px}
+.job .jhead a{text-decoration:none}
+.pips{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.pip{text-align:center;font-size:11.5px;color:var(--ink3)}
+.pip i{display:block;height:6px;border-radius:3px;background:var(--line);margin-bottom:4px}
+.pip.s-done i{background:#22c55e}.pip.s-done{color:var(--ink2)}
+.pip.s-fail i{background:#ef4444}.pip.s-fail{color:var(--red);font-weight:700}
+.pip.s-wait i{background:#f59e0b}.pip.s-wait{color:var(--amber);font-weight:700}
+.jnext{margin-top:12px;font-size:14px}
+.rows a.t{text-decoration:none}
+.err{background:var(--red-bg);color:var(--red);padding:10px 14px;border-radius:10px;margin-bottom:14px;display:none}
+@media (max-width:1180px){.teams{grid-template-columns:repeat(3,minmax(0,1fr))}.eps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:860px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .side{position:static;height:auto;padding:12px 16px;flex-direction:column;min-width:0}
+  .rows .m{white-space:normal;text-align:right;max-width:40%}
+  .ap .top .t{flex-basis:100%}
+  .brand{padding:0 0 8px}.nav{display:flex;overflow-x:auto;gap:4px}.nav button{width:auto;white-space:nowrap}
+  .who,.sync{display:none}
+  main{padding:20px 16px 40px}
+  .g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g2,.brief{grid-template-columns:1fr}
+  .teams{grid-template-columns:1fr}.eps{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cell{min-height:64px;padding:4px}.chip{font-size:9.5px;padding:0 3px}
+  .ap .top{flex-wrap:wrap}
+}
+</style>
+<link rel="stylesheet" href="/office.css">
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand"><div class="mark">♛</div><div><b>WILD CROWN AI 회사</b><small>동물 체스 운영 콘솔</small></div></div>
+    <nav class="nav" id="nav"></nav>
+    <div class="who"><div class="av">👤</div><div><b>대표</b><small>지시하고, 결재하는 사람</small></div></div>
+    <div class="sync"><span id="sync">불러오는 중…</span><span><button onclick="load(true)">새로고침</button> <button onclick="stopServer()" title="콘솔 서버를 끕니다. 게임이나 검사와는 상관없어요">서버 끄기</button></span></div>
+  </aside>
+  <main>
+    <div class="err" id="err"></div>
+    <div id="view"></div>
+  </main>
+</div>
+<script src="/office.js"></script>
+<script>
+const PAGES=[["office","오피스"],["home","현황"],["line","검사 줄"],["org","조직도"],["approvals","결재함"],["calendar","일정"],["log","업무 일지"],["briefing","아침 브리핑"],["rules","규칙집"]];
+let S=null, page=(location.hash||"#office").slice(1), selRole=null, logTeam="전체", calMonth=null, calSel=null;
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const md=s=>s?String(s).slice(5,10).replace("-","-"):"";
+const hm=s=>s?String(s).slice(5,16).replace("T"," "):"";
+const SEV={high:["p-red","막힘"],mid:["p-amber","결재 대기"],low:["p-gray","확인 요청"]};
+const ST={ok:"정상",warn:"주의",error:"막힘",idle:"기록만"};
+const TEAMTONE={"비서실":"p-green","조사 · 검토팀":"p-blue","개발팀":"p-violet","제작팀":"p-amber","관리팀":"p-red","대표":"p-gray"};
+
+function nav(){
+  const n=S?S.pending.length:0;
+  document.getElementById("nav").innerHTML=PAGES.map(([id,name])=>
+    `<button class="${page===id?"on":""}" onclick="go('${id}')">${name}${id==="approvals"&&n?`<span class="badge">${n}</span>`:""}</button>`).join("");
+}
+function go(id){page=id;location.hash=id;render();window.scrollTo(0,0)}
+window.addEventListener("hashchange",()=>{const p=location.hash.slice(1);if(p&&p!==page){page=p;render()}});
+
+async function load(force){
+  if(!force && document.activeElement && document.activeElement.tagName==="TEXTAREA") return;
+  try{
+    const r=await fetch("/api/state",{cache:"no-store"});
+    const j=await r.json();
+    if(!r.ok) throw new Error(j.error||r.status);
+    S=j; {const el=document.getElementById("err"); if(S.errors&&S.errors.length){el.textContent="일부 기록을 못 읽었어요 — "+S.errors.join(" / ");el.style.display="block"}else el.style.display="none"}
+    document.getElementById("sync").textContent=hm(S.generated)+" 기준";
+    render();
+  }catch(e){const el=document.getElementById("err");el.textContent="기록을 못 읽었어요: "+e.message;el.style.display="block"}
+}
+
+function render(){
+  nav(); if(!S) return;
+  const v=document.getElementById("view");
+  const snap=page==="office"?officeSnap():null, keep=document.querySelector(".tlog")?.scrollTop, keepD=document.querySelector(".drawer")?.scrollTop;
+  v.innerHTML=({office,home,line,org,approvals,calendar,log:worklog,briefing,rules}[page]||office)();
+  if(page==="office"){officeMounted(snap); const t=document.querySelector(".tlog"); if(t&&keep) t.scrollTop=keep; const d=document.querySelector(".drawer"); if(d&&keepD) d.scrollTop=keepD}
+}
+
+function stat(label,value,cls="",hint="",mini=false){
+  return `<div class="card stat ${mini?"mini":""}"><small>${esc(label)}</small><b class="${cls}">${value}</b>${hint?`<div class="hint">${esc(hint)}</div>`:""}</div>`;
+}
+function apRow(i,compact){
+  const [cls,lab]=SEV[i.sev]||SEV.mid;
+  return `<div><span class="pill ${cls}">${lab}</span><span class="t" title="${esc(i.title)}">${esc(i.title)}</span><span class="m">${esc(i.who)}${i.at?" · "+md(i.at):""}</span></div>`;
+}
+function logRow(e){
+  return `<div><span class="pill ${TEAMTONE[e.team]||"p-gray"}">${esc(e.role)}</span><span class="t" title="${esc(e.text)}">${esc(e.text)}</span><span class="m">${hm(e.at)}</span></div>`;
+}
+
+const STLAB={done:"통과",wait:"확인 필요",todo:"잰 적 없음",fail:"실패"};
+function jobCard(j){
+  const pips=S.stages.map(([k,lab])=>`<div class="pip s-${j.stages[k]}" title="${esc(lab)} · ${STLAB[j.stages[k]]||""}"><i></i><span>${esc(lab)}</span></div>`).join("");
+  const [who,what]=j.next||["",""];
+  return `<div class="card job"><div class="jhead"><b>${esc(j.title)}</b></div>
+    <div class="pips">${pips}</div>
+    <div class="jnext"><span class="pill ${who==="대표"?"p-red":who==="자동"?"p-gray":"p-green"}">${esc(who)}</span> ${esc(what)}</div>
+    <div class="note" style="margin-top:8px">${esc(j.source||"")}${j.updated?` · ${hm(j.updated)}`:""}</div></div>`;
+}
+function checkRow(c){
+  const L=c.last, st=c.running?["p-amber","도는 중"]:!L?["p-gray","잰 적 없음"]:!L.ok?[c.stale?"p-amber":"p-red",c.stale?"예전 실패":"실패"]:c.stale?["p-amber","예전 통과"]:["p-green","통과"];
+  return `<div><span class="pill ${st[0]}">${st[1]}</span><span class="t" title="${esc(L?L.summary:c.cmd)}"><b>${esc(c.name)}</b> ${esc(L?L.summary||"":"")}</span><span class="m">${L?esc(L.head)+" · "+hm(L.at)+" · "+esc(L.seconds)+"초":"check "+esc(c.id)}</span></div>`;
+}
+function verifyRow(v){
+  return `<div><span class="pill ${v.fail?"p-red":"p-green"}">${v.total-v.fail}/${v.total}</span><span class="t" title="${esc(v.bad.join(" · ")||v.file)}">${esc(v.dir)} <small style="color:var(--ink3)">${esc(v.name)}</small>${v.fail?" — "+esc(v.bad.join(" · ")):""}</span><span class="m">${hm(v.at)}</span></div>`;
+}
+function line(){
+  const V=S.verify||{recent:[],other:0};
+  return `<h1>검사 줄</h1><p class="sub">타입 → 테스트 → AI 재생 → 에셋 → 번들 → 드로우콜 → 푸시. 지금 커밋이 어디까지 확인됐는지 기록에서 읽어요. 콘솔은 검사를 돌리지 않아요 — 세션이 <code>python bin/console.py check &lt;이름&gt;</code> 으로 돌리고 남겨요.</p>
+  <div class="grid g2">${S.jobs.map(jobCard).join("")||'<div class="empty">git 기록을 못 읽었어요</div>'}
+  <div class="card"><h3>검사 <span class="pill p-gray">그때의 커밋이 지금과 다르면 「예전」</span></h3><div class="rows">${S.checks.map(checkRow).join("")||'<div class="empty">검사 기록이 없어요</div>'}</div></div></div>
+  <div class="card" style="margin-top:14px"><h3>화면 검증 <span class="pill p-violet">최근 7일 · docs/qa/*/result*.json</span></h3>
+    <div class="rows">${V.recent.map(verifyRow).join("")||'<div class="empty">최근 7일 안에 돌린 화면 검증이 없어요</div>'}</div>
+    <p class="note">칸마다 통과 수 / 전체. 형식이 달라 세지 못한 결과 파일 ${V.other}개.</p></div>`;
+}
+function home(){
+  const sys=S.system, high=S.pending.filter(i=>i.sev==="high"), H=S.home, C=H.checks||{}, G=sys.git||{};
+  const shots=(H.shots||[]).map(e=>`<div class="ep"><div class="img" style="background-image:url('/media/${e.path.split("/").map(encodeURIComponent).join("/")}')"></div>
+      <div class="c"><b title="${esc(e.name)}">${esc(e.name)}</b><small>${esc(e.dir)} · ${hm(e.at)}</small></div></div>`).join("");
+  const up=(sys.ports||[]).filter(p=>p.open).map(p=>p.label).join(" · ")||"없음";
+  return `<h1>안녕하세요, 대표님</h1><p class="sub">수석 비서가 기록에서 정리한 오늘의 현황이에요 · ${hm(S.generated)} 기준</p>
+  <div class="card" style="margin-bottom:14px"><h3>검사 줄 <span class="pill p-green">지금 커밋</span></h3><div class="grid g2">${S.jobs.map(jobCard).join("")||'<div class="empty">git 기록을 못 읽었어요</div>'}</div></div>
+  ${high.length?`<div class="alert" onclick="go('approvals')"><b>지금 막힌 곳 ${high.length}건</b> — 눌러서 결재함으로<ul>${high.map(i=>`<li>${esc(i.title)}</li>`).join("")}</ul></div>`:""}
+  <div class="grid g4">${stat("맡은 일",S.org.total+"개","g")}${stat("팀",S.org.teams.length+"개")}
+    ${stat("결재 대기",S.pending.length+"건",S.pending.length?"rd":"")}${stat("이번 달 커밋",(H.commits_month??0)+(H.commits_more?"+":"")+"개","","최근 80개 안에서 셈")}</div>
+  <div class="grid g4" style="margin-top:14px">
+    ${stat("검사 통과",`${C.done??0} / ${C.total??0}`,C.fail?"rd":"",`실패 ${C.fail??0} · 예전 결과 ${C.wait??0} · 잰 적 없음 ${C.todo??0}`,true)}
+    ${stat("열린 항목",esc(H.open_items??"-")+"개","","docs/STATUS.md",true)}
+    ${stat("안 올린 커밋",esc(G.ahead??"?")+"개",G.ahead?"am":"",`커밋 안 한 변경 ${esc(G.dirty??"?")}개`,true)}
+    ${stat("떠 있는 서버",esc(up),"",`검증 기록 ${esc(H.qa_notes??"-")}개 · 라운드 ${esc(H.rounds??"-")}개`,true)}</div>
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card"><h3>결재함 <span class="pill p-green">대표님 결정이 필요해요</span></h3><div class="rows">${S.pending.slice(0,5).map(i=>apRow(i)).join("")||'<div class="empty">결재할 것이 없어요</div>'}</div></div>
+    <div class="card"><h3>업무 일지 <span class="pill p-green">최근</span></h3><div class="rows">${S.worklog.slice(0,6).map(logRow).join("")}</div></div>
+  </div>
+  <div class="card" style="margin-top:14px"><h3>최근 캡처 <small style="color:var(--ink3);font-weight:400">docs/qa</small></h3><div class="eps">${shots||'<div class="empty">캡처가 없어요</div>'}</div></div>`;
+}
+
+function org(){
+  const o=S.org;
+  const teams=o.teams.map(t=>`<div class="team"><h4>${esc(t.name)}</h4><p>${esc(t.does)}</p>
+    ${t.roles.map(r=>`<button class="role ${selRole===r.id?"sel":""}" onclick="pickRole('${r.id}')" title="${esc(ST[r.status.state])} · ${esc(r.status.note)}">
+      <span class="ic">${esc(r.icon)}</span>${esc(r.name)}<span class="dot d-${r.status.state}"></span></button>`).join("")}</div>`).join("");
+  let det="";
+  const all=o.teams.flatMap(t=>t.roles.map(r=>({...r,team:t.name})));
+  const r=all.find(x=>x.id===selRole);
+  if(r) det=`<div class="card detail"><h3><span class="dot d-${r.status.state}" style="margin:0"></span>${esc(r.team)} · ${esc(r.name)} <span class="pill ${({ok:"p-green",warn:"p-amber",error:"p-red",idle:"p-gray"})[r.status.state]}">${ST[r.status.state]}</span></h3>
+    <dl><dt>지금</dt><dd>${esc(r.status.note||"-")}</dd><dt>누가</dt><dd>${esc(r.who)}</dd><dt>하는 일</dt><dd>${esc(r.does)}</dd>
+    <dt>파일</dt><dd>${(r.where||[]).map(w=>`<code>${esc(w)}</code>`).join(" ")}</dd><dt>마지막 활동</dt><dd>${esc(r.last?hm(r.last):"파일 기록으로는 확인 안 됨")}</dd></dl></div>`;
+  const counts={ok:0,warn:0,error:0,idle:0}; all.forEach(x=>counts[x.status.state]++);
+  return `<h1>조직도</h1><p class="sub">사람이 아니라 맡은 일 ${o.total}개예요. 대표님은 수석 비서하고만 얘기해요. 상태 점은 실제 기록에서 계산하고, 판정할 기록이 없으면 회색(기록만)이에요.</p>
+  <div class="legend"><span><i class="dot d-ok"></i>정상 ${counts.ok}</span><span><i class="dot d-warn"></i>주의 ${counts.warn}</span><span><i class="dot d-error"></i>막힘 ${counts.error}</span><span><i class="dot d-idle"></i>기록만 ${counts.idle}</span></div>
+  <div class="ceo"><b>대표</b><small>${esc(o.ceo.does)}</small></div><div class="vline"></div>
+  <div class="chief"><b>${esc(o.chief.name)}</b><small>${esc(o.chief.does)}</small></div><div class="vline"></div>
+  <div class="teams">${teams}</div>${det||'<p class="note">역할을 누르면 누가·어느 파일로·지금 어떤 상태인지 보여요.</p>'}`;
+}
+function pickRole(id){selRole=selRole===id?null:id;render()}
+
+function apCard(i,n){
+    const [cls,lab]=SEV[i.sev]||SEV.mid;
+    const ok=i.kind==="post"?"승인":"확인했어요";
+    return `<div class="ap"><div class="top"><span class="pill ${cls}">${lab}</span>
+      <span class="t" onclick="this.closest('.ap').classList.toggle('open')">${esc(i.title)}</span>
+      <span class="meta">${esc(i.who)}</span>
+      <button class="btn dark" onclick="decide(${n},'approve',this)">${ok}</button>
+      <button class="btn" onclick="this.closest('.ap').classList.add('fixing','open')">고쳐 줘</button></div>
+      <div class="body">${esc(i.detail)}${i.link?`<div class="note">파일: <code>${esc(i.link)}</code></div>`:""}</div>
+      <div class="fix"><textarea placeholder="무엇을 어떻게 고칠지 한 줄이면 돼요. 수석 비서가 다음 세션에 규칙으로 옮겨요."></textarea>
+      <button class="btn dark" onclick="decide(${n},'fix',this)">보내기</button></div></div>`
+}
+function approvals(){
+  const rows=S.pending.map((i,n)=>apCard(i,n)).join("");
+  const res=new Set(S.history.filter(d=>d.action==="resolve").map(d=>d.resolves));
+  const hist=S.history.filter(d=>d.action!=="resolve").map(d=>{
+    const tag=d.action==="approve"?'<span class="pill p-green">승인함</span>':(res.has(d.did)?'<span class="pill p-blue">규칙 반영됨</span>':'<span class="pill p-red">고쳐 줘</span>');
+    return `<div>${tag}<span class="t" title="${esc(d.comment||d.title)}">${esc(d.title)}${d.comment?" — "+esc(d.comment):""}</span><span class="m">${hm(d.at)}</span></div>`}).join("");
+  return `<h1>결재함</h1><p class="sub">일은 수석 비서에게 맡기지만, 막힌 곳과 사람 몫은 대표님이 보고 정해요. 제목을 누르면 자세히 보여요.</p>
+  <div class="card">${rows||'<div class="empty">결재할 것이 없어요</div>'}</div>
+  <div class="card" style="margin-top:14px"><h3>지난 결재</h3><div class="rows">${hist||'<div class="empty">아직 결재 기록이 없어요</div>'}</div></div>
+  <p class="note">버튼은 <code>data/console/decisions.jsonl</code> 에 기록만 해요. 게임 코드와 검사는 이 기록을 읽지 않고, 커밋 · 푸시 · 배포도 여기서 일어나지 않아요. 실제 조치는 수석 비서가 다음 세션에 이 기록을 읽고 해요. '확인했어요'를 눌러도 같은 사고가 새로 생기면 다시 올라와요.</p>`;
+}
+async function decide(n,action,btn){
+  const it=S.pending[n]; if(!it) return; const id=it.id, title=it.title;
+  const box=btn.closest(".ap"); const ta=box.querySelector("textarea");
+  const comment=action==="fix"?ta.value.trim():"";
+  if(action==="fix"&&!comment){ta.focus();return}
+  btn.disabled=true;
+  try{
+    const r=await fetch("/api/decision",{method:"POST",headers:{"Content-Type":"application/json","X-Console":"1"},body:JSON.stringify({item:id,title,action,comment})});
+    const j=await r.json(); if(!r.ok) throw new Error(j.error||r.status);
+    await load(true);
+  }catch(e){btn.disabled=false;alert("기록 못 했어요: "+e.message)}
+}
+
+function calendar(){
+  const today=new Date(); if(!calMonth) calMonth=new Date(today.getFullYear(),today.getMonth(),1);
+  const y=calMonth.getFullYear(), m=calMonth.getMonth();
+  const first=new Date(y,m,1), start=new Date(first); start.setDate(1-((first.getDay()+6)%7));
+  const key=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+  const tk=key(today); let cells="";
+  for(let i=0;i<42;i++){const d=new Date(start);d.setDate(start.getDate()+i);
+    if(i>=35&&d.getMonth()!==m) break;
+    const k=key(d), ev=S.calendar[k]||[];
+    cells+=`<div class="cell ${d.getMonth()!==m?"out":""} ${k===tk?"today":""} ${calSel===k?"sel":""}" onclick="calPick('${k}')"><div class="n">${d.getDate()}</div>
+      ${ev.slice(0,4).map(e=>`<span class="chip k-${e.kind}" title="${esc(e.text)}">${esc(e.text)}</span>`).join("")}${ev.length>4?`<div class="more">+${ev.length-4}</div>`:""}</div>`}
+  const dl=calSel&&S.calendar[calSel]?`<div class="card" style="margin-top:14px"><h3>${esc(calSel)}</h3><div class="rows">${S.calendar[calSel].map(e=>`<div><span class="chip k-${e.kind}" style="margin:0">${({make:"커밋",fail:"실패",skip:"건너뜀",pub:"검증",prep:"계획",special:"라운드",approval:"결재"})[e.kind]}</span><span class="t">${esc(e.text)}</span></div>`).join("")}</div></div>`:"";
+  return `<h1>일정</h1><p class="sub">${y}년 ${m+1}월 · 커밋 · 검증 기록 · 세 모델 라운드 · 계획서 · 결재 (최근 커밋 80개까지)</p>
+  <div class="calhead"><button class="btn" onclick="calMove(-1)">‹</button><b>${y}년 ${m+1}월</b><button class="btn" onclick="calMove(1)">›</button><button class="btn" onclick="calMonth=null;calSel=null;render()">이번 달</button></div>
+  <div class="legend"><span class="chip k-prep">계획</span><span class="chip k-make">커밋</span><span class="chip k-fail">실패</span><span class="chip k-pub">검증</span><span class="chip k-special">라운드</span><span class="chip k-approval">결재</span></div>
+  <div class="cal">${["월","화","수","목","금","토","일"].map(d=>`<div class="dow">${d}</div>`).join("")}${cells}</div>${dl}`;
+}
+function calMove(n){calMonth=new Date(calMonth.getFullYear(),calMonth.getMonth()+n,1);calSel=null;render()}
+function calPick(k){calSel=calSel===k?null:k;render()}
+
+function worklog(){
+  const teams=["전체","비서실","조사 · 검토팀","개발팀","제작팀","관리팀","대표"];
+  const rows=S.worklog.filter(e=>logTeam==="전체"||e.team===logTeam);
+  return `<h1>업무 일지</h1><p class="sub">일할 때마다 남은 기록을 한 줄씩 모았어요. 커밋 · 검사 결과 · 검증 기록 · 라운드 폴더 · 계획서 · 결재에서 자동으로 만들어요.</p>
+  <div class="filters">${teams.map(t=>`<button class="${t===logTeam?"on":""}" onclick="logTeam='${t}';render()">${t}</button>`).join("")}</div>
+  <div class="card"><div class="rows">${rows.map(logRow).join("")||'<div class="empty">기록이 없어요</div>'}</div></div>`;
+}
+
+function briefing(){
+  return `<h1>아침 브리핑</h1><p class="sub">${hm(S.generated)} 기준 · 수석 비서가 기록에서 바로 계산한 오늘의 한 장이에요</p>
+  <div class="brief">${S.briefing.map(b=>`<div class="card"><h3>${esc(b.title)}</h3><ul>${b.lines.map(l=>`<li>${esc(l)}</li>`).join("")}</ul></div>`).join("")}</div>`;
+}
+
+function rules(){
+  const R=S.rules, fb=S.feedback_open;
+  return `<h1>규칙집</h1><p class="sub">대표님의 '고쳐 줘'는 여기로 모였다가, 수석 비서가 사고 이름을 붙여 규칙으로 옮겨요. 한 번 고친 것은 다시 말하지 않아도 되게.</p>
+  <div class="card"><h3>규칙 반영 대기 <span class="pill ${fb.length?"p-red":"p-green"}">${fb.length}건</span></h3>
+    <div class="rows">${fb.map(d=>`<div><span class="pill p-red">고쳐 줘</span><span class="t" title="${esc(d.comment)}">${esc(d.title)} — ${esc(d.comment)}</span><span class="m">${hm(d.at)}</span></div>`).join("")||'<div class="empty">반영할 피드백이 없어요</div>'}</div>
+    <p class="note">수석 비서는 세션을 열면 <code>python bin/console.py inbox</code> 로 이 목록을 읽고, 반영한 뒤 <code>resolve &lt;id&gt; --note …</code> 로 닫아요.</p></div>
+  <div class="grid g2 rules" style="margin-top:14px">
+    <div class="card"><h3>작업 규칙 <small style="color:var(--ink3);font-weight:400">chess/CLAUDE.md · ${hm(R.claude_md_at)}</small></h3><ol>${R.claude_md.map(h=>`<li>${esc(h.title)} <small>· ${h.bullets}개 · ${h.line}행</small></li>`).join("")}</ol></div>
+    <div class="card"><h3>기억 <small style="color:var(--ink3);font-weight:400">메모리 색인 ${R.memory.length}개</small></h3><ol>${R.memory.map(x=>`<li><b>${esc(x.title)}</b> <small>— ${esc(x.hook)}</small></li>`).join("")}</ol></div>
+  </div>`;
+}
+
+async function stopServer(){
+  if(!confirm("콘솔 서버를 끌까요? 다시 보려면 바탕화면 바로가기를 누르세요.")) return;
+  try{await fetch("/api/shutdown",{method:"POST",headers:{"X-Console":"1"}})}catch(e){}
+  document.getElementById("view").innerHTML='<h1>콘솔을 껐어요</h1><p class="sub">다시 보려면 바탕화면의 「WILD CROWN 운영 콘솔」을 누르세요.</p>';
+  document.getElementById("sync").textContent="꺼짐";
+}
+nav(); load(true); setInterval(()=>load(false),60000); officeConnect();
+</script>
+</body>
+</html>

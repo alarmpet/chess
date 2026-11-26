@@ -1,5 +1,6 @@
 // WILD CROWN 운영 콘솔(이 PC 에서만 · 127.0.0.1). 게임 번들과 무관하다 — dist 에 아무것도 넣지 않는다.
-//   npm run console            → http://127.0.0.1:8766/   (다른 포트: node tools/console/server.mjs --port 8770)
+//   npm run console:old        → http://127.0.0.1:8770/   (다른 포트: node tools/console/server.mjs --port 8771)
+// 2026-11-27: 8766 과 `npm run console` 은 새 콘솔(bin/console.py — 오피스 화면 · 읽기 전용)이 쓴다. 이 콘솔은 「검사 돌리기」 버튼 때문에 남겨 두었다.
 // 하는 일: ① 저장소를 직접 읽어 지금 상태를 한 덩어리로(GET /api/state) ② 안전한 검사만 대신 돌리기(POST /api/action, 정해 둔 것만)
 //          ③ 대표의 결재를 기록(POST /api/decision → docs/console/decisions.jsonl) — 다음 세션이 inbox.mjs 로 읽는다.
 // 원칙: 손으로 적는 체크리스트가 없다. 재지 못하는 것은 「재지 않았다」로 보이고, 초록으로 칠하지 않는다.
@@ -19,7 +20,7 @@ const HERE = fileURLToPath(new URL('./', import.meta.url));
 const REPORTS = join(ROOT, '.reports', 'console');
 const RESULTS = join(REPORTS, 'results.json');
 export const DECISIONS = join(ROOT, 'docs', 'console', 'decisions.jsonl');
-const PORT = Number(process.argv.includes('--port') ? process.argv[process.argv.indexOf('--port') + 1] : 8766);
+const PORT = Number(process.argv.includes('--port') ? process.argv[process.argv.indexOf('--port') + 1] : 8770);
 const TOKEN = randomBytes(18).toString('hex');   // 이 서버가 내준 화면만 POST 할 수 있다(다른 웹 페이지가 127.0.0.1 로 쏘는 요청을 막는다)
 
 const read = (p, d = '') => { try { return readFileSync(p, 'utf8'); } catch { return d; } };

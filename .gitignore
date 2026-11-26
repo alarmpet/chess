@@ -21,3 +21,10 @@ docs/research/2026-11-11-slot-chess/video/
 
 # 파이썬 캐시
 __pycache__/
+
+# 운영 콘솔(bin/console.py)의 기계 기록 — 결재 기록(decisions.jsonl · inbox.json)은 커밋한다
+data/console/checks.json
+data/console/quality_gate.json
+data/console/logs/
+data/console/.check-running
+data/console/*.partial.json

@@ -12,11 +12,19 @@
     },
     {
       "name": "console",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "bin/console.py"
+      ],
+      "port": 8766
+    },
+    {
+      "name": "console-old",
       "runtimeExecutable": "node",
       "runtimeArgs": [
         "tools/console/server.mjs"
       ],
-      "port": 8766
+      "port": 8770
     }
   ]
 }

@@ -1,0 +1,54 @@
+{
+  "_doc": "조직도 정의. 사람이 아니라 '맡은 일'이다. who = 실제로 그 일을 하는 엔진·도구, where = 그 일이 사는 파일, probe = bin/console.py probes() 의 판정 이름(없으면 '기록만' — 초록으로 칠하지 않는다), activity = 방금 바뀌었으면 '지금 일하는 중'으로 보는 산출물 무늬. 일을 늘리거나 바꾸면 이 파일만 고치고, 판정이 필요하면 probes() 에 함께 넣는다.",
+  "ceo": {"name": "대표", "does": "지시 · 결재 · 사람 시험"},
+  "chief": {"name": "수석 비서 · Claude Code 세션", "does": "일 나누기 · 세 모델 라운드의 통합자 · 결재 올리기. 세션을 열면 docs/STATUS.md 와 받은함(python bin/console.py inbox)부터 읽는다."},
+  "teams": [
+    {
+      "id": "office", "name": "비서실", "does": "지시와 결재를 기록으로, 기록을 다음 세션의 출발점으로",
+      "roles": [
+        {"id": "chief", "icon": "★", "name": "수석 비서", "who": "Claude Code 세션", "does": "대표 지시를 받아 일을 나누고, 결과를 모아 결재함에 올린다. 「고쳐 줘」를 규칙·테스트에 옮기고 닫는다.", "where": ["CLAUDE.md", "bin/console.py inbox"], "probe": "chief"},
+        {"id": "recorder", "icon": "✎", "name": "기록 담당", "who": "수석 비서 + docs/STATUS.md · docs/plans · docs/qa", "does": "열린 항목을 한 곳에. 화면이 바뀌면 캡처와 기록을 남긴다.", "where": ["docs/STATUS.md", "docs/plans", "CLAUDE.md"], "probe": "recorder", "activity": ["docs/STATUS.md", "docs/plans/*.md", "CLAUDE.md"]},
+        {"id": "briefing", "icon": "☀", "name": "아침 브리핑", "who": "bin/console.py (기록에서 계산)", "does": "어제 한 일 · 검사 현황 · 막힌 곳 · 오늘 대표 몫을 한 장으로.", "where": ["bin/console.py"], "probe": "briefing"}
+      ]
+    },
+    {
+      "id": "research", "name": "조사 · 검토팀", "does": "서로 다른 모델의 맹점을 겹치지 않게, 주장은 저장소와 숫자로",
+      "roles": [
+        {"id": "round", "icon": "◎", "name": "세 모델 라운드", "who": "agy · grok · codex ← tools/agents/run-round.mjs, 통합자는 수석 비서", "does": "관점을 갈라 맡기고, 멈춤 · 빈 답 · 모델 오류를 다루고, 답만 골라 적는다.", "where": ["tools/agents/run-round.mjs", "tools/agents/health.mjs", "docs/research/agent-rounds"], "probe": "round", "activity": ["docs/research/agent-rounds/*/*"]},
+        {"id": "cite", "icon": "✓", "name": "인용 판정", "who": "tools/agents/citations.mjs (LLM 없음)", "does": "답에 적힌 파일:줄 이 실제로 있는지. 없으면 그 항목을 버린다.", "where": ["tools/agents/citations.mjs", "test/agentTools.test.mjs"], "probe": "cite"},
+        {"id": "sim", "icon": "∿", "name": "봇 시뮬", "who": "node 시뮬 스크립트(docs/research/*/*.mjs · tools/crown_puzzles.mjs)", "does": "기능 하나에 측정 하나. 규칙 후보를 사람 앞에 내놓기 전에 숫자로 거른다.", "where": ["docs/research", "tools/crown_puzzles.mjs"], "activity": ["docs/research/*/*.mjs", "docs/research/*/*.json"]},
+        {"id": "proxy", "icon": "☺", "name": "대리 시험", "who": "세 모델이 처음 온 사람 역할(어린이 · 초보 · 동호인)", "does": "화면 덤프를 보여 주고 같은 물음을 던져 무엇이 안 읽히는지 본다. 사람 시험을 대신하지는 못한다.", "where": ["docs/research/2026-11-26-llm-proxy-test"], "probe": "proxy", "activity": ["docs/research/*llm-proxy*/*"]}
+      ]
+    },
+    {
+      "id": "planning", "name": "개발팀", "does": "규칙 · AI · 장면 · 화면",
+      "roles": [
+        {"id": "rules", "icon": "♞", "name": "규칙 · 모드", "who": "수석 비서(구현) · codex(검토)", "does": "심판 · 계약전 · 3대 3 · 오늘의 계약 · 왕관 러시.", "where": ["src/rules", "src/cards", "test"], "probe": "rules", "activity": ["src/rules/*", "src/cards/*", "test/*.mjs"]},
+        {"id": "aiwatch", "icon": "↻", "name": "AI 회귀", "who": "tools/ai_golden.mjs + test/aiGolden.test.mjs", "does": "AI 가 같은 국면에서 같은 수를 두는지. 일부러 바꿨으면 다시 기록하고 까닭을 적는다.", "where": ["tools/ai_golden.mjs", "test/fixtures", "src/rules/ai.js"], "probe": "aiwatch", "activity": ["test/fixtures/ai-golden*.json"]},
+        {"id": "scene", "icon": "▶", "name": "장면 · 연출", "who": "수석 비서(구현) · grok(검토)", "does": "체스 장면 · 카메라 · 타격 · 스펙터클.", "where": ["src/wizardChessEngine.js", "src/fx", "src/audio"], "activity": ["src/wizardChessEngine.js", "src/fx/*", "src/audio/*"]},
+        {"id": "ui", "icon": "▣", "name": "화면 · 마을", "who": "수석 비서 · agy(검토)", "does": "React 화면 · 섬 마을 · 문구.", "where": ["src/village", "src/App.tsx", "src/styles.css"], "probe": "ui", "activity": ["src/*.tsx", "src/*.css", "src/village/*"]}
+      ]
+    },
+    {
+      "id": "production", "name": "제작팀", "does": "GPU 8GB 에서 한 번에 하나",
+      "roles": [
+        {"id": "gpu", "icon": "⚙", "name": "GPU 차례", "who": "tools/gpu_lock.mjs + nvidia-smi", "does": "TRELLIS · ComfyUI · Blender · GPU 검증이 겹치지 않게(이 락을 거친 작업끼리만 막는다).", "where": ["tools/gpu_lock.mjs", ".reports/gpu.lock"], "probe": "gpu"},
+        {"id": "character", "icon": "♛", "name": "캐릭터 · 외형", "who": "TRELLIS → tools/prepare_legend_piece.py → tools/build_looks.py", "does": "원화 → 3D → 리그 → 왕국색 · 성장 외형 → 에셋 게이트.", "where": ["tools/prepare_legend_piece.py", "tools/build_looks.py", "public/packs/legend/pack.json"], "probe": "assets", "activity": ["public/packs/legend/*.glb", "public/packs/legend/pack.json"]},
+        {"id": "building", "icon": "⌂", "name": "건물 · 바다 소품", "who": "tools/make_building.py (TRELLIS)", "does": "마을 건물 · 바다 생물 · 소품을 만들어 팩에 넣는다.", "where": ["tools/make_building.py", "public/packs/legend/town", "public/packs/legend/sea"], "probe": "assets", "activity": ["public/packs/legend/town/*", "public/packs/legend/sea/*", "public/packs/legend/items/*"]},
+        {"id": "audio", "icon": "♪", "name": "소리", "who": "ElevenLabs 웹 앱(대표 계정) + audio/manifest.json", "does": "효과음은 웹 앱에서 만든다(키로 만들지 않는다). 사람이 들어야 끝난다.", "where": ["audio/manifest.json", "public/audio"], "activity": ["public/audio/*", "audio/manifest.json"]}
+      ]
+    },
+    {
+      "id": "ops", "name": "관리팀", "does": "화면으로 보고, 숫자로 막고, 밖과 이어진 것은 대표의 결재로",
+      "roles": [
+        {"id": "verify", "icon": "⚑", "name": "화면 검증", "who": "docs/qa/*/verify-*.mjs (헤드리스 Chrome)", "does": "판 위의 칸을 진짜로 눌러 본다. 저장을 건드렸으면 시험 전으로.", "where": ["docs/qa"], "probe": "verify", "activity": ["docs/qa/*/result*.json", "docs/qa/*.md"]},
+        {"id": "budget", "icon": "▤", "name": "예산 지킴이", "who": "tools/bundle_gate.mjs · drawcall_gate.mjs", "does": "첫 화면 JS 400KB · CSS 12KB · 드로우콜 체스 100 · 섬 150.", "where": ["tools/bundle_gate.mjs", "tools/drawcall_gate.mjs", "CONSTRAINTS.md"], "probe": "budget", "activity": ["dist/assets/*"]},
+        {"id": "floor", "icon": "⛨", "name": "하한선 검사", "who": "bin/quality_gate.py (LLM 없음)", "does": "테스트 약화 · 삼킨 오류 · 품질 숫자 변경을 diff 에서 잡는다.", "where": ["bin/quality_gate.py", "CONSTRAINTS.md"], "probe": "floor"},
+        {"id": "repo", "icon": "⇡", "name": "저장소 지킴이", "who": "git (커밋 · 푸시는 대표의 말이 있을 때만)", "does": "커밋하지 않은 변경과 올리지 않은 커밋을 센다.", "where": [".git", "CLAUDE.md"], "probe": "repo"},
+        {"id": "ci", "icon": "☁", "name": "CI", "who": "GitHub Actions (.github/workflows/ci.yml)", "does": "PR 과 main 에서 타입 · 테스트 · 게이트 · 빌드를 돌린다. 콘솔은 원격을 읽지 않는다.", "where": [".github/workflows/ci.yml"]},
+        {"id": "rank", "icon": "⇄", "name": "랭크 DB", "who": "worker/index.js + Cloudflare D1", "does": "원격 D1 은 대표가 만들어야 한다(밖으로 나가는 일).", "where": ["worker", "wrangler.jsonc"], "probe": "rank"},
+        {"id": "human", "icon": "♥", "name": "사람 시험", "who": "대표 (사람만 할 수 있다)", "does": "어느 모드가 재미있는지는 사람만 답한다. 결과는 결재함의 「고쳐 줘」로 남긴다.", "where": ["docs/STATUS.md"], "probe": "human"}
+      ]
+    }
+  ]
+}

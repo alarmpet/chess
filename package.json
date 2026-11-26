@@ -15,10 +15,14 @@
     "gate:bundle": "node tools/bundle_gate.mjs",
     "gate:drawcalls": "node tools/drawcall_gate.mjs",
     "gate:drawcalls:village": "node tools/drawcall_gate.mjs --village",
-    "console": "node tools/console/server.mjs",
+    "console": "python bin/console.py --open",
+    "console:old": "node tools/console/server.mjs",
+    "floor": "python bin/quality_gate.py",
+    "test:console": "python -m unittest discover -s test/console -p test_*.py",
     "agents:health": "node tools/agents/health.mjs",
     "round": "node tools/agents/run-round.mjs",
-    "inbox": "node tools/console/inbox.mjs"
+    "inbox": "python bin/console.py inbox",
+    "inbox:old": "node tools/console/inbox.mjs"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

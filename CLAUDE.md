@@ -42,18 +42,29 @@ npm run gate:drawcalls # 빌드 뒤 헤드리스 Chrome 으로 초기 국면·�
 
 동물 말(기본 기물 · 성장 외형) 제작의 **정본은 `~/.codex/skills/wild-crown-character-pipeline`**(2026-11-26 사용자 결정 — 로컬 TRELLIS → `tools/prepare_legend_piece.py` → `tools/build_looks.py --remaster-growth`). `~/.claude/skills/chess-character-pipeline` 은 건물 · 바다 소품(`tools/make_building.py`)과 멈춤 감시 · 렌더 확인 요령으로 남고, 그 안의 `tools/make_biped.py` 순서는 옛 절차라 새 말에 쓰지 않는다. 긴 작업은 산출물이 늘어나는지로 감시한다.
 
-## 운영 콘솔 · 에이전트 배선 (2026-11-26, [계획](docs/plans/2026-11-26-ops-console-plan.md))
+## 운영 콘솔 · 에이전트 배선 (2026-11-27 판, [계획](docs/plans/2026-11-26-ops-console-plan.md) · [기록](docs/qa/2026-11-27-agent-console.md))
 
 ```bash
-npm run console          # http://127.0.0.1:8766/ — 저장소를 직접 읽은 상태 · 검사 돌리기 · 결재함(이 PC 에서만, 게임 번들과 무관)
-npm run inbox            # 대표가 결재함에 남긴 「고쳐 줘」. 세션을 열면 STATUS.md 다음에 읽는다. 반영하면 resolve <id> 로 닫는다
+npm run console          # http://127.0.0.1:8766/ — 오피스 · 현황 · 검사 줄 · 조직도 · 결재함 · 일정 · 업무 일지 · 브리핑 · 규칙집 (python bin/console.py --open, 읽기 전용, 이 PC 에서만)
+npm run inbox            # 대표가 결재함에 남긴 「고쳐 줘」 (python bin/console.py inbox)
+python bin/console.py check <lint|test|golden|assets|bundle|drawcalls>   # 검사를 돌리고 결과를 콘솔 기록에 남긴다(끝 값은 검사의 끝 값)
+python bin/console.py post "제목" --detail "…" --sev high|mid|low        # 대표 결정이 필요한 것을 결재함에 올린다
+npm run floor            # 하한선 검사(python bin/quality_gate.py): 테스트 약화 · 삼킨 오류 · 게이트 숫자 변경을 diff 에서 잡는다. --tests 로 npm test 까지
+npm run test:console     # 콘솔 · 하한선 검사의 파이썬 테스트 59개
 npm run round -- <폴더>  # 세 모델 라운드 실행기(agy · grok · codex): 통합자의 r1-claude.md 가 먼저 있어야 돈다. 답만 골라 r1-*.md 로, 인용 판정까지
 node tools/agents/citations.mjs <답.md>     # 답의 파일:줄 이 실제로 있는가(있다는 것만 본다 — 내용 대조는 통합자의 일)
 node tools/gpu_lock.mjs run <이름> -- <명령>  # GPU 를 쓰는 작업은 이것으로 감싼다(권고 락: 이 락을 거친 작업끼리만 막는다)
+npm run console:old      # 11-26 의 Node 콘솔(tools/console, 8770): 「검사 돌리기」 버튼이 있다. 결재 기록은 docs/console/ 로 따로 — 새 콘솔이 읽지 않는다
 ```
 
-- 조직도는 `tools/console/org.json`(맡은 일 15개). 일을 늘릴 때는 **상태를 재는 판정**을 `server.mjs` 의 `probe` 에 함께 넣는다. 재지 못하는 일은 초록으로 칠하지 않는다.
-- 콘솔에서 돌릴 수 있는 것은 `ACTIONS` 에 정해 둔 것뿐이다. 커밋 · 푸시 · 배포 · 원격 DB 는 콘솔이 하지 않는다. 콘솔은 `.env.local` 을 읽지 않는다.
+세션 규칙:
+- 세션을 열면 `docs/STATUS.md` 다음에 `npm run inbox` — 대표의 「고쳐 줘」를 읽고, 규칙 · 스킬 · 테스트에 반영한 뒤 `python bin/console.py resolve <id> --note "…"` 로 닫는다.
+- 대표 결정이 필요한 것은 대화에만 두지 않고 `python bin/console.py post` 로 결재함에 올린다.
+- 코드 변경을 끝냈다고 말하기 전에 `npm run floor`. **실패를 게이트 · 기대값 · 문턱값을 고쳐서 없애지 않는다** — 원인을 고치거나 대표 승인을 받는다. 숫자는 [CONSTRAINTS.md](CONSTRAINTS.md).
+- 검사는 `python bin/console.py check <이름>` 으로 돌려야 콘솔의 검사 줄에 남는다(그때의 커밋과 지금이 다르면 「예전 결과」로 보인다).
+- 조직도는 `console/org.json`(맡은 일 22개). 일을 늘리거나 바꾸면 이 파일만 고치고, **상태를 재는 판정**은 `bin/console.py` 의 `probes()` 에 함께 넣는다. 재지 못하는 일은 초록으로 칠하지 않는다(회색 「기록만」).
+- 콘솔은 읽기만 한다. 쓰는 곳은 `data/console/` 하나(결재 `decisions.jsonl` · 받은함 `inbox.json` 은 커밋, 검사 결과는 커밋하지 않는다). 화면의 버튼은 기록만 하고, 커밋 · 푸시 · 배포 · 원격 DB · 검사 실행을 하지 않는다. `.env.local` 을 읽지 않는다.
+- `bin/console.py` · `console/*` 를 고치면 서버를 다시 띄워야 반영된다(화면의 「서버 끄기」 → 바탕화면 「WILD CROWN 운영 콘솔」).
 
 ## 구조
 
