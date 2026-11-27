@@ -107,6 +107,8 @@ code{font-family:ui-monospace,Consolas,monospace;font-size:12.5px;background:var
 .ap.open .body{display:block}
 .fix{display:none;margin-top:10px;gap:8px}
 .ap.fixing .fix{display:flex}
+.ap .said{margin:6px 0 0;font-size:13.5px;color:var(--blue);background:var(--blue-bg);border-radius:8px;padding:6px 10px}
+.ap.fixing-now .t{color:var(--ink2)}
 .fix textarea{flex:1;min-height:60px;border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit;background:var(--bg);color:var(--ink)}
 .note{color:var(--ink3);font-size:12.5px;margin-top:14px}
 /* calendar */
@@ -183,11 +185,12 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const md=s=>s?String(s).slice(5,10).replace("-","-"):"";
 const hm=s=>s?String(s).slice(5,16).replace("T"," "):"";
 const SEV={high:["p-red","막힘"],mid:["p-amber","결재 대기"],low:["p-gray","확인 요청"]};
+const W=()=>S?S.pending.filter(i=>!i.fixing):[];   // 대표 결정을 기다리는 건(고치는 중은 뺀다)
 const ST={ok:"정상",warn:"주의",error:"막힘",idle:"기록만"};
 const TEAMTONE={"비서실":"p-green","조사 · 검토팀":"p-blue","개발팀":"p-violet","제작팀":"p-amber","관리팀":"p-red","대표":"p-gray"};
 
 function nav(){
-  const n=S?S.pending.length:0;
+  const n=W().length;
   document.getElementById("nav").innerHTML=PAGES.map(([id,name])=>
     `<button class="${page===id?"on":""}" onclick="go('${id}')">${name}${id==="approvals"&&n?`<span class="badge">${n}</span>`:""}</button>`).join("");
 }
@@ -218,7 +221,7 @@ function stat(label,value,cls="",hint="",mini=false){
   return `<div class="card stat ${mini?"mini":""}"><small>${esc(label)}</small><b class="${cls}">${value}</b>${hint?`<div class="hint">${esc(hint)}</div>`:""}</div>`;
 }
 function apRow(i,compact){
-  const [cls,lab]=SEV[i.sev]||SEV.mid;
+  const [cls,lab]=i.fixing?["p-blue","고치는 중"]:(SEV[i.sev]||SEV.mid);
   return `<div><span class="pill ${cls}">${lab}</span><span class="t" title="${esc(i.title)}">${esc(i.title)}</span><span class="m">${esc(i.who)}${i.at?" · "+md(i.at):""}</span></div>`;
 }
 function logRow(e){
@@ -239,7 +242,8 @@ function checkRow(c){
   return `<div><span class="pill ${st[0]}">${st[1]}</span><span class="t" title="${esc(L?L.summary:c.cmd)}"><b>${esc(c.name)}</b> ${esc(L?L.summary||"":"")}</span><span class="m">${L?esc(L.head)+" · "+hm(L.at)+" · "+esc(L.seconds)+"초":"check "+esc(c.id)}</span></div>`;
 }
 function verifyRow(v){
-  return `<div><span class="pill ${v.fail?"p-red":"p-green"}">${v.total-v.fail}/${v.total}</span><span class="t" title="${esc(v.bad.join(" · ")||v.file)}">${esc(v.dir)} <small style="color:var(--ink3)">${esc(v.name)}</small>${v.fail?" — "+esc(v.bad.join(" · ")):""}</span><span class="m">${hm(v.at)}</span></div>`;
+  const cls=!v.fail?"p-green":v.redone?"p-amber":"p-red";
+  return `<div><span class="pill ${cls}">${v.total-v.fail}/${v.total}</span><span class="t" title="${esc(v.bad.join(" · ")||v.file)}">${esc(v.dir)} <small style="color:var(--ink3)">${esc(v.name)}</small>${v.fail?" — "+esc(v.bad.join(" · ")):""}${v.redone?` · <b>다시 재서 통과</b> <small style="color:var(--ink3)">${esc(v.redone)}</small>`:""}</span><span class="m">${hm(v.at)}</span></div>`;
 }
 function line(){
   const V=S.verify||{recent:[],other:0};
@@ -251,7 +255,7 @@ function line(){
     <p class="note">칸마다 통과 수 / 전체. 형식이 달라 세지 못한 결과 파일 ${V.other}개.</p></div>`;
 }
 function home(){
-  const sys=S.system, high=S.pending.filter(i=>i.sev==="high"), H=S.home, C=H.checks||{}, G=sys.git||{};
+  const sys=S.system, high=W().filter(i=>i.sev==="high"), H=S.home, C=H.checks||{}, G=sys.git||{};
   const shots=(H.shots||[]).map(e=>`<div class="ep"><div class="img" style="background-image:url('/media/${e.path.split("/").map(encodeURIComponent).join("/")}')"></div>
       <div class="c"><b title="${esc(e.name)}">${esc(e.name)}</b><small>${esc(e.dir)} · ${hm(e.at)}</small></div></div>`).join("");
   const up=(sys.ports||[]).filter(p=>p.open).map(p=>p.label).join(" · ")||"없음";
@@ -259,7 +263,7 @@ function home(){
   <div class="card" style="margin-bottom:14px"><h3>검사 줄 <span class="pill p-green">지금 커밋</span></h3><div class="grid g2">${S.jobs.map(jobCard).join("")||'<div class="empty">git 기록을 못 읽었어요</div>'}</div></div>
   ${high.length?`<div class="alert" onclick="go('approvals')"><b>지금 막힌 곳 ${high.length}건</b> — 눌러서 결재함으로<ul>${high.map(i=>`<li>${esc(i.title)}</li>`).join("")}</ul></div>`:""}
   <div class="grid g4">${stat("맡은 일",S.org.total+"개","g")}${stat("팀",S.org.teams.length+"개")}
-    ${stat("결재 대기",S.pending.length+"건",S.pending.length?"rd":"")}${stat("이번 달 커밋",(H.commits_month??0)+(H.commits_more?"+":"")+"개","","최근 80개 안에서 셈")}</div>
+    ${stat("결재 대기",W().length+"건",W().length?"rd":"",S.pending.length>W().length?`고치는 중 ${S.pending.length-W().length}건`:"")}${stat("이번 달 커밋",(H.commits_month??0)+(H.commits_more?"+":"")+"개","","최근 80개 안에서 셈")}</div>
   <div class="grid g4" style="margin-top:14px">
     ${stat("검사 통과",`${C.done??0} / ${C.total??0}`,C.fail?"rd":"",`실패 ${C.fail??0} · 예전 결과 ${C.wait??0} · 잰 적 없음 ${C.todo??0}`,true)}
     ${stat("열린 항목",esc(H.open_items??"-")+"개","","docs/STATUS.md",true)}
@@ -293,15 +297,21 @@ function org(){
 function pickRole(id){selRole=selRole===id?null:id;render()}
 
 function apCard(i,n){
+    if(i.fixing) return `<div class="ap fixing-now"><div class="top"><span class="pill p-blue">고치는 중</span>
+      <span class="t" onclick="this.closest('.ap').classList.toggle('open')">${esc(i.title)}</span>
+      <span class="meta">${esc(i.who)}</span></div>
+      <div class="said">「고쳐 줘」 ${hm(i.fixing.at)} — ${esc(i.fixing.comment)}</div>
+      <div class="body">${esc(i.detail)}${i.link?`<div class="note">파일: <code>${esc(i.link)}</code></div>`:""}
+        <div class="note">수석 비서가 다음 세션에 이 말을 읽고 고친 뒤 <code>resolve ${esc(i.fixing.did)}</code> 로 닫으면 여기서 내려가요.</div></div></div>`;
     const [cls,lab]=SEV[i.sev]||SEV.mid;
     const ok=i.kind==="post"?"승인":"확인했어요";
     return `<div class="ap"><div class="top"><span class="pill ${cls}">${lab}</span>
       <span class="t" onclick="this.closest('.ap').classList.toggle('open')">${esc(i.title)}</span>
       <span class="meta">${esc(i.who)}</span>
       <button class="btn dark" onclick="decide(${n},'approve',this)">${ok}</button>
-      <button class="btn" onclick="this.closest('.ap').classList.add('fixing','open')">고쳐 줘</button></div>
+      <button class="btn" onclick="const a=this.closest('.ap');a.classList.add('fixing','open');a.querySelector('textarea').focus()">고쳐 줘</button></div>
       <div class="body">${esc(i.detail)}${i.link?`<div class="note">파일: <code>${esc(i.link)}</code></div>`:""}</div>
-      <div class="fix"><textarea placeholder="무엇을 어떻게 고칠지 한 줄이면 돼요. 수석 비서가 다음 세션에 규칙으로 옮겨요."></textarea>
+      <div class="fix"><textarea placeholder="무엇을 어떻게 고칠지 한 줄이면 돼요. 보내면 「고치는 중」으로 남고, 수석 비서가 고친 뒤 닫아요."></textarea>
       <button class="btn dark" onclick="decide(${n},'fix',this)">보내기</button></div></div>`
 }
 function approvals(){
@@ -310,10 +320,10 @@ function approvals(){
   const hist=S.history.filter(d=>d.action!=="resolve").map(d=>{
     const tag=d.action==="approve"?'<span class="pill p-green">승인함</span>':(res.has(d.did)?'<span class="pill p-blue">규칙 반영됨</span>':'<span class="pill p-red">고쳐 줘</span>');
     return `<div>${tag}<span class="t" title="${esc(d.comment||d.title)}">${esc(d.title)}${d.comment?" — "+esc(d.comment):""}</span><span class="m">${hm(d.at)}</span></div>`}).join("");
-  return `<h1>결재함</h1><p class="sub">일은 수석 비서에게 맡기지만, 막힌 곳과 사람 몫은 대표님이 보고 정해요. 제목을 누르면 자세히 보여요.</p>
+  return `<h1>결재함</h1><p class="sub">일은 수석 비서에게 맡기지만, 막힌 곳과 사람 몫은 대표님이 보고 정해요. 제목을 누르면 자세히 보여요. 「고쳐 줘」를 보낸 건은 고쳐질 때까지 아래에 「고치는 중」으로 남아요.</p>
   <div class="card">${rows||'<div class="empty">결재할 것이 없어요</div>'}</div>
   <div class="card" style="margin-top:14px"><h3>지난 결재</h3><div class="rows">${hist||'<div class="empty">아직 결재 기록이 없어요</div>'}</div></div>
-  <p class="note">버튼은 <code>data/console/decisions.jsonl</code> 에 기록만 해요. 게임 코드와 검사는 이 기록을 읽지 않고, 커밋 · 푸시 · 배포도 여기서 일어나지 않아요. 실제 조치는 수석 비서가 다음 세션에 이 기록을 읽고 해요. '확인했어요'를 눌러도 같은 사고가 새로 생기면 다시 올라와요.</p>`;
+  <p class="note">버튼은 <code>data/console/decisions.jsonl</code> 에 기록만 해요. 게임 코드와 검사는 이 기록을 읽지 않고, 커밋 · 푸시 · 배포도 여기서 일어나지 않아요. 실제 조치는 수석 비서가 다음 세션에 이 기록을 읽고 해요. '확인했어요'를 눌러도 같은 사고가 새로 생기면 다시 올라와요. 「고쳐 줘」는 수석 비서가 고쳐서 닫을 때까지 「고치는 중」으로 남아요.</p>`;
 }
 async function decide(n,action,btn){
   const it=S.pending[n]; if(!it) return; const id=it.id, title=it.title;

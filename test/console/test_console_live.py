@@ -55,7 +55,7 @@ class Tail(unittest.TestCase):
 class Shape(unittest.TestCase):
     def test_실시간_묶음의_모양(self):
         lv = console.live_view()
-        self.assertEqual(set(lv), {"busy", "sessions", "subagents", "checking", "skipped", "gpu"})
+        self.assertEqual(set(lv), {"busy", "sessions", "subagents", "checking", "ver", "skipped", "gpu"})
         self.assertIsInstance(lv["busy"], dict)
 
 

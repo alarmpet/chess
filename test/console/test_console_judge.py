@@ -29,6 +29,11 @@ def state(**over):
     return S
 
 
+def _uncached_verify():
+    """load_verify 는 30초 캐시가 걸려 있다 — 시험에서는 캐시를 거치지 않는 몸통을 부른다."""
+    return console._load_verify_raw()
+
+
 def ran(ok, head=HEAD, summary="pass 442 · fail 0"):
     return {"at": "2026-11-27T10:00:00+09:00", "ok": ok, "code": 0 if ok else 1, "seconds": 7, "summary": summary, "head": head}
 
@@ -59,6 +64,35 @@ class Probes(unittest.TestCase):
         self.assertEqual(p["state"], "error")
         self.assertIn("16개 중 2개 실패", p["note"])
         self.assertEqual(console.probes(state())["verify"]["state"], "idle")      # 결과가 없으면 초록이 아니라 회색
+
+    def test_같은_폴더에서_다시_재서_통과하면_실패가_닫힌다(self):
+        import json
+        import tempfile
+        from pathlib import Path
+        old_qa, old_now = console.QA, console.now
+        with tempfile.TemporaryDirectory() as d:
+            q = Path(d) / "qa"
+            (q / "x").mkdir(parents=True)
+            row = lambda ok: {"item": "보석 착지", "ok": ok}
+            (q / "x" / "result-finisher.json").write_text(json.dumps({"at": "2026-11-22T10:00:00Z", "rows": [row(True), row(False)]}), encoding="utf-8")
+            (q / "x" / "result-other.json").write_text(json.dumps({"at": "2026-11-22T12:00:00Z", "rows": [row(True)]}), encoding="utf-8")
+            console.QA = q
+            console.ROOT_SAVE = console.ROOT
+            console.ROOT = Path(d)
+            try:
+                V = _uncached_verify()
+                self.assertEqual([v.get("redone") for v in V["recent"] if v["fail"]], [None])   # 이름이 다르면 닫지 않는다
+                (q / "x" / "result-finisher-phone-repeat.json").write_text(json.dumps({"at": "2026-11-22T15:00:00Z", "rows": [row(True)] * 6}), encoding="utf-8")
+                V = _uncached_verify()
+                f = next(v for v in V["recent"] if v["fail"])
+                self.assertEqual(f["redone"], "result-finisher-phone-repeat.json")
+                p = console.probes(state(verify=V))["verify"]
+                self.assertEqual(p["state"], "ok")
+                self.assertIn("다시 재서 통과 1", p["note"])
+                self.assertNotIn("{", p["note"])          # 문자열 틀이 덜 채워진 채 나가지 않는다
+                self.assertFalse([i for i in console.approvals(state(verify=V)) if i["id"].startswith("verify-fail")])
+            finally:
+                console.QA, console.ROOT, console.now = old_qa, console.ROOT_SAVE, old_now
 
     def test_dist_에_옛_빌드가_섞이면_번들_통과여도_막힘(self):
         S = state(dist={"built": True, "stale_mix": 3})
@@ -105,6 +139,21 @@ class Approvals(unittest.TestCase):
         S["git"].update(dirty=3, modified=1, untracked=2, ahead=2)
         got = {i["id"].split(":")[0]: i["sev"] for i in console.approvals(S)}
         self.assertEqual((got["commit"], got["push"], got["d1"], got["human-test"]), ("mid", "mid", "mid", "low"))
+
+    def test_고쳐_줘는_사라지지_않고_고치는_중으로_남다가_닫으면_내려간다(self):
+        S = state(infra={"d1_remote": False, "migrations": 6, "env_local": False})
+        S["decisions"] = [{"item": "d1:placeholder", "action": "fix", "comment": "D1 만드는 법을 정리해 줘", "did": "d-1", "at": "2026-11-27T16:00"}]
+        items = console.approvals(S)
+        hit = next(i for i in items if i["id"] == "d1:placeholder")
+        self.assertEqual(hit["fixing"]["comment"], "D1 만드는 법을 정리해 줘")
+        self.assertEqual(items[-1]["id"], "d1:placeholder")                  # 고치는 중은 아래로
+        self.assertNotIn("d1:placeholder", [i["id"] for i in console.waiting(items)])   # 결재 대기 수에서는 빠진다
+        c = console.chief_probe(items)
+        self.assertIn("고치는 중 1건", c["note"])
+        S["decisions"].append({"action": "resolve", "resolves": "d-1", "note": "문서에 적음"})
+        self.assertNotIn("d1:placeholder", self.ids(S))                    # 세션이 닫으면 내려간다
+        S["decisions"].append({"item": "d1:placeholder", "action": "fix", "comment": "다시", "did": "d-2"})
+        self.assertIn("d1:placeholder", self.ids(S))                       # 새 「고쳐 줘」는 다시 고치는 중
 
     def test_수석_비서가_올린_건도_함께_보인다(self):
         S = state(posts=[{"id": "p-1", "title": "문턱값 변경 승인 요청", "sev": "high", "at": "2026-11-27T10:00"}])

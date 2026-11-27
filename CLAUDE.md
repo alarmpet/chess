@@ -58,13 +58,13 @@ npm run console:old      # 11-26 의 Node 콘솔(tools/console, 8770): 「검사
 ```
 
 세션 규칙:
-- 세션을 열면 `docs/STATUS.md` 다음에 `npm run inbox` — 대표의 「고쳐 줘」를 읽고, 규칙 · 스킬 · 테스트에 반영한 뒤 `python bin/console.py resolve <id> --note "…"` 로 닫는다.
+- 세션을 열면 `docs/STATUS.md` 다음에 `npm run inbox` — 대표의 「고쳐 줘」를 읽고, 규칙 · 스킬 · 테스트에 반영한 뒤 `python bin/console.py resolve <id> --note "…"` 로 닫는다. 닫기 전까지 그 건은 결재함에 「고치는 중」으로 남는다 — 고치지 않고 닫지 않는다.
 - 대표 결정이 필요한 것은 대화에만 두지 않고 `python bin/console.py post` 로 결재함에 올린다.
 - 코드 변경을 끝냈다고 말하기 전에 `npm run floor`. **실패를 게이트 · 기대값 · 문턱값을 고쳐서 없애지 않는다** — 원인을 고치거나 대표 승인을 받는다. 숫자는 [CONSTRAINTS.md](CONSTRAINTS.md).
 - 검사는 `python bin/console.py check <이름>` 으로 돌려야 콘솔의 검사 줄에 남는다(그때의 커밋과 지금이 다르면 「예전 결과」로 보인다).
 - 조직도는 `console/org.json`(맡은 일 22개). 일을 늘리거나 바꾸면 이 파일만 고치고, **상태를 재는 판정**은 `bin/console.py` 의 `probes()` 에 함께 넣는다. 재지 못하는 일은 초록으로 칠하지 않는다(회색 「기록만」).
 - 콘솔은 읽기만 한다. 쓰는 곳은 `data/console/` 하나(결재 `decisions.jsonl` · 받은함 `inbox.json` 은 커밋, 검사 결과는 커밋하지 않는다). 화면의 버튼은 기록만 하고, 커밋 · 푸시 · 배포 · 원격 DB · 검사 실행을 하지 않는다. `.env.local` 을 읽지 않는다.
-- `bin/console.py` · `console/*` 를 고치면 서버를 다시 띄워야 반영된다(화면의 「서버 끄기」 → 바탕화면 「WILD CROWN 운영 콘솔」).
+- 바탕화면 「WILD CROWN 운영 콘솔」(`pythonw bin\console.py --open`)을 더블클릭하면 서버를 띄우고 화면을 연다. 이미 떠 있으면 화면만 열고, `bin/console.py` · `console/*` 가 바뀌었으면(`/api/ping` 의 `ver`) 옛 서버를 끄고 새로 띄운다.
 
 ## 구조
 

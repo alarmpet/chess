@@ -62,7 +62,7 @@ function roomHtml(t, step) {
   const n = roles.filter(r => modeOf(r) === "busy").length, bad = roles.filter(r => ["error", "warn"].includes(modeOf(r)) || r.status.state === "warn").length;
   let extra = "";
   if (t.id === "office") {
-    const P = S.pending.length;
+    const P = W().length;
     extra = `<button class="seat m-${P ? "warn" : "desk"}" onclick="go('approvals')" title="대표 — 지시 · 결재 · 피드백">
       ${P ? `<span class="bub b-warn">결재 ${P}건이 기다려요</span><i class="mark2 w">?</i>` : ""}<span class="ppw"><span class="pp">${person("ceo", "ceo")}</span></span>
       <span class="desk"><span class="mon">♛</span></span><span class="nm">대표</span></button>`;
@@ -136,7 +136,7 @@ function office() {
   return `<h1>오피스</h1><p class="sub">맡은 일 ${S.org.total}개가 지금 어떤 상태인지 한눈에 · 사람을 누르면 자세히 · ${hm(S.generated)} 기록 기준</p>
   <div class="hud"><span class="big ${sys[0]}">${sys[1]}</span>
     <span class="tile"><b class="g">${c.busy}</b> 일하는 중</span><span class="tile"><b>${c.desk + c.warn}</b> 자리 대기</span><span class="tile"><b>${c.away}</b> 휴게실</span>
-    <span class="tile link ${S.pending.length ? "hot" : ""}" onclick="go('approvals')"><b>${S.pending.length}</b> 결재 대기 →</span>
+    <span class="tile link ${W().length ? "hot" : ""}" onclick="go('approvals')"><b>${W().length}</b> 결재 대기${S.pending.length > W().length ? ` · 고치는 중 ${S.pending.length - W().length}` : ""} →</span>
     <span class="tile" title="GPU 메모리 · 사용률">GPU <b>${g.used != null ? (g.used / 1024).toFixed(1) : "?"}</b>/ ${g.total ? (g.total / 1024).toFixed(0) : "?"}GB${g.util != null ? ` · ${g.util}%` : ""}</span>
     <span class="tile" title="${esc(G.branch || "")}">안 올린 커밋 <b class="${G.ahead ? "am" : ""}">${G.ahead ?? "?"}</b> · 변경 <b>${G.dirty ?? "?"}</b></span>
     <span class="sp"></span><span class="conn ${sseOn ? "on" : ""}"><i></i>${sseOn ? "실시간" : "60초마다 갱신"}</span></div>
@@ -145,7 +145,7 @@ function office() {
   <div class="floor">${ROOMS.map(([id, step]) => id === "lounge" ? loungeHtml() : byId[id] ? roomHtml(byId[id], step) : "").join("")}</div>
   <div class="legend" style="margin:12px 0 0"><span><i class="dot d-ok"></i>기록 정상</span><span><i class="dot d-warn"></i>확인 필요</span><span><i class="dot d-error"></i>막힘</span><span><i class="dot d-idle"></i>기록만(판정 없음)</span>
     <span>초록 말풍선 = 지금 일하는 중</span><span>빈 책상 = 휴게실에서 대기</span></div>
-  <div class="dock">${logHtml()}<div class="card"><h3>결재 <span class="pill ${S.pending.length ? "p-red" : "p-green"}">${S.pending.length}건</span></h3>
+  <div class="dock">${logHtml()}<div class="card"><h3>결재 <span class="pill ${W().length ? "p-red" : "p-green"}">${W().length}건</span></h3>
     ${S.pending.map((i, n) => apCard(i, n)).join("") || '<div class="empty">결재할 것이 없어요</div>'}</div></div>${drawerHtml()}`;
 }
 
@@ -170,7 +170,9 @@ function officeConnect() {
   const typing = () => { const a = document.activeElement; return a && a.tagName === "TEXTAREA"; };
   es.onopen = () => { sseOn = true; };
   es.onerror = () => { if (sseOn) { sseOn = false; if (page === "office" && S && !typing()) render(); } };
-  es.addEventListener("live", e => { LIVE = JSON.parse(e.data); LIVE._at = Date.now(); sseOn = true; if (page === "office" && S && !typing()) render(); });
+  let ver = null;   // 바로가기가 서버를 새 코드로 갈아 띄우면 열려 있던 화면도 새 화면으로 바꾼다
+  es.addEventListener("live", e => { LIVE = JSON.parse(e.data); LIVE._at = Date.now(); sseOn = true;
+    if (LIVE.ver) { if (ver && ver !== LIVE.ver && !typing()) { location.reload(); return; } ver = LIVE.ver; } if (page === "office" && S && !typing()) render(); });
   es.addEventListener("state", () => load(false));
 }
 document.addEventListener("keydown", e => { if (e.key === "Escape" && selRole && page === "office") pickRole(selRole); });

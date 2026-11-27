@@ -290,8 +290,7 @@ def load_qa():
 VERIFY_DAYS = 7     # 이 날 안에 돌린 화면 검증만 「지금 상태」로 친다. 그보다 옛 결과는 그때의 사진이다.
 
 
-@cached(30)
-def load_verify():
+def _load_verify_raw():
     """화면 검증 결과(docs/qa/*/result*.json 중 rows[].ok 가 있는 것). 형식이 다른 옛 결과는 세지 않고 개수만 적는다."""
     out, other = [], 0
     for f in QA.glob("*/result*.json"):
@@ -308,8 +307,26 @@ def load_verify():
         bad = [short(r.get("item") or "?", 40) for r in rows if not r.get("ok")]
         out.append({"file": f.relative_to(ROOT).as_posix(), "dir": f.parent.name, "name": f.name, "total": len(rows),
                     "fail": len(bad), "bad": bad[:5], "at": fmt(to_local(d.get("at")) or t)})
+    # 다시 잰 결과: 같은 폴더에서 이름이 실패한 결과의 이름으로 시작하고(result-finisher → result-finisher-phone-repeat)
+    # 더 늦게 돌려 전부 통과한 파일이 있으면, 그 실패는 「다시 재서 통과」로 닫는다. 실패 기록은 지우지 않고 보여 준다.
+    for v in out:
+        if not v["fail"]:
+            continue
+        stem = v["name"][:-len(".json")]
+        later = [w for w in out if w is not v and w["dir"] == v["dir"] and not w["fail"]
+                 and w["name"].startswith(stem + "-") and (w["at"] or "") > (v["at"] or "")]
+        if later:
+            v["redone"] = max(later, key=lambda w: w["at"] or "")["name"]
     out.sort(key=lambda x: x["at"] or "", reverse=True)
     return {"recent": out, "other": other}
+
+
+load_verify = cached(30)(_load_verify_raw)
+
+
+def open_fail(v):
+    """지금도 열려 있는 실패인가 — 다시 재서 통과한 것은 아니다."""
+    return bool(v["fail"]) and not v.get("redone")
 
 
 @cached(60)
@@ -580,7 +597,7 @@ def live_view():
     if g["lock"].get("held"):
         busy["gpu"] = f"「{g['lock'].get('owner')}」가 GPU 를 쓰는 중"
     v = g["vram"] or {}
-    return {"busy": busy, "sessions": lv["sessions"], "subagents": lv["subagents"], "checking": checking,
+    return {"busy": busy, "sessions": lv["sessions"], "subagents": lv["subagents"], "checking": checking, "ver": CODE_VER,
             "skipped": lv["skipped"], "gpu": {k: v.get(k) for k in ("used", "total", "util")}}
 
 
@@ -651,7 +668,7 @@ def approvals(S):
                 "고친 뒤 같은 검사를 다시 돌리면 이 건은 사라져요.", f"{role_name(CHECK_ROLE[cid])} → 수석 비서", "high",
                 at=fmt(to_local(L.get("at"))))
     for v in (S["verify"] or {}).get("recent", []):
-        if v["fail"]:
+        if open_fail(v):
             add(f"verify-fail:{v['file']}:{v['at']}", f"화면 검증 {v['dir']} 이 {v['total']}개 중 {v['fail']}개 실패했어요",
                 "실패한 항목: " + " · ".join(v["bad"]) + ". 기대값을 고쳐 통과시키지 않고, 화면을 고치거나 까닭을 적어요.",
                 "화면 검증 → 수석 비서", "high", link=v["file"], at=v["at"])
@@ -694,11 +711,31 @@ def approvals(S):
         items.append({"id": p.get("id"), "title": p.get("title"), "detail": p.get("detail", ""), "kind": "post",
                       "who": f"{p.get('by', '수석 비서')} → 대표", "sev": p.get("sev", "mid"), "link": p.get("link"),
                       "at": p.get("at")})
-    decided = {d.get("item") for d in S["decisions"] if d.get("item")}
-    pending = [i for i in items if i["id"] not in decided]
+    # 건마다 마지막 결정을 본다. 「확인했어요」는 내려간다. 「고쳐 줘」는 내려가지 않고 「고치는 중」으로 남는다 —
+    # 보낸 순간 사라지면 아무것도 안 고쳐졌는데 처리된 것처럼 보인다(2026-11-27 대표 지적). 세션이
+    # `resolve <id>` 로 닫아야 내려간다. 닫은 뒤에도 같은 사실이 남아 있으면(같은 id) 다시 묻지 않는다 — id 가 사실을 담는다.
+    resolved = {d.get("resolves"): d for d in S["decisions"] if d.get("action") == "resolve"}
+    last = {}
+    for d in S["decisions"]:
+        if d.get("item") and d.get("action") in ("approve", "fix"):
+            last[d["item"]] = d
+    pending = []
+    for i in items:
+        d = last.get(i["id"])
+        if not d:
+            pending.append(i)
+        elif d["action"] == "fix" and d.get("did") not in resolved:
+            i["fixing"] = {"comment": d.get("comment") or "", "at": d.get("at"), "did": d.get("did")}
+            pending.append(i)
     order = {"high": 0, "mid": 1, "low": 2}
-    pending.sort(key=lambda i: (order.get(i["sev"], 3), i.get("at") or ""))
+    # 대표가 정할 것을 위에, 고치는 중인 것은 아래에
+    pending.sort(key=lambda i: (1 if i.get("fixing") else 0, order.get(i["sev"], 3), i.get("at") or ""))
     return pending
+
+
+def waiting(pending):
+    """대표의 결정을 기다리는 건(고치는 중인 것은 뺀다)."""
+    return [i for i in pending if not i.get("fixing")]
 
 
 def feedback_open(decisions):
@@ -714,6 +751,12 @@ def _role_names():
 
 def role_name(rid):
     return _role_names().get(rid, rid)
+
+
+def chief_probe(pending):
+    w, f = waiting(pending), [i for i in pending if i.get("fixing")]
+    note = (f"결재 대기 {len(w)}건" if w else "결재 대기 없음") + (f" · 고치는 중 {len(f)}건 — {short(f[0]['fixing']['comment'], 50)}" if f else "")
+    return {"state": "warn" if w or f else "ok", "note": note}
 
 
 def probes(S):
@@ -743,7 +786,7 @@ def probes(S):
 
     fb = feedback_open(S["decisions"])
     out = {
-        "chief": r("warn" if S["pending"] else "ok", f"결재 대기 {len(S['pending'])}건" if S["pending"] else "결재 대기 없음"),
+        "chief": chief_probe(S["pending"]),
         "briefing": r("ok", "열 때마다 기록에서 새로 계산"),
         "rules": gate("test"), "aiwatch": gate("golden"), "ui": gate("lint"), "assets": gate("assets"),
     }
@@ -792,11 +835,12 @@ def probes(S):
     V = S["verify"]
     if V is not None:
         rec = V["recent"]
-        bad = [x for x in rec if x["fail"]]
+        bad = [x for x in rec if open_fail(x)]
+        redone = [x for x in rec if x.get("redone")]
         if bad:
             out["verify"] = r("error", f"{bad[0]['dir']}/{bad[0]['name']}: {bad[0]['total']}개 중 {bad[0]['fail']}개 실패" + (f" 외 {len(bad) - 1}건" if len(bad) > 1 else ""))
         elif rec:
-            out["verify"] = r("ok", f"최근 {VERIFY_DAYS}일 결과 {len(rec)}개 전부 통과 · 마지막 {rec[0]['dir']} ({str(rec[0]['at'])[5:16].replace('T', ' ')})")
+            out["verify"] = r("ok", f"최근 {VERIFY_DAYS}일 결과 {len(rec)}개 — 열린 실패 없음" + (f"(다시 재서 통과 {len(redone)})" if redone else "") + f" · 마지막 {rec[0]['dir']} ({str(rec[0]['at'])[5:16].replace('T', ' ')})")
         else:
             out["verify"] = r("idle", f"최근 {VERIFY_DAYS}일 안에 돌린 화면 검증이 없어요")
     q = S["quality"]
@@ -852,7 +896,8 @@ def worklog(S):
             add(fmt(to_local(L.get("at"))), "관리팀" if cid in ("bundle", "drawcalls") else "개발팀", role_name(CHECK_ROLE[cid]),
                 f"{c['name']} {'통과' if L.get('ok') else '실패'} @ {L.get('head')} — {L.get('summary') or ''}", "ok" if L.get("ok") else "bad")
     for v in (S["verify"] or {}).get("recent", []):
-        add(v["at"], "관리팀", "화면 검증", f"{v['dir']}/{v['name']} — {v['total'] - v['fail']}/{v['total']} 통과", "bad" if v["fail"] else "ok")
+        add(v["at"], "관리팀", "화면 검증", f"{v['dir']}/{v['name']} — {v['total'] - v['fail']}/{v['total']} 통과" + (f" · 다시 재서 통과({v['redone']})" if v.get("redone") else ""),
+            "bad" if open_fail(v) else "ok")
     for n in (S["qa"] or {}).get("notes", [])[:40]:
         add(n["at"], "관리팀", "화면 검증", f"검증 기록 {n['name']}")
     for x in S["rounds"][:25]:
@@ -886,7 +931,7 @@ def calendar(S):
     for n in (S["qa"] or {}).get("notes", []):
         add(n["at"], "검증 · " + re.sub(r"^\d{4}-\d{2}-\d{2}-|\.md$", "", n["name"]), "pub")
     for v in (S["verify"] or {}).get("recent", []):
-        if v["fail"]:
+        if open_fail(v):
             add(v["at"], f"검증 실패 · {v['dir']}", "fail")
     for x in S["rounds"]:
         add(x["at"], "라운드 · " + re.sub(r"^\d{4}-\d{2}-\d{2}-", "", x["name"]), "special")
@@ -914,7 +959,11 @@ def briefing(S):
         tag = {"done": "통과", "fail": "실패", "wait": "도는 중" if c["running"] else f"예전 커밋({L.get('head')})의 결과", "todo": "잰 적 없음"}[s]
         lines.append(f"{c['name']} — {tag}" + (f" · {short(L.get('summary') or '', 70)}" if L.get("summary") and s in ("done", "fail") else ""))
     out.append({"title": f"검사 현황 ({g.get('branch', '?')} @ {g.get('head', '?')})", "lines": lines})
-    out.append({"title": "막힌 곳", "lines": [f"[{i['sev']}] {i['title']}" for i in S["pending"] if i["sev"] == "high"] or ["막힌 곳 없음"]})
+    out.append({"title": "막힌 곳", "lines": [f"[{i['sev']}] {i['title']}" for i in waiting(S["pending"]) if i["sev"] == "high"] or ["막힌 곳 없음"]})
+    fx = [i for i in S["pending"] if i.get("fixing")]
+    if fx:
+        out.append({"title": f"고치는 중 {len(fx)}건 (「고쳐 줘」 받음 · 세션이 닫으면 내려가요)",
+                    "lines": [f"{i['title']} — {i['fixing']['comment']}" for i in fx]})
     st = S["status"] or {}
     out.append({"title": f"열린 항목 {st.get('open', '?')}개 (docs/STATUS.md)", "lines": (st.get("items") or [])[:8] or ["열린 항목을 못 읽었어요"]})
     gp = S["gpu"] or {}
@@ -925,7 +974,7 @@ def briefing(S):
         "떠 있는 서버: " + (", ".join(up) if up else "없음")]})
     fb = feedback_open(S["decisions"])
     out.append({"title": "대표님이 하실 일", "lines": [
-        f"결재 대기 {len(S['pending'])}건 — 결재함에서 「확인했어요」 또는 「고쳐 줘」",
+        f"결재 대기 {len(waiting(S['pending']))}건 — 결재함에서 「확인했어요」 또는 「고쳐 줘」",
         f"규칙 반영 대기 피드백 {len(fb)}건 (수석 비서가 다음 세션에 반영)"]})
     return out
 
@@ -1156,7 +1205,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(403, {"error": "host"})
         path = urllib.parse.urlparse(self.path).path
         if path == "/api/ping":
-            return self._send(200, {"app": APP})
+            return self._send(200, {"app": APP, "ver": CODE_VER, "pid": os.getpid()})
         if path in ("/", "/index.html"):
             return self._send(200, (UI / "index.html").read_bytes(), "text/html; charset=utf-8")
         if path.lstrip("/") in STATIC:
@@ -1208,24 +1257,68 @@ class Handler(BaseHTTPRequestHandler):
         return self._send(200, {"ok": True, "decision": rec})
 
 
-def already_running(port):
-    """그 포트에 이미 이 콘솔이 떠 있나. 바탕화면 바로가기를 두 번 눌러도 서버가 둘 뜨지 않게 한다.
-    /api/ping 의 app 이름까지 본다 — 다른 프로젝트의 콘솔을 자기로 착각하지 않게."""
+def code_version():
+    """서버 · 화면 파일의 수정 시각과 크기로 만든 지문. 떠 있는 서버가 옛 코드인지 가린다."""
+    parts = []
+    for f in [Path(__file__).resolve(), *(UI / n for n in ("index.html", "office.js", "office.css", "org.json"))]:
+        st = f.stat()
+        parts.append(f"{f.name}:{int(st.st_mtime)}:{st.st_size}")
+    return hashlib.sha1("|".join(parts).encode()).hexdigest()[:10]
+
+
+CODE_VER = code_version()
+
+
+def ping(port):
+    """그 포트에 떠 있는 것의 /api/ping. 안 떠 있거나 우리 콘솔이 아니면 None."""
+    import urllib.request
     try:
-        import urllib.request
         with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/ping", timeout=3) as r:
-            return json.loads(r.read().decode("utf-8")).get("app") == APP
-    except Exception:  # noqa: BLE001 — 안 떠 있거나 다른 서버다
+            v = json.loads(r.read().decode("utf-8"))
+    except (OSError, ValueError):     # 안 떠 있다(연결 거부) · 다른 서버가 JSON 이 아닌 것을 준다
+        return None
+    return v if isinstance(v, dict) and v.get("app") == APP else None
+
+
+def already_running(port):
+    """그 포트에 이미 이 콘솔이 떠 있나. /api/ping 의 app 이름까지 본다 — 다른 프로젝트의 콘솔을 자기로 착각하지 않게."""
+    return ping(port) is not None
+
+
+def stop_old(port):
+    """떠 있는 콘솔에 「끄기」를 보내고 포트가 빌 때까지 기다린다(최대 8초). 껐으면 True."""
+    import urllib.request
+    req = urllib.request.Request(f"http://127.0.0.1:{port}/api/shutdown", data=b"{}", method="POST",
+                                 headers={"X-Console": "1", "Content-Type": "application/json"})
+    try:
+        urllib.request.urlopen(req, timeout=3).read()
+    except OSError as e:
+        print(f"옛 콘솔에 끄기를 못 보냈어요: {e}")
         return False
+    for _ in range(40):
+        time.sleep(0.2)
+        if ping(port) is None:
+            return True
+    return False
 
 
 def serve(port, open_browser):
+    """바탕화면 바로가기가 부르는 곳. 이미 떠 있으면: 같은 코드면 화면만 열고, 코드가 바뀌었으면 옛 서버를 끄고 새로 띄운다
+    (예전에는 코드를 고친 뒤 「서버 끄기」를 눌러야 반영됐다)."""
     url = f"http://127.0.0.1:{port}/"
-    if already_running(port):
+    old = ping(port)
+    if old and old.get("ver") == CODE_VER:
         print(f"이미 떠 있어요: {url}")
         if open_browser:
             webbrowser.open(url)
         return
+    if old and not stop_old(port):
+        print(f"옛 콘솔(pid {old.get('pid')})을 끄지 못했어요 — 화면의 「서버 끄기」로 끈 뒤 다시 눌러 주세요")
+        if open_browser:
+            webbrowser.open(url)
+        return
+    if old:
+        print(f"코드가 바뀌어 옛 콘솔을 끄고 새로 띄워요 ({old.get('ver')} → {CODE_VER})")
     httpd = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     Handler.httpd = httpd
     print(f"WILD CROWN 운영 콘솔: {url}  (끄려면 Ctrl+C)")
