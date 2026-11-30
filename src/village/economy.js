@@ -1,6 +1,7 @@
 // Village game rules (docs/plans/2026-10-31-crown-island-plan.md). Pure: time is passed in, nothing touches the DOM.
 // Every number here is a prototype guess, not a measured balance.
 import { replayGame, growVillage, emptyVillage } from './roster.js';
+import { sanitizeKeep } from './keepsakes.js';
 import { seededRoll } from '../cards/economy.js';
 
 import { PARTS_MAX, WORK_MAX, WORK_PER_GAME, addWork, produceParts, sanitizeWorkshop } from './workshop.js';
@@ -132,7 +133,8 @@ const blank = () => ({
   workshop: null,       // 공방(WS-1): 받기 전에는 null — src/village/workshop.js
   arch: emptyArch(),    // 군도(AR-1): 지금 섬과 끝낸 섬들 — src/village/archipelago.js
   pending: [],          // DR-3: guests' gifts waiting on the island until 「모아 받기」
-  guestBook: {}         // DR-3: guest kind → visits so far
+  guestBook: {},        // DR-3: guest kind → visits so far
+  keep: []              // 기념물(11-30): 잡은 칸에 선 꽃밭·이정표·등불… — src/village/keepsakes.js
 });
 
 export const newVillage = blank;
@@ -154,6 +156,7 @@ export function sanitizeVillage(raw) {
   // DR-3 fields: a save from before them, or a broken one, starts with none waiting.
   if (!Array.isArray(out.pending)) out.pending = [];
   if (!out.guestBook || typeof out.guestBook !== 'object') out.guestBook = {};
+  out.keep = sanitizeKeep(out.keep);
   out.workshop = sanitizeWorkshop(out.workshop);
   out.arch = sanitizeArch(out.arch);
   return out;
@@ -345,7 +348,7 @@ export function settleContract(v, { gameId, coins, reason = '' }) {
   return { coins: paid, work, parts, gifts };
 }
 
-const taken = (v, sq) => v.built.some((b) => b.sq === sq) || v.decor.some((d) => d.sq === sq) || v.workshop?.sq === sq;
+const taken = (v, sq) => v.built.some((b) => b.sq === sq) || v.decor.some((d) => d.sq === sq) || v.workshop?.sq === sq || (v.keep || []).some((k) => k.sq === sq);
 /** 이 칸이 차 있는가(건물·소품·공방). 공방 자리를 고를 때 쓴다. */
 export const squareTaken = (v, sq) => taken(v, sq) || sq === 'g7';
 

@@ -1010,7 +1010,8 @@ export function initWizardChess() {
         try { missedOffer = result === 'loss' && puzzleLib ? puzzleLib.missedCrown(contract.id, referee.history(), playerColor) : null; } catch (e) { missedOffer = null; }
         // 받는 쪽(App)이 마을을 정산하며 reply 에 공방 진도를 적어 준다(WS-1) — 결과 상자에 한 줄로 쓴다.
         const reply = {};
-        try { window.dispatchEvent(new CustomEvent('contractfinished', { detail: { ...lastContractEnd, color: playerColor, w: contractState?.w, b: contractState?.b, reply } })); } catch (e) {}
+        // moves: 기념물(src/village/keepsakes.js, 11-30)이 잡은 칸과 그 수까지의 기보를 읽는다.
+        try { window.dispatchEvent(new CustomEvent('contractfinished', { detail: { ...lastContractEnd, color: playerColor, w: contractState?.w, b: contractState?.b, moves: referee.history(), resigned: Boolean(extra.resigned), reply } })); } catch (e) { console.warn('contractfinished 를 듣는 쪽이 던졌다', e); }
         lastContractEnd.work = reply.work || 0;
         return;
       }
@@ -1599,8 +1600,56 @@ export function initWizardChess() {
       if (!missedOffer) return Promise.resolve(false);
       return startPuzzle(missedOffer, { kind: 'missed', index: 0, total: 1, ply: missedOffer.ply });
     }
+    // ── 그 수 다시 보기(기념물 K-2, 11-30): 섬의 기념물이 기억하는 잡기를 판 위에서 다시 둔다.
+    // 그 수 앞 국면을 열고(연습처럼 이어 하기 · 기록 · 정산에 닿지 않는다), 잠깐 뒤 그 잡기를 스스로 둔다. 플레이어 입력과 AI 는 쉰다.
+    // 두고 있는 판이 있으면 덮지 않는다 — 판이 끝났거나 아직 한 수도 안 뒀을 때만.
+    function keepsakeBusy() {
+      if (isAnimatingMove) return 'moving';
+      if (puzzle && !puzzle.solved && puzzle.kind !== 'memory') return 'puzzle';
+      if (!puzzle && !gameOver && moveHistory.length > 0) return 'game';
+      return null;
+    }
+    let memoryTimer = null;
+    async function startMemory(memo) {
+      const why = keepsakeBusy();
+      if (why) return { ok: false, why };
+      const steps = typeof memo?.moves === 'string' ? memo.moves.split(' ').filter(Boolean).map((t) => (/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(t) ? { from: t.slice(0, 2), to: t.slice(2, 4), ...(t[4] ? { promotion: t[4] } : {}) } : null)) : null;
+      if (!steps || !steps.length || steps.some((x) => !x) || (memo.color !== 'w' && memo.color !== 'b')) return { ok: false, why: 'record' };
+      await loadShellReel();
+      const cap = steps[steps.length - 1];
+      const meta = { kind: 'memory', index: 0, total: 1, tries: 0, hint: false, solved: false, at: performance.now(), ms: null, line: String(memo.line || ''), cap };
+      const ok = await resumeGame({ v: 1, gameId: (gameId + 1) >>> 0, color: memo.color, rivalId: null, moves: steps.slice(0, -1), ...(memo.set ? { contract: memo.set } : {}) }, meta);
+      if (!ok) return { ok: false, why: 'record' };
+      playerCamSide = memo.color;
+      setCameraForSide(memo.color, false);
+      updateTurnUI();
+      puzzleBar?.show(meta);
+      clearTimeout(memoryTimer);
+      memoryTimer = setTimeout(() => playMemory(meta), 1400);
+      return { ok: true };
+    }
+    function playMemory(meta) {
+      if (puzzle !== meta || meta.solved) return;
+      const a = squareRC(meta.cap.from), b = squareRC(meta.cap.to);
+      const promo = meta.cap.promotion ? { q: 'queen', r: 'rook', b: 'bishop', n: 'knight' }[meta.cap.promotion] : undefined;
+      const want = moveHistory.length + 1;
+      if (!executeChessMove(a.r, a.c, b.r, b.c, { fromScript: true, ...(promo ? { promotion: promo } : {}) })) { puzzleBar?.memoryFailed(); return; }
+      const wait = setInterval(() => {
+        if (puzzle !== meta) { clearInterval(wait); return; }
+        if (isAnimatingMove || moveHistory.length < want) return;
+        clearInterval(wait);
+        meta.solved = true;
+        meta.ms = Math.round(performance.now() - meta.at);
+        puzzleBar?.memorySolved();
+      }, 120);
+    }
     function nextPuzzle() {
       if (puzzle?.kind === 'practice' && puzzle.solved && puzzle.index + 1 < puzzle.total) return startPractice(puzzle.index + 1);
+      if (puzzle?.kind === 'memory') {   // 「섬으로」: 새 판을 차려 두고 섬을 다시 연다(App 이 듣는다)
+        const done = quitPuzzle();
+        try { window.dispatchEvent(new CustomEvent('keepsakeback')); } catch (e) { console.warn('keepsakeback 을 듣는 쪽이 던졌다', e); }
+        return done;
+      }
       return quitPuzzle();
     }
     // 연습을 닫고 전체 말로 새 판을 연다.
@@ -1619,7 +1668,9 @@ export function initWizardChess() {
       if (puzzle.kind === 'practice' && puzzle.index + 1 >= puzzle.total) setPracticeDone();
       if (puzzle.kind === 'rush' && rush) { rush = rushLib.rushSolved(rush); rushBar?.solved(); }
       puzzleBar?.solved();
-      try { window.dispatchEvent(new CustomEvent('puzzlesolved', { detail: { ...puzzleStats.last } })); } catch (e) {}
+      let solvedWith = null;
+      try { solvedWith = { id: puzzle.id ?? null, set: contract?.id ?? null, color: playerColor, moves: referee.history() }; } catch (e) { solvedWith = null; }
+      try { window.dispatchEvent(new CustomEvent('puzzlesolved', { detail: { ...puzzleStats.last, ...(solvedWith || {}) } })); } catch (e) { console.warn('puzzlesolved 를 듣는 쪽이 던졌다', e); }
     }
     // ── 왕관 러시(냉정 평가 1단계, 11-19): 한 수 왕관 문제를 60초 동안 연달아. 규칙은 src/rules/crownRush.js, 화면은 src/fx/rushBar.js.
     let rushLib = null;
@@ -4760,7 +4811,8 @@ let engineStarted = false;
 
       // 한 방 퍼즐(IR-3): 왕관을 완성하는 잡기만 놓인다. 다른 수는 놓지 않고 귀띔(금빛 딱지)을 켠다.
       if (rush?.over) return false;   // 러시가 끝났다 — 결과 카드가 떠 있는 동안 판은 멈춘다
-      if (puzzle && !puzzle.solved && contract && contractState) {
+      if (puzzle?.kind === 'memory' && !options.fromScript) return false;   // 그 수 다시 보기: 판은 보기만
+      if (puzzle && puzzle.kind !== 'memory' && !puzzle.solved && contract && contractState) {
         const from = sqName(fromR, fromC), to = sqName(toR, toC);
         if (!finishersAt(referee.fen(), contract, contractState).some((m) => m.from === from && m.to === to)) {
           if (!getLegalMovesForPiece(fromR, fromC).some((m) => m.r === toR && m.c === toC)) return false;
@@ -5841,6 +5893,7 @@ let engineStarted = false;
       }
       if (gameOver || isAnimatingMove || preMoveHighlightTask) return;
       if (scriptedGameActive) return;
+      if (puzzle?.kind === 'memory') return;   // 그 수 다시 보기: 상대는 응수하지 않는다
       if (gameMode !== 'single' || !aiAutoPlay) return;
 
       const aiColor = playerColor === 'w' ? 'b' : 'w';
@@ -7565,6 +7618,9 @@ let engineStarted = false;
       // 한 방 퍼즐(IR-3, 시험): 연습 열기 · 놓친 왕관 열기 · 상태.
       startPractice: (i = 0) => loadShellReel().then(() => startPractice(i)),
       startMissedCrown: () => startMissed(),
+      // 그 수 다시 보기(기념물 K-2): { moves: 'e2e4 …'(그 잡기까지), color, set?, line } → { ok, why? }. why: game(두는 판이 있다) · puzzle · moving · record
+      replayKeepsake: (memo) => startMemory(memo),
+      keepsakeBusy: () => keepsakeBusy(),
       // 왕관 러시
       startRush: () => startRush(),
       // 오늘의 계약: 여는 것 · 상태(오늘 열쇠, 이 판이 그 판인가, 오늘 뒀나, 연속 일수) · 기록을 글자로 내보내기

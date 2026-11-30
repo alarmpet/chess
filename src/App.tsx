@@ -5,7 +5,8 @@ import Blitz from './Blitz';
 import SessionLog from './SessionLog';
 import RivalLadder from './RivalLadder';
 import QuitDialog from './QuitDialog';
-import { loadVillage, settleContractFinished, settleFinishedGame } from './village/store';
+import { loadVillage, settleContractFinished, settleFinishedGame, settleKeepsakes } from './village/store';
+import { KEEP_KINDS, josa } from './village/keepsakes.js';
 import { stageForHearts } from './village/economy.js';
 import { gainText } from './village/LoopStrip';
 import { fxSettings } from './fx/settings.js';
@@ -31,6 +32,16 @@ import { initWizardChess } from './wizardChessEngine.js';
 import { getCurrentLang, getTranslations, setAppLanguage, subscribeLanguage, Language } from './i18n';
 import HudIcon from './shared/HudIcon';
 
+const KEEP_ICON: Record<string, string> = { flowerbed: '🌷', signpost: '🪧', lantern: '🏮', arch: '🌸', statue: '👑' };
+/** 방금 선 기념물을 알림 한 줄로: 「🌷 잡은 자리 d5 에 꽃밭이 섰어요 — 섬에서 보기」. 여럿이면 마지막 것과 개수. */
+function keptLine(kept: any[], en: boolean) {
+  const k = kept[kept.length - 1];
+  const def = (KEEP_KINDS as any)[k.kind];
+  const icon = KEEP_ICON[def?.prop] || '';
+  const more = kept.length > 1 ? (en ? ` (+${kept.length - 1})` : ` 외 ${kept.length - 1}개`) : '';
+  return en ? `${icon} A ${def?.en || 'keepsake'} stands where you captured, on ${k.sq}${more} — see the island` : `${icon} 잡은 자리 ${k.sq} 에 ${def?.ko || '기념물'}${josa(def?.ko || '기념물', '이', '가')} ${k.grew ? '한 단계 자랐어요' : '섰어요'}${more} — 섬에서 보기`;
+}
+
 export default function App() {
   const initializedRef = useRef(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
@@ -42,6 +53,7 @@ export default function App() {
   const [onlineOpen, setOnlineOpen] = useState(false);
   const [villageOpen, setVillageOpen] = useState(false);
   const [lastGame, setLastGame] = useState<any>(null);
+  const [keptNow, setKeptNow] = useState<any[]>([]);   // 방금 섬에 선 기념물(11-30) — 알림 한 줄과 마을의 첫 화면이 쓴다
   // 잠수 전환 (아틀란티스 계획서 AT-2): 체스 카메라가 판 아래로 내려가는 0.42초 뒤에 마을이 열리고, 남색 물막이 덮였다 걷힌다.
   const [veil, setVeil] = useState<'in' | 'out' | null>(null);
   const [diving, setDiving] = useState(false);
@@ -58,6 +70,7 @@ export default function App() {
   const closeVillage = () => {
     setVillageOpen(false);
     setLastGame(null);
+    setKeptNow([]);
     if (!diveOn()) return;
     (window as any).wizardChess?.surfaceCamera?.(0.6);
     setVeil('out');
@@ -86,19 +99,33 @@ export default function App() {
 
   // A finished game pays the village at once; the card below is the way in.
   useEffect(() => {
+    // 잡은 자리에 기념물(11-30): 어느 판이든(보통 · 계약전 · 첫 연습) 내가 잡은 칸에 섬의 같은 칸 기념물이 선다.
+    const keep = (detail: any) => { const added = settleKeepsakes(detail); if (added.length) setKeptNow((was) => [...was, ...added].slice(-6)); };
     const onFinished = (e: Event) => {
-      const summary = settleFinishedGame((e as CustomEvent).detail);
+      const detail = (e as CustomEvent).detail;
+      const summary = settleFinishedGame(detail);
       if (summary) setLastGame(summary);
+      keep({ key: `g${detail?.gameId ?? ''}`, mode: 'classic', color: detail?.color, moves: detail?.moves, resigned: Boolean(detail?.resigned) });
     };
     // 계약전 한 판(SC-2): 도토리만 준다. 마을 요약 카드는 띄우지 않는다 — 결과 상자에 한 줄로 적힌다.
     const onContract = (e: Event) => {
       const detail = (e as CustomEvent).detail;
       const paid = settleContractFinished(detail);
       if (paid && detail?.reply) detail.reply.work = paid.work || 0;
+      keep({ key: `c${detail?.gameId ?? ''}`, mode: 'contract', color: detail?.color, moves: detail?.moves, set: detail?.set ?? null, resigned: detail?.reason === 'resign' });
+    };
+    const onSolved = (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      if (detail?.kind !== 'practice' || detail?.id == null) return;   // 왕관 러시 · 놓친 왕관 다시 보기는 세우지 않는다
+      keep({ key: `p${detail.id}`, mode: 'practice', color: detail.color, moves: detail.moves, set: detail.set ?? null });
     };
     window.addEventListener('gamefinished', onFinished);
     window.addEventListener('contractfinished', onContract);
-    return () => { window.removeEventListener('gamefinished', onFinished); window.removeEventListener('contractfinished', onContract); };
+    window.addEventListener('puzzlesolved', onSolved);
+    // 그 수 다시 보기(K-2)의 「섬으로」: 판은 새로 차려 두고 섬을 다시 연다.
+    const onBack = () => window.setTimeout(() => document.getElementById('btn-village')?.click(), 300);
+    window.addEventListener('keepsakeback', onBack);
+    return () => { window.removeEventListener('gamefinished', onFinished); window.removeEventListener('contractfinished', onContract); window.removeEventListener('puzzlesolved', onSolved); window.removeEventListener('keepsakeback', onBack); };
   }, []);
 
   // 놀이 방식 (왕관 계약전 · 3대3 스피드 · 클래식). 메뉴를 열 때 엔진에서 읽는다.
@@ -417,13 +444,13 @@ export default function App() {
       {onlineMounted && <Suspense fallback={null}><Online open={onlineOpen} onOpen={() => setOnlineOpen(true)} onClose={() => setOnlineOpen(false)} lang={lang === 'en' ? 'en' : 'ko'} /></Suspense>}
       {HandBrain && <Suspense fallback={null}><HandBrain open={handBrainOpen} onClose={() => setHandBrainOpen(false)} lang={lang === 'en' ? 'en' : 'ko'} /></Suspense>}
       <CardLayer open={cardsOpen} onOpen={() => setCardsOpen(true)} onClose={() => setCardsOpen(false)} lang={lang === 'en' ? 'en' : 'ko'} />
-      {lastGame && !villageOpen && (
+      {(lastGame || keptNow.length > 0) && !villageOpen && (
         <button type="button" className="village-toast" id="village-toast" onClick={openVillage}>
           <HudIcon name="village" size={15} />
-          <span>{en ? `Game done \u2713 \u2192 Harvest ${gainText(lastGame)} \u2014 Island` : `심기 \u2192 한 판 \u2713 \u2192 거두기 ${gainText(lastGame)} \u2014 섬으로`}</span>
+          <span>{keptNow.length ? keptLine(keptNow, en) : en ? `Game done \u2713 \u2192 Harvest ${gainText(lastGame)} \u2014 Island` : `심기 \u2192 한 판 \u2713 \u2192 거두기 ${gainText(lastGame)} \u2014 섬으로`}</span>
         </button>
       )}
-      {villageMounted && <Suspense fallback={null}><VillageView open={villageOpen} onClose={closeVillage} lang={lang === 'en' ? 'en' : 'ko'} summary={lastGame} dive={diving} /></Suspense>}
+      {villageMounted && <Suspense fallback={null}><VillageView open={villageOpen} onClose={closeVillage} lang={lang === 'en' ? 'en' : 'ko'} summary={lastGame} kept={keptNow} dive={diving} /></Suspense>}
       {veil && (
         <div className={`dive-veil ${veil}`} id="dive-veil" aria-hidden="true">
           {[8, 22, 37, 51, 64, 78, 90, 44].map((left, i) => <i key={i} style={{ left: `${left}%`, animationDelay: `${i * 0.07}s`, width: `${10 + (i % 3) * 5}px`, height: `${10 + (i % 3) * 5}px` }} />)}

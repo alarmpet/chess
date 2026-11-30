@@ -6,6 +6,10 @@ import { BUILDINGS, BREAD_MAX, DEW_GRAIN, GRAIN_MAX, PET_DAILY_CAP, buildBlocked
 import type { createIsland } from './village/islandScene';
 import { sfx } from './audio/sfx.js';
 import CardFace, { ANIMAL_KO, RARITY_KO } from './cards/CardFace';
+import { KEEP_KINDS } from './village/keepsakes.js';
+import { keepsakeText } from './village/keepsakeText.js';
+const PIECE_ROLE: Record<string, string> = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
+const KEEP_ICON: Record<string, string> = { flowerbed: '🌷', signpost: '🪧', lantern: '🏮', arch: '🌸', statue: '👑' };
 import { loadCollection } from './cards/store';
 import { addIslandPhoto, loadIslandPhotos, loadVillage, saveVillage, villageRivals, villageWeekly } from './village/store';
 import { certificateLines, drawCertificate } from './village/certificate.js';
@@ -65,11 +69,11 @@ export const slotLabel = (slot: string, names: Record<string, string>) => {
   return `${FILES.indexOf(slot[2]) < 4 ? '왼쪽' : '오른쪽'} ${species}`;
 };
 
-type Props = { open: boolean; onClose: () => void; lang: 'ko' | 'en'; summary: any | null; dive?: boolean };
+type Props = { open: boolean; onClose: () => void; lang: 'ko' | 'en'; summary: any | null; kept?: any[]; dive?: boolean };
 
 const CARD_QUIET_MS = 7000;
 
-export default function VillageView({ open, onClose, lang, summary, dive = false }: Props) {
+export default function VillageView({ open, onClose, lang, summary, kept = [], dive = false }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
   const topRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<HTMLDivElement>(null);
@@ -88,6 +92,7 @@ export default function VillageView({ open, onClose, lang, summary, dive = false
   const [newWeek, setNewWeek] = useState<any>(null);
   const [shelfOpen, setShelfOpen] = useState(false);
   const [propAt, setPropAt] = useState<string | null>(null);
+  const [keepAt, setKeepAt] = useState<string | null>(null);   // 누른 기념물의 칸(11-30) — 그 수의 카드
   const [cardQuiet, setCardQuiet] = useState(false);
   const [shopOpen, setShopOpen] = useState(false);     // 공방 창(WS-1)
   const [mapOpen, setMapOpen] = useState<null | 'look' | 'choose'>(null);   // 바다 지도(군도 AR-1): 보기 · 다음 섬 고르기
@@ -120,6 +125,7 @@ export default function VillageView({ open, onClose, lang, summary, dive = false
     setMapOpen(null);
     setViewing(null);
     setPropAt(null);
+    setKeepAt(kept.length ? kept[kept.length - 1].sq : null);   // 방금 선 기념물이 있으면 그 카드부터
     saveVillage(v);
     setCol(collection);
     setVillage({ ...v });
@@ -152,8 +158,12 @@ export default function VillageView({ open, onClose, lang, summary, dive = false
         if (!kind) {
           setSelected(null);
           setTrying(null);
-          const here = loadVillage().decor.find((d: any) => d.sq === sq && PROPS[d.kind as keyof typeof PROPS]);
+          const saved = loadVillage();
+          const here = saved.decor.find((d: any) => d.sq === sq && PROPS[d.kind as keyof typeof PROPS]);
           setPropAt(here ? sq : null);
+          const memo = (saved.keep || []).find((k: any) => k.sq === sq);
+          setKeepAt(memo ? sq : null);
+          if (memo) { island.current?.setOverlay([memo.memos?.[memo.memos.length - 1]?.at || sq], [], sq); return; }
           // The dome's quarters have names, shown like a place sign when a square is tapped (atlantis AT-6).
           const zoneKey = zoneOf(sq);
           const zone = ZONES[zoneKey as keyof typeof ZONES];
@@ -213,6 +223,12 @@ export default function VillageView({ open, onClose, lang, summary, dive = false
     (window as any).wcIsland = api;     // 확인 스크립트용
     if (dive) api.enter();
     api.draw(village);
+    // 방금 선 기념물이 있으면 그 칸으로 다가가 잡은 칸을 밝힌다(도착 연출이 끝난 뒤).
+    const fresh = kept.length ? (village.keep || []).find((k: any) => k.id === kept[kept.length - 1].id) : null;
+    if (fresh) {
+      const go = () => { const a = island.current; if (!dead && a && a === api) { a.focus(fresh.sq); a.setOverlay([fresh.memos[fresh.memos.length - 1].at], [], fresh.sq); } };
+      window.setTimeout(go, dive ? 1500 : 300);
+    }
     api.drawShelf(loadCollection().shelf as string[]);
     api.drawRivalFlags(villageRivals());
     api.setNight(Boolean(village.night) && nightOpen(village));
@@ -320,10 +336,10 @@ export default function VillageView({ open, onClose, lang, summary, dive = false
 
   // The card sat over the island's near-left squares on a desktop (the market there was named by none of three models,
   // 11-05). It folds to a small button after a while, and opens again with new news or a tap.
-  const cardKey = [note, away.length, dew, Boolean(newWeek), propAt, picking, Boolean(summary), village?.quest?.buildingId].join('|');
+  const cardKey = [note, away.length, dew, Boolean(newWeek), propAt, keepAt, picking, Boolean(summary), village?.quest?.buildingId].join('|');
   useEffect(() => setCardQuiet(false), [cardKey, open]);
   useEffect(() => {
-    if (!open || cardQuiet || picking || propAt) return;
+    if (!open || cardQuiet || picking || propAt || keepAt) return;
     const t = setTimeout(() => setCardQuiet(true), CARD_QUIET_MS);
     return () => clearTimeout(t);
   }, [cardKey, open, cardQuiet]);
@@ -397,7 +413,7 @@ export default function VillageView({ open, onClose, lang, summary, dive = false
 
       <LoopStrip village={village} summary={summary} hasCards={owned.length > 0} dew={dew} lang={lang} onPlay={onClose} />
 
-      {(summary || away.length > 0 || note || questHome || dew || newWeek || propAt || (village && workshopOffered(village))) && (
+      {(summary || away.length > 0 || note || questHome || dew || newWeek || propAt || keepAt || (village && workshopOffered(village))) && (
         <div className={`village-card${cardQuiet ? ' quiet' : ''}`} id="village-card">
           {cardQuiet ? (
             <button type="button" className="village-card-open" id="village-card-open" onClick={() => setCardQuiet(false)}>💬 소식</button>
@@ -430,6 +446,33 @@ export default function VillageView({ open, onClose, lang, summary, dive = false
           {away.length === 1 && <div>💌 {rivalName(away[0].rival)} 다녀감, 선물 {PROPS[away[0].gift as keyof typeof PROPS]?.icon || '🎁'} {PROPS[away[0].gift as keyof typeof PROPS]?.ko || ''}{away[0].memory ? ` — "지난번 ${slotLabel(away[0].memory.mvp, village?.names || {})} 멋졌어!"` : ''}</div>}
           {away.length > 1 && <div>💌 손님 {away.length}팀 다녀감, 선물 {away.map((e) => PROPS[e.gift as keyof typeof PROPS]?.icon || '🎁').join('')}</div>}
           {note && <div>{note}{picking?.startsWith('prop:') && <button type="button" className="village-link" onClick={() => { setPicking(null); setNote(''); }}>그만두기</button>}</div>}
+          {keepAt && (() => {
+            const k = (village?.keep || []).find((x: any) => x.sq === keepAt);
+            const t = k && keepsakeText(k, (type: string) => ANIMAL_KO[SPECIES[PIECE_ROLE[type]]]);
+            if (!t) return null;
+            const fresh = kept.some((x: any) => x.id === k.id);
+            return (
+              <div id="village-keepsake" className="village-keepsake">
+                <b>{fresh ? '새 기념물 · ' : ''}{KEEP_ICON[(KEEP_KINDS as any)[k.kind].prop]} {t.title}</b>
+                <div>{t.line}</div>
+                <div><small>{t.sub}</small></div>
+                {t.older.map((line: string, i: number) => <div key={i} className="village-keepsake-older"><small>이 칸의 지난 수 · {line}</small></div>)}
+                <button type="button" className="village-link" id="village-keepsake-replay" onClick={() => {
+                  const wc = (window as any).wizardChess;
+                  const why = wc?.keepsakeBusy?.();
+                  if (why) {
+                    setNote(why === 'game' ? '지금 두고 있는 판이 있어요. 그 판이 끝나면 이 수를 다시 볼 수 있어요.'
+                      : why === 'puzzle' ? '지금 푸는 연습 문제가 있어요. 다 풀거나 「그만」을 누르면 볼 수 있어요.' : '잠깐만요 — 판이 움직이는 중이에요.');
+                    return;
+                  }
+                  const m = k.memos[k.memos.length - 1];
+                  onClose();
+                  window.setTimeout(() => { wc?.replayKeepsake?.({ moves: m.moves, color: m.color, set: m.set, line: t.line }); }, 500);
+                }}>그 수 다시 보기 ▶</button>
+                {fresh && kept.length > 1 && <small> · 이번에 {kept.length}개가 섰어요 — 다른 것도 눌러 보세요</small>}
+              </div>
+            );
+          })()}
           {propAt && (() => {
             const d = village?.decor.find((x: any) => x.sq === propAt);
             const p = d && PROPS[d.kind as keyof typeof PROPS];

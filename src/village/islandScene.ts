@@ -828,6 +828,12 @@ export function createIsland(host: HTMLElement, events: IslandEvents) {
   }
 
   // Decorations left over from the first village, still standing on old saves.
+  // 기념물의 받침: 칸 가장자리의 얇은 금빛 고리. 기하 · 재질은 하나를 나눠 쓴다.
+  const KEEP_PROP: Record<string, string> = { p: 'flowerbed', n: 'signpost', b: 'lantern', r: 'arch', q: 'statue' };
+  let keepRingGeo: THREE.BufferGeometry | null = null;
+  let keepRingMat: THREE.Material | null = null;
+  const keepRingGeometry = () => (keepRingGeo ||= new THREE.RingGeometry(0.4, 0.47, 28).rotateX(-Math.PI / 2));
+  const keepRingMaterial = () => (keepRingMat ||= new THREE.MeshBasicMaterial({ color: 0xf5c542, transparent: true, opacity: 0.85, depthWrite: false }));
   function makeOldDecor(kind: string) {
     const g = new THREE.Group();
     if (kind === 'bench') {
@@ -1087,7 +1093,7 @@ export function createIsland(host: HTMLElement, events: IslandEvents) {
   function drawGround(v: any) {
     ground.clear();
     const tiles = villageTiles(v.map) as Record<string, number>;
-    const occupied = new Set([...v.built.map((b: any) => b.sq), ...v.decor.map((d: any) => d.sq), ...(v.workshop ? [v.workshop.sq] : [])]);
+    const occupied = new Set([...v.built.map((b: any) => b.sq), ...v.decor.map((d: any) => d.sq), ...(v.keep || []).map((k: any) => k.sq), ...(v.workshop ? [v.workshop.sq] : [])]);
     const pebbleGeo = new THREE.SphereGeometry(1, 8, 6);
     const pebbleMat = toon(0xffffff, 0.9);
     pebbleMat.userData = NO_OUTLINE;
@@ -1254,7 +1260,7 @@ export function createIsland(host: HTMLElement, events: IslandEvents) {
     hitBoxes.length = 0;
     staticSpots.length = 0;
     drawGround(v);
-    const occupied = new Set([...v.built.map((b: any) => b.sq), ...v.decor.map((d: any) => d.sq), ...(v.workshop ? [v.workshop.sq] : [])]);
+    const occupied = new Set([...v.built.map((b: any) => b.sq), ...v.decor.map((d: any) => d.sq), ...(v.keep || []).map((k: any) => k.sq), ...(v.workshop ? [v.workshop.sq] : [])]);
     const LEAVES: Record<string, number> = { w: 0x7fb648, b: 0x6aa84f };
     const treeSpecs: TreeSpec[] = v.map.trees.slice(-TREE_MAX).map((tree: any) => {
       const rnd = seeded(`${tree.sq}${tree.slot}${tree.game}`);
@@ -1294,6 +1300,49 @@ export function createIsland(host: HTMLElement, events: IslandEvents) {
       else at.add(makeOldDecor(d.kind));
       marks.add(at);
       staticSpots.push([x, z, LOOKS[d.kind] ? 1.1 : 0.8]);
+    }
+    // 기념물(11-30): 잡은 칸에 선 소품. 산 소품과 갈리게 금빛 받침 고리를 깐다. 같은 칸에서 또 잡을수록 커진다(keepsakes.js keepStage).
+    // 소품 하나가 메시 3~6개라 따로 그리면 기념물 39개에 섬이 109 → 587콜이 됐다(11-30 실측, 상한 150).
+    // 그래서 모든 기념물을 정점 색 한 메시로 합치고(재질 하나), 받침 고리는 인스턴스 하나로 그린다 — 몇 개든 2콜(+외곽선).
+    const keeps = (v.keep || []).filter((k: any) => KEEP_PROP[k.kind]);
+    if (keeps.length) {
+      const parts: THREE.BufferGeometry[] = [];
+      const ringMesh = new THREE.InstancedMesh(keepRingGeometry(), keepRingMaterial(), keeps.length);
+      keeps.forEach((k: any, i: number) => {
+        const [x, z] = squareXZ(k.sq);
+        const body = makeOldDecor(KEEP_PROP[k.kind]);
+        body.scale.setScalar(1 + 0.18 * (Math.max(1, Math.min(3, k.n || 1)) - 1));
+        body.position.set(x, TILE_TOP, z);
+        body.updateMatrixWorld(true);
+        body.traverse((o: any) => {
+          if (!o.isMesh) return;
+          const g = (o.geometry as THREE.BufferGeometry).index ? (o.geometry as THREE.BufferGeometry).toNonIndexed() : (o.geometry as THREE.BufferGeometry).clone();
+          for (const name of Object.keys(g.attributes)) if (name !== 'position' && name !== 'normal') g.deleteAttribute(name);
+          g.applyMatrix4(o.matrixWorld);
+          const c = (o.material as THREE.MeshStandardMaterial).color || new THREE.Color(0xffffff);
+          const cols = new Float32Array(g.attributes.position.count * 3);
+          for (let j = 0; j < cols.length; j += 3) { cols[j] = c.r; cols[j + 1] = c.g; cols[j + 2] = c.b; }
+          g.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+          parts.push(g);
+          (o.material as THREE.Material).dispose();
+        });
+        dummy.position.set(x, TILE_TOP + 0.012, z);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.setScalar(1);
+        dummy.updateMatrix();
+        ringMesh.setMatrixAt(i, dummy.matrix);
+        staticSpots.push([x, z, 0.8]);
+      });
+      const merged = parts.length ? mergeGeometries(parts) : null;
+      for (const g of parts) g.dispose();
+      if (merged) {
+        const bodies = new THREE.Mesh(merged, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0 }));
+        bodies.name = 'keepsakes';
+        marks.add(bodies);
+      }
+      ringMesh.renderOrder = 2;
+      ringMesh.instanceMatrix.needsUpdate = true;
+      marks.add(ringMesh);
     }
     const flagSpecs = v.flags.slice(-FLAG_MAX).map((f: any) => {
       const [x, z] = squareXZ(f.sq);
@@ -1386,7 +1435,7 @@ export function createIsland(host: HTMLElement, events: IslandEvents) {
   const actorKeys = new Set<string>();
   const STAGE_SUFFIX = ['', '_s2', '_s3', '_s4'];
   function syncActors(v: any) {
-    const taken = new Set([...v.built.map((b: any) => b.sq), ...v.decor.map((d: any) => d.sq)]);
+    const taken = new Set([...v.built.map((b: any) => b.sq), ...v.decor.map((d: any) => d.sq), ...(v.keep || []).map((k: any) => k.sq)]);
     freeSquare = (sq) => !taken.has(sq);
     const wanted = new Map<string, any>();
     for (const b of v.built) {
@@ -1917,6 +1966,14 @@ export function createIsland(host: HTMLElement, events: IslandEvents) {
     setTopInset(px: number) {
       topInset = Math.max(0, px);
       placeCamera();
+    },
+    /** 기념물(11-30): 한 칸으로 다가가 가운데에 둔다 — 방금 선 기념물이 섬 가장자리에 있어도 보이게. 도착 연출 뒤에 부른다. */
+    focus(sq: string, z = 0.5) {
+      const [x, zz] = squareXZ(sq);
+      closeInAt = 0;
+      zoomGoal = Math.max(ZOOM_MIN, Math.min(zoomGoal, z));
+      panGoal.set(x, zz);
+      clampPan(panGoal, zoomGoal);
     },
     /** ➕ / ➖ buttons: the same steps as a few wheel notches, centred on the middle of the screen. */
     zoomStep(dir: number) {

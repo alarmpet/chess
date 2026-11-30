@@ -45,16 +45,20 @@ export const PUZZLE_TEXT = {
   solved: '왕관 완성! 보석 둘이 모였어요.',
   wrongShown: '그 수로는 안 돼요. 둘 말을 골라 두었어요 — 금빛 왕관이 뜬 상대 말을 잡아 보세요.',
   missedAsk: '여기서 한 수로 이길 수 있었어요. 찾아보세요',
+  memoryAsk: '그 수를 다시 둬요…', memoryDone: '이 수였어요! 섬의 기념물이 이 잡기를 기억해요.', memoryFailed: '이 수를 다시 두지 못했어요(기록이 지금 판과 맞지 않아요).',
+  back: '섬으로',
   next: '다음 문제', first: '이제 첫 판!', again: '새 판', quit: '그만', start: '연습', skip: '✕'
 };
 
 /** 문제 머리 글자: 「연습 1/3」 · 「놓친 왕관」. */
 export function puzzleTag(p) {
+  if (p.kind === 'memory') return '그 수 다시 보기';
   return p.kind === 'missed' ? '놓친 왕관 · 연습' : `연습 ${p.index + 1}/${p.total}`;
 }
 /** 푼 뒤의 단추 글자. */
 export function nextLabel(p) {
   if (p.kind === 'missed') return PUZZLE_TEXT.again;
+  if (p.kind === 'memory') return PUZZLE_TEXT.back;
   return p.index + 1 < p.total ? PUZZLE_TEXT.next : PUZZLE_TEXT.first;
 }
 
@@ -100,8 +104,9 @@ export function createPuzzleBar({ onStart, onDismiss, onNext, onQuit }) {
       offer.classList.remove('on');
       bar.className = 'on';
       tag.textContent = puzzleTag(p);
-      line.textContent = p.kind === 'missed' ? PUZZLE_TEXT.missedAsk : askLine(p);
+      line.textContent = p.kind === 'missed' ? PUZZLE_TEXT.missedAsk : p.kind === 'memory' ? (p.line ? `${p.line} — ${PUZZLE_TEXT.memoryAsk}` : PUZZLE_TEXT.memoryAsk) : askLine(p);
       next.style.display = 'none';
+      quit.textContent = PUZZLE_TEXT.quit;
       quit.style.display = '';
     },
     /** shown = 둘 말을 골라 칸까지 보여 줬다(연습). */
@@ -119,7 +124,25 @@ export function createPuzzleBar({ onStart, onDismiss, onNext, onQuit }) {
       next.style.display = '';
       quit.style.display = 'none';
     },
-    hide() { now = null; bar.className = ''; },
+    /** 그 수 다시 보기가 그 잡기를 다 뒀다. */
+    memorySolved() {
+      if (!now) return;
+      now.state = 'solved';
+      bar.classList.add('solved');
+      line.textContent = now.line ? `${now.line} — ${PUZZLE_TEXT.memoryDone}` : PUZZLE_TEXT.memoryDone;
+      next.textContent = PUZZLE_TEXT.back;
+      next.style.display = '';
+      quit.textContent = PUZZLE_TEXT.again;
+      quit.style.display = '';
+    },
+    memoryFailed() {
+      if (!now) return;
+      now.state = 'wrong';
+      line.textContent = PUZZLE_TEXT.memoryFailed;
+      next.textContent = PUZZLE_TEXT.back;
+      next.style.display = '';
+    },
+    hide() { now = null; bar.className = ''; quit.textContent = PUZZLE_TEXT.quit; },
     state: () => {
       const r = (now ? bar : offer).getBoundingClientRect();
       return {

@@ -1,5 +1,6 @@
 // Village save (browser only for now) and the link from a finished chess game to the village.
-import { VILLAGE_KEY, rollWeek, sanitizeVillage, settleContract, settleGame } from './economy.js';
+import { VILLAGE_KEY, rollWeek, sanitizeVillage, settleContract, settleGame, squareTaken } from './economy.js';
+import { addKeepsake } from './keepsakes.js';
 
 export function loadVillage(): any {
   try {
@@ -61,4 +62,20 @@ export function settleFinishedGame(detail: { moves: any[]; color: 'w' | 'b'; res
   const week = rollWeek(v, villageWeekly(), now);
   saveVillage(v);
   return { ...summary, week };
+}
+
+/**
+ * 잡은 자리에 기념물(11-30): 끝난 판 · 푼 연습 문제의 잡기를 섬의 같은 칸에 세운다. 같은 판은 한 번만.
+ * 기권한 판은 세우지 않는다. 돌려주는 것: 이번에 선 기념물(없으면 빈 목록).
+ */
+export function settleKeepsakes(detail: { key: string; mode: 'contract' | 'classic' | 'practice'; color: 'w' | 'b'; moves: any[]; set?: string | null; resigned?: boolean }): any[] {
+  if (!detail || detail.resigned || !Array.isArray(detail.moves) || (detail.color !== 'w' && detail.color !== 'b')) return [];
+  const v = loadVillage();
+  // 비켜 설 칸을 고를 때는 건물 · 소품 · 공방 · 시작 집만 본다(기념물이 선 칸은 비키지 않고 자란다).
+  const bare = { ...v, keep: [] };
+  const got = addKeepsake(v, { key: detail.key, mode: detail.mode, color: detail.color, moves: detail.moves, set: detail.set ?? null,
+    only: detail.mode === 'practice' ? 'last' : null, at: new Date().toISOString().slice(0, 10), isTaken: (sq: string) => squareTaken(bare, sq) });
+  if (!got) return [];
+  saveVillage(v);
+  return [{ ...got.keep, grew: got.grew, moved: got.moved }];
 }
