@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { IMPACT_TIERS, PIECE_SPARK } from './impactTier.js';
 import { fxSettings } from './settings.js';
+import { fxRand } from './fxRandom.js';
 
 const MAX_SPARKS = 160;
 const GRAVITY = 1.6;
@@ -93,14 +94,14 @@ export function createImpactFx(scene) {
     for (let i = 0; i < tier.particles; i++) {
       const slot = nextSlot;
       nextSlot = (nextSlot + 1) % MAX_SPARKS;
-      const a = Math.random() * Math.PI * 2;
-      const speed = 0.35 + Math.random() * 0.75;
+      const a = fxRand() * Math.PI * 2;
+      const speed = 0.35 + fxRand() * 0.75;
       pool[slot] = {
         x: pos.x, y: pos.y + 0.12, z: pos.z,
-        vx: Math.cos(a) * speed, vy: 0.5 + Math.random() * 1.1, vz: Math.sin(a) * speed,
-        life: 0.45 + Math.random() * 0.35, total: 0.8,
-        size: 0.03 + Math.random() * 0.03,
-        spin: Math.random() * 8, angle: Math.random() * 6
+        vx: Math.cos(a) * speed, vy: 0.5 + fxRand() * 1.1, vz: Math.sin(a) * speed,
+        life: 0.45 + fxRand() * 0.35, total: 0.8,
+        size: 0.03 + fxRand() * 0.03,
+        spin: fxRand() * 8, angle: fxRand() * 6
       };
       sparks.setColorAt(slot, col.setHex(colors[i % colors.length]));
     }
@@ -141,7 +142,7 @@ export function createImpactFx(scene) {
     if (wordsHidden) return;
     wordTex[text] ||= wordTexture(text);
     // Pushed off to one side and tipped, so the word sits beside the blow rather than on top of it.
-    const side = Math.random() < 0.5 ? -1 : 1;
+    const side = fxRand() < 0.5 ? -1 : 1;
     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
       map: wordTex[text], transparent: true, depthTest: false, sizeAttenuation: false, fog: false, rotation: -side * 0.12
     }));
@@ -247,7 +248,7 @@ export function createImpactFx(scene) {
     shakeLeft = Math.max(0, shakeLeft - dt);
     if (shakeLeft > 0) {
       const a = (shakeLeft / 0.24) * shakePower;
-      shakeOffset.set((Math.random() - 0.5) * a, (Math.random() - 0.5) * a, (Math.random() - 0.5) * a);
+      shakeOffset.set((fxRand() - 0.5) * a, (fxRand() - 0.5) * a, (fxRand() - 0.5) * a);
     } else {
       shakeOffset.set(0, 0, 0);
       shakePower = 0;

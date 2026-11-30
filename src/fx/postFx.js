@@ -90,7 +90,8 @@ void main() {
     vec3 pu = viewPos(vUv + vec2(0.0, uTexel.y)), pd = viewPos(vUv - vec2(0.0, uTexel.y));
     vec3 dx = abs(pr.z - p.z) < abs(p.z - pl.z) ? pr - p : p - pl;
     vec3 dy = abs(pu.z - p.z) < abs(p.z - pd.z) ? pu - p : p - pd;
-    vec3 n = normalize(cross(dx, dy));
+    vec3 nc = cross(dx, dy);
+    vec3 n = dot(nc, nc) > 1e-24 ? normalize(nc) : vec3(0.0, 0.0, 1.0);   // 깊이가 같은 이웃끼리면 0 벡터 — normalize(0) = NaN 이 빛 번짐까지 번진다
     float px = clamp(uAORadius * uProjScale / max(-p.z, 0.05), 3.0, 48.0);   // 월드 반지름을 화면 픽셀로
     // 표본 방향은 고정한다 — 픽셀마다 돌리면 흐리기 패스 없이 털·갈기 위에 자글자글한 점이 남는다(11-19 캡처)
     float spin = 0.0;

@@ -12,6 +12,7 @@
 //   parts  입자 160(InstancedMesh 하나)
 // 색은 톤매핑 전 선형 1.5 를 넘겨 화면 보정의 빛 번짐을 탄다(postFx bloomThreshold 1.5).
 import * as THREE from 'three';
+import { fxRand } from './fxRandom.js';
 
 /** 한 번의 길이(초)와 박자. charge 까지 기 모으기, burst 에서 터짐, 그 뒤 원소, tail 부터 흔적만. */
 export const SPECTACLE = { total: 2.6, charge: 0.45, burst: 0.55, tail: 1.7 };
@@ -439,7 +440,7 @@ export function createSpectacleFx(scene, camera, { square = 0.34, surfaceY = 0, 
       const dir = new THREE.Vector3().subVectors(at, from).setY(0);
       if (dir.lengthSq() < 1e-6) dir.set(0, 0, -1);
       dir.normalize();
-      cur = { kind, at: at.clone(), from: from.clone(), dir, seed: Math.random() * 50 };
+      cur = { kind, at: at.clone(), from: from.clone(), dir, seed: fxRand() * 50 };
       clock = 0;
       plays += 1;
       render(0);

@@ -28,6 +28,16 @@
 | 계약전 음원 6개 | `public/audio/*.ogg`(릴 솟음·멈춤·마지막 멈춤, 매치 포인트, 승리·패배 스팅어) | ElevenLabs 웹 앱의 효과음 생성으로 직접 만든 것(2026-11-12, 프롬프트는 `audio/manifest.json`). **생성 당시 요금제의 상업 이용 조건은 확인하지 않았다** — 공개 배포 전에 계정의 요금제를 확인한다 |
 | 결정타 스펙터클 음원 7개 | `public/audio/spec-*.ogg`(기 모으기 · 여섯 동물의 원소) | ElevenLabs 웹 앱의 효과음 화면에서 직접 만든 것(2026-11-24, 사용자 계정 · 모델 v3 · 프롬프트는 `audio/manifest.json` 의 `spectacle`). 이용 약관 1(c)(2026-10-09 판): 유료 요금제는 상업 이용 가능, 무료 요금제는 비상업만. 사용자 계정은 **Starter(유료)** — 2026-11-24 구독 화면에서 확인 |
 
+## 개발용 에이전트 스킬 (배포 번들에 들어가지 않음)
+
+`.claude/skills/threejs-*` — 2026-11-30 에 받아 넣은 three.js 게임 제작 스킬. 문서(SKILL.md · references)와 점수표 기준 그림 3장, VFX 예제 TS(읽기용, `tsconfig` 의 `src` 밖)만 옮겼다. 원문의 `scripts/`(검사기 · 생성기 · 스캐폴드)는 넣지 않았고 실행하지 않았다. 각 SKILL.md 머리에 출처와 이 저장소의 우선 규칙을 붙였다. [조사 기록](docs/research/2026-11-30-threejs-skills/README.md).
+
+| 묶음 | 출처 | 라이선스 |
+| :-- | :-- | :-- |
+| game-director · gameplay-systems · aaa-graphics-builder · aaa-vfx-builder · game-ui-designer · debug-profiler · qa-release | [majidmanzarpour/threejs-game-skills](https://github.com/majidmanzarpour/threejs-game-skills) `8cbda8b` | MIT © 2026 Majid Manzarpour — `.claude/skills/LICENSE-threejs-game-skills.txt` |
+| performance · postprocessing · shaders · animation | [CloudAI-X/threejs-skills](https://github.com/CloudAI-X/threejs-skills) `0e18186` | MIT © 2026 CloudAI-X — `.claude/skills/LICENSE-threejs-skills.txt` |
+| `tools/pixel_metrics.py` 의 통계 정의 | threejs-game-skills `inspect-threejs-canvas.mjs` 의 `computePixelMetrics` 를 읽고 파이썬으로 다시 씀 | MIT(위와 같음) |
+
 ## 읽고 구조만 배운 것 (코드를 가져오지 않음)
 
 조사 기록: `docs/research/2026-11-10-direction/C-oss-rea.md`, `docs/research/2026-11-04-farm-oss-rea/`, `docs/research/2026-11-03-village-detail-rea/`.

@@ -8,6 +8,7 @@
 // 시제품 실측(docs/research/2026-11-22-skill-fx-spike): 큰 판 둘 + 입자 128 이 GPU +0.5ms · 드로우콜 +3.
 // 모양은 전부 조각 셰이더가 그린다(텍스처 없음). 더하기 합성 이득은 빛 번짐 문턱(postFx 1.5)을 넘지 않게 묶는다.
 import * as THREE from 'three';
+import { fxRand } from './fxRandom.js';
 
 const CAP = 128;
 const GRAVITY = 2.6;
@@ -282,17 +283,17 @@ export function createFinisherFx(scene, camera, { square = 0.34, surfaceY = 0 } 
   function mark(at, kind, dur) {
     const [a, b] = ELEMENT[kind] || ELEMENT.king;
     for (let i = 0; i < 6; i++) {
-      const ang = i * 1.05 + Math.random() * 0.4, rr = square * (0.15 + 0.35 * Math.random());
-      spark({ x: at.x + Math.cos(ang) * rr, y: surfaceY + 0.025, z: at.z + Math.sin(ang) * rr, vx: 0, vy: 0, vz: 0, size: square * (0.22 + 0.12 * Math.random()), life: dur, total: dur, color: i % 2 ? a : b, fall: false, still: true });
+      const ang = i * 1.05 + fxRand() * 0.4, rr = square * (0.15 + 0.35 * fxRand());
+      spark({ x: at.x + Math.cos(ang) * rr, y: surfaceY + 0.025, z: at.z + Math.sin(ang) * rr, vx: 0, vy: 0, vz: 0, size: square * (0.22 + 0.12 * fxRand()), life: dur, total: dur, color: i % 2 ? a : b, fall: false, still: true });
     }
   }
   function burst(at, kind, n, { speed = 1, up: lift = 1, size = 1, life = 0.6, heading = 0, spread = Math.PI * 2 } = {}) {
     const [a, b] = ELEMENT[kind] || ELEMENT.king;
     for (let i = 0; i < n; i++) {
-      const ang = heading + (Math.random() - 0.5) * spread;
-      const sp = (0.6 + Math.random() * 0.9) * square * 2.4 * speed;
-      const l = life * (0.7 + Math.random() * 0.5);
-      spark({ x: at.x, y: at.y, z: at.z, vx: Math.cos(ang) * sp, vy: (0.6 + Math.random()) * square * 3 * lift, vz: Math.sin(ang) * sp, size: square * (0.18 + Math.random() * 0.16) * size, life: l, total: l, color: i % 3 ? a : b, fall: true });
+      const ang = heading + (fxRand() - 0.5) * spread;
+      const sp = (0.6 + fxRand() * 0.9) * square * 2.4 * speed;
+      const l = life * (0.7 + fxRand() * 0.5);
+      spark({ x: at.x, y: at.y, z: at.z, vx: Math.cos(ang) * sp, vy: (0.6 + fxRand()) * square * 3 * lift, vz: Math.sin(ang) * sp, size: square * (0.18 + fxRand() * 0.16) * size, life: l, total: l, color: i % 3 ? a : b, fall: true });
     }
   }
 
@@ -317,8 +318,8 @@ export function createFinisherFx(scene, camera, { square = 0.34, surfaceY = 0 } 
       const k = i / 13;
       later(k * GEM_TIMING.beam, () => {
         const at = fromC.clone().lerp(toC, k);
-        const l = 0.32 + Math.random() * 0.12;
-        spark({ x: at.x, y: at.y + square * 0.1, z: at.z, vx: (Math.random() - 0.5) * square, vy: square * 0.8, vz: (Math.random() - 0.5) * square, size: square * (0.42 - 0.12 * k), life: l, total: l, color: i % 2 ? a : b, fall: true });
+        const l = 0.32 + fxRand() * 0.12;
+        spark({ x: at.x, y: at.y + square * 0.1, z: at.z, vx: (fxRand() - 0.5) * square, vy: square * 0.8, vz: (fxRand() - 0.5) * square, size: square * (0.42 - 0.12 * k), life: l, total: l, color: i % 2 ? a : b, fall: true });
       });
     }
     later(GEM_TIMING.beam, () => {
@@ -423,8 +424,8 @@ export function createFinisherFx(scene, camera, { square = 0.34, surfaceY = 0 } 
         beam.material.uniforms.uA.value.set(a);
         beam.material.uniforms.uB.value.set(b);
         beam.material.uniforms.uMode.value = 1;
-        beam.material.uniforms.uSeed.value = Math.random() * 10;
-        const ox = (Math.random() - 0.5) * square * 0.6, oz = (Math.random() - 0.5) * square * 0.6;
+        beam.material.uniforms.uSeed.value = fxRand() * 10;
+        const ox = (fxRand() - 0.5) * square * 0.6, oz = (fxRand() - 0.5) * square * 0.6;
         beam.position.set(at.x + ox, surfaceY, at.z + oz);
         beam.quaternion.identity();
         beam.scale.set(square * (i === 2 ? 0.55 : 0.4), 2.4, square * (i === 2 ? 0.55 : 0.4));
@@ -488,11 +489,11 @@ export function createFinisherFx(scene, camera, { square = 0.34, surfaceY = 0 } 
       const fragments = 14;
       for (let i = 0; i < fragments; i++) {
         later(T.rainFrom + (i / fragments) * T.rainFor, () => {
-          const side = (Math.random() - 0.5) * square;
-          const drift = square * (1.2 + Math.random());
-          const life = 0.34 + Math.random() * 0.16;
+          const side = (fxRand() - 0.5) * square;
+          const drift = square * (1.2 + fxRand());
+          const life = 0.34 + fxRand() * 0.16;
           spark({ x: at.x - direction.z * side, y: at.y + square * 0.3, z: at.z + direction.x * side,
-            vx: direction.x * drift, vy: square * (1.5 + Math.random()), vz: direction.z * drift,
+            vx: direction.x * drift, vy: square * (1.5 + fxRand()), vz: direction.z * drift,
             size: square * 0.36, life, total: life, color: i % 2 ? a : b, fall: true });
         });
       }

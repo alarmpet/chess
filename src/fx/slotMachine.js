@@ -5,6 +5,7 @@
 // 도는 동안 아무 데나 누르면 바로 멈춘다(건너뛰기). 결과는 같다.
 // 전부 DOM 이라 드로우콜을 쓰지 않는다. 그림은 카드 그림(packs/legend/cards/<동물>_0.webp)의 가운데를 잘라 쓴다.
 // 늦게 받는 묶음이라 화면 틀(React)이 아니라 여기서 DOM 과 CSS 를 만든다(contractHud.js 와 같은 방식).
+import { fxRand } from './fxRandom.js';
 
 export const SLOT_SPEED = 13;                 // 초당 그림 수(가장 빠를 때)
 export const SLOT_STOPS = [1.3, 2.1, 3.3];    // 당긴 뒤 각 릴이 멈추는 때 — 셋째는 뜸을 들인다
@@ -314,8 +315,8 @@ export function createSlotMachine({ sound = () => {}, artBase = './packs/legend/
       const s = el('i', 'sm-spark');
       s.style.left = `${r.left + r.width / 2 - box.left}px`;
       s.style.top = `${r.top + r.height / 2 - box.top}px`;
-      s.style.setProperty('--a', `${(k / n) * 360 + Math.random() * 20}deg`);
-      s.style.setProperty('--d', `${far * (0.7 + Math.random() * 0.6)}em`);
+      s.style.setProperty('--a', `${(k / n) * 360 + fxRand() * 20}deg`);
+      s.style.setProperty('--d', `${far * (0.7 + fxRand() * 0.6)}em`);
       s.style.setProperty('--c', color);
       fx.appendChild(s);
       setTimeout(() => s.remove(), 700);
@@ -327,14 +328,14 @@ export function createSlotMachine({ sound = () => {}, artBase = './packs/legend/
     for (let k = 0; k < n; k++) {
       const c = el('span', 'sm-coin');
       c.appendChild(el('i'));
-      c.style.left = `${r.left + r.width * (0.2 + Math.random() * 0.6) - box.left}px`;
+      c.style.left = `${r.left + r.width * (0.2 + fxRand() * 0.6) - box.left}px`;
       c.style.top = `${r.top + r.height / 2 - box.top}px`;
-      c.style.setProperty('--x', `${(Math.random() - 0.5) * 30}em`);
-      c.style.setProperty('--up', `${-(7 + Math.random() * 13)}em`);
-      c.style.setProperty('--down', `${6 + Math.random() * 10}em`);
-      c.style.setProperty('--r', `${(Math.random() - 0.5) * 900}deg`);
-      c.style.setProperty('--dur', `${0.9 + Math.random() * 0.7}s`);
-      c.style.animationDelay = c.firstChild.style.animationDelay = `${Math.random() * 0.35}s`;
+      c.style.setProperty('--x', `${(fxRand() - 0.5) * 30}em`);
+      c.style.setProperty('--up', `${-(7 + fxRand() * 13)}em`);
+      c.style.setProperty('--down', `${6 + fxRand() * 10}em`);
+      c.style.setProperty('--r', `${(fxRand() - 0.5) * 900}deg`);
+      c.style.setProperty('--dur', `${0.9 + fxRand() * 0.7}s`);
+      c.style.animationDelay = c.firstChild.style.animationDelay = `${fxRand() * 0.35}s`;
       fx.appendChild(c);
       setTimeout(() => c.remove(), 2200);
     }

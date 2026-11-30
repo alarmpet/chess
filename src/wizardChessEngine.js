@@ -29,6 +29,7 @@ import { ISLAND_LOOKS, ISLAND_SKY, PALETTES, coastProfile, islandHeightmap } fro
 import { createHorizonIsland } from './fx/horizonIsland.js';
 import { createContactShadows } from './fx/contactShadows.js';
 import { createLayeredRender, createGpuTimer } from './fx/layeredRender.js';
+import { seedFx } from './fx/fxRandom.js';
 import { createPostFx } from './fx/postFx.js';
 import { approach, dayLook, dayPhase, tideLevel } from './fx/dayCycle.js';
 import { fxSettings } from './fx/settings.js';
@@ -156,6 +157,7 @@ export function initWizardChess() {
       if (q.get('layers') === '1') layered.setEnabled(true, Number(q.get('hz') ?? 12));
       postFx.setEnabled(q.get('post') === '0' ? false : q.get('post') === '1' ? true : fxSettings().post !== false);
       if (q.get('postaa')) postFx.setSamples(Number(q.get('postaa')));
+      if (q.get('seed') != null) seedFx(Number(q.get('seed')));   // 효과 난수 고정(점수표 캡처 · 화면 회귀, TS-9)
     }
     /** 한 프레임을 화면에 그린다. 계층 렌더 실험이 켜져 있으면 그쪽(보정 없음), 아니면 화면 보정을 거친다. */
     function drawFrame(time = clock.elapsedTime) {
@@ -7599,6 +7601,8 @@ let engineStarted = false;
         if (t != null) spectacleFx.scrub(t);
         return spectacleFx.state();
       },
+      // 효과 난수(불꽃 · 먼지 · 색종이) 고정 — 같은 사건을 두 번 찍어 견줄 때(src/fx/fxRandom.js)
+      seedFx: (n) => { seedFx(n); return true; },
       setLadderFx: (on) => { ladderFxForcedOff = !on; if (!on) clearFinisherFx(); return !ladderFxForcedOff; },
       debugLadder: () => ({ loaded: Boolean(finisherFx), on: ladderFxOn(), last: ladderLast, log: ladderLog.map((e) => ({ ...e })), count: [...ladderCount], hold: document.body.classList.contains('fx-hold'), fx: finisherFx?.state() || null, spectacle: spectacleFx?.state() || null, tide: seaBiome?.ocean?.tide?.() ?? null, kick: Boolean(tideKick) }),
       debugContract: () => ({

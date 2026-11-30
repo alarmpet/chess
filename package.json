@@ -15,6 +15,7 @@
     "gate:bundle": "node tools/bundle_gate.mjs",
     "gate:drawcalls": "node tools/drawcall_gate.mjs",
     "gate:drawcalls:village": "node tools/drawcall_gate.mjs --village",
+    "score:capture": "node tools/scorecard_capture.mjs",
     "console": "python bin/console.py --open",
     "console:old": "node tools/console/server.mjs",
     "floor": "python bin/quality_gate.py",

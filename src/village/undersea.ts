@@ -113,7 +113,7 @@ totalEmissiveRadiance += vec3(0.45, 0.85, 1.0) * uRipple(vSeabed * 0.45, uTime) 
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>\nuniform float uTime;\nuniform vec3 uGlass;\nuniform float uGlassFade;\nvarying vec3 vGlassWorld;\n${NOISE}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-float rim = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 2.6);
+float rim = pow(max(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 0.0), 2.6);
 float web = uRipple(vGlassWorld.xz * 0.5 + vGlassWorld.y * 0.3, uTime * 0.6);
 float crown = smoothstep(${(DOME_TOP - 2.2).toFixed(2)}, ${DOME_TOP.toFixed(2)}, vGlassWorld.y);
 totalEmissiveRadiance += uGlass * (rim * 0.9 + web * 0.35 + crown * 0.25) * uGlassFade;

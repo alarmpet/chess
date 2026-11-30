@@ -4,6 +4,7 @@
 // 누르면 바로 끝까지 간다(건너뛰기). 입력을 막지 않는다 — 도는 동안에도 말을 고르고 둘 수 있다.
 // 쉬는 동안은 전부 숨겨 드로우콜 0, 도는 동안은 소라 3 + 글자판 3 + 물방울 1 = 7.
 import * as THREE from 'three';
+import { fxRand } from './fxRandom.js';
 
 /** 시간표(초). 마지막 멈춤이 1.3초 — 계획서의 「총 1.2~1.8초」 안. 그 뒤 목표를 잠깐 보여 주고 가라앉는다. */
 export const REEL_RISE = 0.35;          // 한 소라가 솟는 데 걸리는 시간
@@ -154,9 +155,9 @@ export function createShellReel(scene, { surfaceY, square }) {
 
   function spray(x, z, n, power) {
     for (let k = 0; k < n && live.length < MAX_DROPS; k++) {
-      const a = (k / n) * Math.PI * 2 + Math.random() * 0.5;
-      const out = (0.25 + Math.random() * 0.55) * power;
-      live.push({ x, y: surfaceY - square * 0.2, z, vx: Math.cos(a) * out, vy: (1.5 + Math.random() * 1.1) * power, vz: Math.sin(a) * out, age: 0, life: 0.55 + Math.random() * 0.3, size: square * (0.05 + Math.random() * 0.05) });
+      const a = (k / n) * Math.PI * 2 + fxRand() * 0.5;
+      const out = (0.25 + fxRand() * 0.55) * power;
+      live.push({ x, y: surfaceY - square * 0.2, z, vx: Math.cos(a) * out, vy: (1.5 + fxRand() * 1.1) * power, vz: Math.sin(a) * out, age: 0, life: 0.55 + fxRand() * 0.3, size: square * (0.05 + fxRand() * 0.05) });
     }
   }
 

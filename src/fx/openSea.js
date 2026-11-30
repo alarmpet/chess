@@ -98,7 +98,7 @@ float caustic(vec2 uv, float t) {
   for (int n = 0; n < 3; n++) {
     float tt = t * (1.0 - 3.5 / float(n + 1));
     i = p + vec2(cos(tt - i.x) + sin(tt + i.y), sin(tt - i.y) + cos(tt + i.x));
-    c += 1.0 / length(vec2(p.x / (sin(i.x + tt) / 0.005), p.y / (cos(i.y + tt) / 0.005)));
+    c += 1.0 / max(length(vec2(p.x / (sin(i.x + tt) / 0.005), p.y / (cos(i.y + tt) / 0.005))), 1e-4);   // p = 0 이면 1/0 = 무한 → HDR 빛 번짐이 번진다
   }
   c = 1.17 - pow(c / 3.0, 1.4);
   return pow(abs(c), 8.0);
@@ -167,7 +167,7 @@ void main() {
   vec3 col = mix(uDeep, uShallow, exp(-depth * 0.85));
   // Shadows of clouds crossing the sea.
   col *= 1.0 - 0.2 * smoothstep(0.5, 0.78, noise(p * 0.11 + t * vec2(0.012, 0.007)));
-  float fresnel = pow(1.0 - max(dot(N, V), 0.0), 4.0);
+  float fresnel = pow(clamp(1.0 - dot(N, V), 0.0, 1.0), 4.0);   // dot 이 반올림으로 1 을 넘으면 pow(음수) = NaN
   col = mix(col, uSky, fresnel * 0.75);
   float glint = pow(max(dot(reflect(-V, N), uSun), 0.0), 260.0) * 1.6;
   float alpha = clamp(1.0 - clear * 0.9 + fresnel * 0.5, 0.08, 0.97);

@@ -4,6 +4,7 @@
 // 늦게 받는 묶음이다: 첫 화면에 필요 없다.
 import * as THREE from 'three';
 import { GLOW_TIERS } from './impactTier.js';
+import { fxRand } from './fxRandom.js';
 
 const CAP = 96;
 const GRAVITY = 2.4;
@@ -67,16 +68,16 @@ export function createHitGlow(scene, { square = 0.34 } = {}) {
     const y = pos.y + square * 0.55;
     hits += 1;
     add({ x: pos.x, y, z: pos.z, vx: 0, vy: 0, vz: 0, kind: 0, size: k * 1.1, grow: 1.5, rot: 0, spin: 0, life: 0.1, total: 0.1, r: 1, g: 1, b: 1, gain: 0.7 });
-    add({ x: pos.x, y, z: pos.z, vx: 0, vy: 0, vz: 0, kind: 1, size: k * 3.2, grow: 1.45, rot: Math.random() * 1.5, spin: 2.2, life: 0.24, total: 0.24, r: tint.r, g: tint.g, b: tint.b, gain: 1 });
+    add({ x: pos.x, y, z: pos.z, vx: 0, vy: 0, vz: 0, kind: 1, size: k * 3.2, grow: 1.45, rot: fxRand() * 1.5, spin: 2.2, life: 0.24, total: 0.24, r: tint.r, g: tint.g, b: tint.b, gain: 1 });
     const len = dir ? Math.hypot(dir.x, dir.z) : 0;
     for (let i = 0; i < tier.sparks; i++) {
       // 때린 방향을 중심으로 부채꼴(±50도), 방향이 없으면 사방
-      const base = len > 1e-4 ? Math.atan2(dir.z, dir.x) : Math.random() * Math.PI * 2;
-      const a = base + (len > 1e-4 ? (Math.random() - 0.5) * 1.75 : 0);
-      const sp = (1.1 + Math.random() * 1.5) * square * 3;
-      const life = 0.22 + Math.random() * 0.2;
-      add({ x: pos.x, y, z: pos.z, vx: Math.cos(a) * sp, vy: (0.5 + Math.random() * 1.1) * square * 3, vz: Math.sin(a) * sp, kind: 2,
-        size: k * (0.16 + Math.random() * 0.14), grow: 0.4, rot: 0, spin: 0, life, total: life, r: tint.r, g: tint.g, b: tint.b, gain: 1 });
+      const base = len > 1e-4 ? Math.atan2(dir.z, dir.x) : fxRand() * Math.PI * 2;
+      const a = base + (len > 1e-4 ? (fxRand() - 0.5) * 1.75 : 0);
+      const sp = (1.1 + fxRand() * 1.5) * square * 3;
+      const life = 0.22 + fxRand() * 0.2;
+      add({ x: pos.x, y, z: pos.z, vx: Math.cos(a) * sp, vy: (0.5 + fxRand() * 1.1) * square * 3, vz: Math.sin(a) * sp, kind: 2,
+        size: k * (0.16 + fxRand() * 0.14), grow: 0.4, rot: 0, spin: 0, life, total: life, r: tint.r, g: tint.g, b: tint.b, gain: 1 });
     }
     mesh.visible = true;
   }
