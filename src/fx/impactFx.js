@@ -44,6 +44,9 @@ function wordTexture(text) {
   return t;
 }
 
+/** 흔들림 길이(초). */
+const SHAKE_SEC = 0.24;
+
 export function shakeAllowed() {
   try {
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return false;
@@ -53,7 +56,8 @@ export function shakeAllowed() {
   }
 }
 
-export function createImpactFx(scene) {
+/** camera 가 있으면 글자를 화면 안쪽으로 내밀고(폰에서 잘리지 않게) 세로 화면에서 줄인다(TS-4, 11-30). */
+export function createImpactFx(scene, camera = null) {
   const sparks = new THREE.InstancedMesh(starGeometry(), new THREE.MeshBasicMaterial({ color: 0xffffff }), MAX_SPARKS);
   sparks.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   sparks.frustumCulled = false;
@@ -142,15 +146,24 @@ export function createImpactFx(scene) {
     if (wordsHidden) return;
     wordTex[text] ||= wordTexture(text);
     // Pushed off to one side and tipped, so the word sits beside the blow rather than on top of it.
-    const side = fxRand() < 0.5 ? -1 : 1;
+    // 11-30 블라인드 비평: 폰에서 「2연속!」과 「사악!」이 겹치고 오른쪽 끝에서 잘렸다.
+    // ① 화면 안쪽으로 내민다 ② 아직 떠 있는 글자가 있으면 그 위로 쌓고 같은 쪽에 둔다 ③ 세로 화면이면 줄인다
+    const live = words.filter((w) => w.age < w.dur * 0.7);
+    let side = fxRand() < 0.5 ? -1 : 1;
+    if (live.length) side = live[live.length - 1].side;
+    else if (camera) {
+      const x = p.copy(pos).project(camera).x;
+      if (Math.abs(x) > 0.12) side = x > 0 ? -1 : 1;
+    }
+    const narrow = camera ? Math.max(0.6, Math.min(1, camera.aspect * 1.3)) : 1;
     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
       map: wordTex[text], transparent: true, depthTest: false, sizeAttenuation: false, fog: false, rotation: -side * 0.12
     }));
-    sprite.center.set(side > 0 ? 0.1 : 0.9, 0.5);
+    sprite.center.set(side > 0 ? 0.1 : 0.9, 0.5 - live.length * 1.05);
     sprite.position.set(pos.x, pos.y + 0.3, pos.z);
     sprite.renderOrder = 20;
     // 첫 크기를 바로 넣는다. 안 넣으면 다음 갱신 전 한 프레임 동안 기본 크기 1(화면 높이 전체)로 그려진다(PT 캡처 2026-11-07).
-    const word = { sprite, age: 0, dur: 0.62, size: size * SCREEN_HEIGHT };
+    const word = { sprite, side, age: 0, dur: 0.62, size: size * SCREEN_HEIGHT * narrow };
     sizeWord(word, 0);
     scene.add(sprite);
     words.push(word);
@@ -185,10 +198,13 @@ export function createImpactFx(scene) {
     dizzies.push({ root, age: 0, dur });
   }
 
+  // 흔들림은 trauma²(threejs-gameplay-systems game-feel): 세기는 그대로, 끝으로 갈수록 빨리 잦아든다. 잡음은 시각의 함수(난수 아님).
+  let shakeClock = 0;
+  const wob = (t, k) => { const x = Math.sin(t * 12.9898 + k * 78.233) * 43758.5453; return (x - Math.floor(x)) * 2 - 1; };
   function shake(power) {
     if (!power || !shakeAllowed()) return;
     shakePower = Math.max(shakePower, power);
-    shakeLeft = 0.24;
+    shakeLeft = SHAKE_SEC;
   }
 
   /** Real time: sparks, rings and words keep flying during the freeze, which is what sells the hit. */
@@ -246,9 +262,12 @@ export function createImpactFx(scene) {
       if (k <= 0) flashes.splice(i, 1);
     }
     shakeLeft = Math.max(0, shakeLeft - dt);
+    shakeClock += dt;
     if (shakeLeft > 0) {
-      const a = (shakeLeft / 0.24) * shakePower;
-      shakeOffset.set((fxRand() - 0.5) * a, (fxRand() - 0.5) * a, (fxRand() - 0.5) * a);
+      const trauma = shakeLeft / SHAKE_SEC;
+      const a = trauma * trauma * shakePower * 0.5;
+      const f = Math.floor(shakeClock * 32);   // 초당 32번 바뀌는 계단 잡음 — 프레임 빠르기와 무관하게 같은 떨림
+      shakeOffset.set(wob(f, 1) * a, wob(f, 2) * a, wob(f, 3) * a);
     } else {
       shakeOffset.set(0, 0, 0);
       shakePower = 0;

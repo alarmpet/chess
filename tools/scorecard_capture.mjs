@@ -128,8 +128,9 @@ try {
     results.push((await shot(c, `${V}-board`, await c.evaluate(CHESS_INFO))).rec);
 
     // ② 결정타 셋 — 시간의 순수 함수(debugSpectacle t)라 멈춰 찍는다. 같은 시드로 한 번 더 · 시드 없이 한 번 더(대조)
-    for (const [kind, t] of [['queen', 0.6], ['rook', 1.2], ['knight', 1.2]]) {
-      const play = (seed) => c.evaluate(`(() => { const w = window.wizardChess; ${seed ? `w.seedFx(${seed});` : ''} w.debugSpectacle('${kind}', { at: 'e5', from: 'e2', t: ${t} }); w.stepBy(0.0001, 1); return true; })()`);
+    // 앞 셋은 11-30 기준선과 같은 조건(빈 칸 e5). 뒤 둘(11-30 PR-B)은 말이 선 e7 을 타격 정점(터진 뒤 0.03초)에 찍는다
+    for (const [kind, t, at, from] of [['queen', 0.6, 'e5', 'e2'], ['rook', 1.2, 'e5', 'e2'], ['knight', 1.2, 'e5', 'e2'], ['bishop', 0.58, 'e7', 'b4'], ['king', 0.58, 'e7', 'e1']]) {
+      const play = (seed) => c.evaluate(`(() => { const w = window.wizardChess; ${seed ? `w.seedFx(${seed});` : ''} w.debugSpectacle('${kind}', { at: '${at}', from: '${from}', t: ${t} }); w.stepBy(0.0001, 1); return true; })()`);
       await play(SEED);
       const a = await shot(c, `${V}-spectacle-${kind}-${t}`, await c.evaluate(CHESS_INFO));
       results.push(a.rec);

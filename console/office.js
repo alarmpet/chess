@@ -118,7 +118,7 @@ function drawerHtml() {
     <div><span class="pill ${tone}">${ST[r.status.state]}</span> ${busy ? '<span class="pill p-green">지금 일하는 중</span>' : ""}</div>
     <h5>지금</h5><div>${esc(busy || r.status.note || "판정할 기록이 없어요")}</div>${busy && r.status.note ? `<div class="note" style="margin-top:4px">${esc(r.status.note)}</div>` : ""}
     <h5>이 역할</h5><dl><dt>누가</dt><dd>${esc(r.who)}</dd><dt>하는 일</dt><dd>${esc(r.does)}</dd>
-      <dt>파일</dt><dd>${(r.where || []).map(w => `<code>${esc(w)}</code>`).join(" ")}</dd><dt>마지막 활동</dt><dd>${esc(r.last ? hm(r.last) : "파일 기록으로는 확인 안 됨")}</dd></dl>
+      <dt>파일</dt><dd>${(r.where || []).map(w => `<code>${esc(w)}</code>`).join(" ")}</dd>${(r.skillState || []).length ? `<dt>쓰는 스킬</dt><dd>${r.skillState.map(s => `<code title="${s.ok ? ".claude/skills 에 설치됨" : "설치 안 됨"}">${esc(s.name)}${s.ok ? "" : " ✗"}</code>`).join(" ")}</dd>` : ""}<dt>마지막 활동</dt><dd>${esc(r.last ? hm(r.last) : "파일 기록으로는 확인 안 됨")}</dd></dl>
     <h5>이 역할이 올린 결재 ${mine.length}건</h5>${mine.map(([i, n]) => apCard(i, n)).join("") || '<div class="empty">없어요</div>'}
     <h5>최근 한 일</h5><div class="rows">${logs.map(e => `<div><span class="t" title="${esc(e.text)}">${esc(e.text)}</span><span class="m">${hm(e.at)}</span></div>`).join("") || '<div class="empty">일지에 기록이 없어요</div>'}</div></aside>`;
 }

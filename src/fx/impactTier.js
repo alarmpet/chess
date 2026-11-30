@@ -3,7 +3,8 @@
 export const IMPACT_TIERS = {
   small: { stopSec: 0.05, particles: 18, ring: 0.28, shake: 0, slowSec: 0, word: '뾱!', wordSize: 0.07 },
   medium: { stopSec: 0.07, particles: 36, ring: 0.42, shake: 0.012, slowSec: 0, word: '콩!', wordSize: 0.1 },
-  big: { stopSec: 0.11, particles: 70, ring: 0.62, shake: 0.028, slowSec: 0.29, word: '쾅!', wordSize: 0.14 }
+  // big 멈춤 0.11 → 0.09초(11-30 TS-4): 무거운 타격의 멈춤은 60~90ms 가 넘으면 「무겁다」보다 「걸렸다」로 읽힌다(threejs-gameplay-systems game-feel 표)
+  big: { stopSec: 0.09, particles: 70, ring: 0.62, shake: 0.028, slowSec: 0.29, word: '쾅!', wordSize: 0.14 }
 };
 
 export const SLOW_FACTOR = 0.35;

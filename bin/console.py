@@ -877,6 +877,8 @@ def org(S):
             act = newest(role.get("activity") or [])
             role["last"] = fmt(act[0]) if act else None
             role["live"] = {"busy": role["id"] in busy, "doing": busy.get(role["id"], "")}
+            # 맡은 스킬이 이 PC 에 설치돼 있는가(.claude/skills/<이름>/SKILL.md) — 쓰였는지는 재지 않는다
+            role["skillState"] = [{"name": s, "ok": (ROOT / ".claude" / "skills" / s / "SKILL.md").is_file()} for s in role.get("skills") or []]
     o["total"] = total
     return o
 

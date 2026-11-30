@@ -16,6 +16,8 @@ import { fxRand } from './fxRandom.js';
 
 /** 한 번의 길이(초)와 박자. charge 까지 기 모으기, burst 에서 터짐, 그 뒤 원소, tail 부터 흔적만. */
 export const SPECTACLE = { total: 2.6, charge: 0.45, burst: 0.55, tail: 1.7 };
+/** 멈춤 · 정점의 길이(초). hold 는 터지기 전, attack 은 정점까지, decay 는 정점이 식는 시간 상수. */
+export const SPECTACLE_BEAT = { hold: 0.09, attack: 0.03, decay: 0.09 };
 /** 손으로 맞추는 값(밝기 · 어둠). 1.5 를 넘는 선형 밝기만 빛 번짐을 탄다 — 밝은 쪽(hi)만 넘기게 둔다. */
 export const SPECTACLE_LOOK = { dim: 0.78, floor: 0.95, floorGain: 0.85, main: 1.25, mainGain: 1.0, spirit: 1.3, spiritGain: 0.62, parts: 1.7, hi: 1.5 };
 const KINDS = ['pawn', 'knight', 'bishop', 'rook', 'queen', 'king'];
@@ -59,8 +61,25 @@ const FRAG_DIM = `
 // 바닥: uv 가운데가 원점, 반지름 1 = 원판 끝. uK 종류, uT 0~1(전체 진행), uC 기 모으기 0~1, uB 터진 뒤 0~1
 const FRAG_FLOOR = `
   uniform float uK; uniform float uT; uniform float uC; uniform float uB; uniform float uGain; uniform vec3 uA; uniform vec3 uHi; uniform vec2 uDir; uniform sampler2D uVfx; uniform float uHasVfx;
+  uniform float uI; uniform float uH;
   varying vec2 vUv;
   ${GLSL}
+  // 타격 정점의 실루엣(TS-2, 11-30): 동물마다 다른 날카로운 꼴 — 빛 번짐 없이도 무엇인지 읽히게(threejs-aaa-vfx-builder 법칙 1 · 3).
+  // 반지름 r 이 이 값 안이면 꼴의 안쪽. ang 는 진행 방향(uDir) 기준.
+  float spikes(float ang, float n, float inner, float outer, float sharp) { return mix(inner, outer, pow(max(abs(cos(ang * n * 0.5)), 1e-4), sharp)); }
+  float impactShape(vec2 q, float k, float grow) {
+    vec2 d = normalize(uDir + vec2(1e-5));
+    vec2 pr = vec2(dot(q, d), dot(q, vec2(-d.y, d.x))) / max(grow, 0.05);
+    float r = length(pr), ang = atan(pr.y, pr.x);
+    float edge;
+    if (k < 0.5) edge = spikes(ang + 1.5708, 5.0, 0.07, 0.2, 3.0) - r;                          // 미어캣: 다섯 갈래 별
+    else if (k < 1.5) edge = 0.036 * (1.0 - abs(pr.x) / 0.3) - abs(pr.y);                        // 캥거루: 진행 방향 창 한 자루(양 끝이 뾰족)
+    else if (k < 2.5) edge = max(min(0.045 - abs(pr.y), 0.2 - abs(pr.x)), min(0.045 - abs(pr.x), 0.2 - abs(pr.y)));   // 판다: 굵은 십자
+    else if (k < 3.5) edge = min(0.035 - abs(length(pr + vec2(0.12, 0.0)) - 0.2), pr.x + 0.04);   // 코뿔소: 진행 쪽으로 솟은 물마루 초승달
+    else if (k < 4.5) { float c = 1.0; for (int i = 0; i < 3; i++) { float off = (float(i) - 1.0) * 0.08; c = min(c, abs(pr.y * 0.94 + pr.x * 0.34 - off)); } edge = min(0.022 - c, 0.22 - abs(pr.x)); }   // 호랑이: 비스듬한 발톱 세 줄
+    else edge = spikes(ang, 12.0, 0.1, 0.22, 6.0) - r;                                          // 사자: 열두 갈래 갈기 해
+    return edge;
+  }
   void main() {
     vec2 q = vUv * 2.0 - 1.0;
     float r = length(q), ang = atan(q.y, q.x);
@@ -69,7 +88,14 @@ const FRAG_FLOOR = `
     float c1 = smoothstep(0.035, 0.0, abs(r - (0.55 - 0.4 * uC)));
     float c2 = smoothstep(0.02, 0.0, abs(r - (0.34 - 0.26 * uC)));
     float spokes = smoothstep(0.75, 1.0, cos(ang * 8.0 - uT * 26.0)) * smoothstep(0.6, 0.1, r) * smoothstep(0.02, 0.12, r);
-    a += (c1 + c2 * 0.8 + spokes * 0.5) * uC * (1.0 - smoothstep(0.0, 0.25, uB));
+    a += (c1 + c2 * 0.8 + spokes * 0.5) * uC * (1.0 - smoothstep(0.0, 0.25, uB)) * (1.0 - 0.75 * uH);   // 터지기 직전 멈춤(uH): 고리가 숨을 죽인다
+    // 타격 정점: 날카로운 꼴 + 밝은 테두리(uI 는 터지는 순간 1 로 솟았다 빨리 진다)
+    if (uI > 0.001) {
+      float e = impactShape(q, uK, 0.75 + 0.45 * (1.0 - uI));
+      float fill = smoothstep(-0.006, 0.006, e);
+      float rim = smoothstep(0.03, 0.0, abs(e)) ;
+      a += (fill * 0.85 + rim * 0.6) * uI; hot += (fill * 0.9 + rim) * uI;
+    }
     // 터짐: 충격 고리 셋이 원판 끝까지
     for (int i = 0; i < 3; i++) {
       float t = sat(uB * 1.9 - float(i) * 0.22);
@@ -118,7 +144,7 @@ const FRAG_FLOOR = `
 
 // 세로 판: uv x 가로 0~1, y 아래 0 ~ 위 1
 const FRAG_MAIN = `
-  uniform float uK; uniform float uT; uniform float uB; uniform float uGain; uniform vec3 uA; uniform vec3 uHi; uniform float uSeed;
+  uniform float uK; uniform float uT; uniform float uB; uniform float uGain; uniform vec3 uA; uniform vec3 uHi; uniform float uSeed; uniform float uFoot;
   varying vec2 vUv;
   ${GLSL}
   float bolt(vec2 uv, float seed, float width) {
@@ -159,8 +185,8 @@ const FRAG_MAIN = `
       float body = smoothstep(crest, crest - 0.06, uv.y);
       float foam = smoothstep(0.09, 0.0, abs(uv.y - crest)) + smoothstep(0.7, 1.0, n) * body * 0.5;
       float curl = smoothstep(0.05, 0.0, abs(uv.y - crest + 0.1 + 0.03 * sin(uv.x * 30.0 + uT * 9.0))) * 0.6;
-      float side = smoothstep(0.0, 0.07, uv.x) * smoothstep(1.0, 0.93, uv.x);
-      a = (body * (0.62 + 0.3 * n) + foam + curl) * side * (1.0 - smoothstep(0.85, 1.0, uB)); hot = foam + curl;
+      float side = smoothstep(0.0, 0.22, uv.x) * smoothstep(1.0, 0.78, uv.x) * (0.75 + 0.25 * n);   // 11-30: 0.07 은 화면에 세로 직선으로 끊겼다
+      a = (body * (0.42 + 0.25 * n) + foam + curl) * side * (1.0 - smoothstep(0.85, 1.0, uB)); hot = foam + curl;
     } else if (uK < 4.5) {     // 호랑이: 불타는 초승달 셋이 쓸고 지나간다
       float r = length(q), ang = atan(q.y, q.x);
       float sweep = smoothstep(-0.1, 0.1, mix(-2.4, 2.9, sat(uB * 1.7)) - ang);
@@ -179,6 +205,8 @@ const FRAG_MAIN = `
       float body = smoothstep(edge, edge - 0.2, r) * smoothstep(0.16, 0.36, r);
       a = body * (0.6 + 0.6 * n) * (1.0 - smoothstep(0.7, 1.0, uB)); hot = smoothstep(0.5, 0.2, r) * body;
     }
+    // 판에 서는 판(uFoot 1)은 밑동을 흐린다 — 판 위에 가로 직선이 남지 않게(TS-3, 깊이 텍스처 대신 높이로)
+    a *= mix(1.0, smoothstep(0.0, 0.16, uv.y), uFoot);
     a = sat(a) * uGain;
     if (a < 0.004) discard;
     gl_FragColor = vec4(mix(uA, uHi, sat(hot)) * a, a);
@@ -239,7 +267,7 @@ const ease = (x) => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 -
 export function createSpectacleFx(scene, camera, { square = 0.34, surfaceY = 0, artBase = './packs/legend/slot/' } = {}) {
   const half = square * 4;
   const add = (m, order) => { m.visible = false; m.frustumCulled = false; m.renderOrder = order; scene.add(m); return m; };
-  const U = () => ({ uK: { value: 0 }, uT: { value: 0 }, uC: { value: 0 }, uB: { value: 0 }, uGain: { value: 1 }, uA: { value: new THREE.Color() }, uHi: { value: new THREE.Color() }, uDir: { value: new THREE.Vector2(1, 0) }, uSeed: { value: 0 }, uVfx: { value: null }, uHasVfx: { value: 0 } });
+  const U = () => ({ uK: { value: 0 }, uT: { value: 0 }, uC: { value: 0 }, uB: { value: 0 }, uGain: { value: 1 }, uA: { value: new THREE.Color() }, uHi: { value: new THREE.Color() }, uDir: { value: new THREE.Vector2(1, 0) }, uSeed: { value: 0 }, uVfx: { value: null }, uHasVfx: { value: 0 }, uI: { value: 0 }, uH: { value: 0 }, uFoot: { value: 0 } });
   const dim = add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat(FRAG_DIM, { uDim: { value: 0 }, uTint: { value: new THREE.Color() } }, { vert: VERT_SCREEN, blending: THREE.NormalBlending })), 30);
   dim.name = 'spectacle-dim';
   const floor = add(new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat(FRAG_FLOOR, U())), 31);
@@ -307,10 +335,14 @@ export function createSpectacleFx(scene, camera, { square = 0.34, surfaceY = 0, 
     const B = Math.min(1, Math.max(0, (t - SPECTACLE.burst) / (SPECTACLE.tail - SPECTACLE.burst)));   // 터진 뒤 원소
     const B2 = Math.min(1, Math.max(0, (t - SPECTACLE.burst) / (SPECTACLE.total - SPECTACLE.burst)));  // 흔적까지
     const out = 1 - ease((t - (SPECTACLE.total - 0.35)) / 0.35);
+    // 5박자의 「멈춤 → 정점」(threejs-aaa-vfx-builder 법칙 2): 터지기 HOLD 초 전부터 숨을 죽이고, 터지는 순간 1~3프레임에 솟는다
+    const hold = t < SPECTACLE.burst ? ease((t - (SPECTACLE.burst - SPECTACLE_BEAT.hold)) / SPECTACLE_BEAT.hold) : 0;
+    const since = t - SPECTACLE.burst;
+    const impact = since < 0 ? 0 : Math.min(1, since / SPECTACLE_BEAT.attack) * Math.exp(-Math.max(0, since - SPECTACLE_BEAT.attack) / SPECTACLE_BEAT.decay);
     // 어둠: 기 모으기 동안 내려앉고 끝에서 걷힌다. 터지는 순간 살짝 밝아졌다 다시(번쩍임 대신)
     dim.visible = true;
     const flash = Math.exp(-Math.max(0, t - SPECTACLE.burst) * 9) * (t >= SPECTACLE.burst ? 1 : 0);
-    dim.material.uniforms.uDim.value = (SPECTACLE_LOOK.dim * ease(t / 0.3) - 0.2 * flash) * out * gain;
+    dim.material.uniforms.uDim.value = (SPECTACLE_LOOK.dim * ease(t / 0.3) + 0.1 * hold - 0.2 * flash) * out * gain;
     dim.material.uniforms.uTint.value.set(TONE[kind][0]);
 
     // 바닥: 기 모으기는 공격한 말 발밑, 터진 뒤는 맞은 칸에서 판보다 크게
@@ -319,6 +351,7 @@ export function createSpectacleFx(scene, camera, { square = 0.34, surfaceY = 0, 
     const maskTex = vfxMask(kind);
     fm.uVfx.value = maskTex; fm.uHasVfx.value = maskTex?.image ? 1 : 0;
     fm.uK.value = k; fm.uT.value = T; fm.uC.value = t < SPECTACLE.burst ? C : 0; fm.uB.value = B2; fm.uGain.value = SPECTACLE_LOOK.floorGain * out * gain;
+    fm.uI.value = impact; fm.uH.value = hold;
     fm.uDir.value.set(dir.x, -dir.z);
     setTone(floor.material, kind, SPECTACLE_LOOK.floor);
     const charging = t < SPECTACLE.burst;
@@ -332,6 +365,9 @@ export function createSpectacleFx(scene, camera, { square = 0.34, surfaceY = 0, 
     mm.uK.value = k; mm.uT.value = T; mm.uB.value = B; mm.uSeed.value = seed; mm.uGain.value = SPECTACLE_LOOK.mainGain * out * gain;
     setTone(main.material, kind, SPECTACLE_LOOK.main);
     main.visible = t >= SPECTACLE.burst - 0.05 && B < 1;
+    const standing = kind === 'rook' || kind === 'pawn' || kind === 'bishop' || kind === 'knight';
+    mm.uFoot.value = standing ? 1 : 0;
+    main.material.depthTest = standing;   // 11-30: 깊이 판정 없이 그리면 해일이 상대 말 위를 통째로 덮었다(블라인드 비평)
     yaw.setFromAxisAngle(UP, Math.atan2(camera.position.x - at.x, camera.position.z - at.z));   // 카메라 쪽으로 세로축만 돈다
     right.set(1, 0, 0).applyQuaternion(yaw);
     if (kind === 'rook') {

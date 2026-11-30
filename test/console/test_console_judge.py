@@ -197,3 +197,16 @@ class Jobs(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class OrgSkills(unittest.TestCase):
+    """조직도의 skills(11-30): 역할마다 맡은 스킬이 이 PC 에 설치됐는지만 보인다."""
+
+    def test_skill_state_follows_files(self):
+        o = console.org(state())
+        roles = {r["id"]: r for t in o["teams"] for r in t["roles"]}
+        scene = roles["scene"]["skillState"]
+        self.assertIn("threejs-aaa-vfx-builder", [s["name"] for s in scene])
+        for s in scene:
+            self.assertEqual(s["ok"], (console.ROOT / ".claude" / "skills" / s["name"] / "SKILL.md").is_file())
+        self.assertEqual(roles["rules"]["skillState"], [])   # 스킬이 없는 역할은 빈 목록

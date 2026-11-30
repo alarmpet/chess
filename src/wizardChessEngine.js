@@ -1099,7 +1099,7 @@ export function initWizardChess() {
     }
     let horizonIsland = null;
     let coastBaseColors = null;
-    const impactFx = createImpactFx(scene);
+    const impactFx = createImpactFx(scene, camera);
     // 겹친 타격 불빛(GX-3): 늦게 받는다 — 받기 전의 잡기는 예전 효과만 난다.
     let hitGlow = null;
     import('./fx/hitGlow.js').then((m) => { hitGlow = m.createHitGlow(scene, { square: BOARD_SQ_SIZE }); }).catch(() => {});
@@ -1318,7 +1318,7 @@ export function initWizardChess() {
       const mine = mineOf(sideColor);
       const color = kind === 'mate' && mine !== false ? GLOW_COLOR[sideColor] : undefined;
       signatureFx.outcome(kind, ground, { role, still, color });
-      impactFx.label(ground, e.word, e.wordSize * (window.innerWidth < 600 ? 0.73 : 1));
+      impactFx.label(ground, e.word, e.wordSize);   // 세로 화면 줄이기는 impactFx.label 이 한다(11-30)
       if (!still) {
         if (e.burst) impactFx.burst(ground, e.burst[0], e.burst[1]);
         if (e.ring) impactFx.ring(ground, e.ring);
