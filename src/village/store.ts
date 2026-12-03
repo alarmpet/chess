@@ -1,5 +1,5 @@
 // Village save (browser only for now) and the link from a finished chess game to the village.
-import { VILLAGE_KEY, rollWeek, sanitizeVillage, settleContract, settleGame, squareTaken } from './economy.js';
+import { VILLAGE_KEY, rollWeek, sanitizeVillage, settleContract, settleContractWork, settleGame, squareTaken } from './economy.js';
 import { addKeepsake } from './keepsakes.js';
 
 export function loadVillage(): any {
@@ -45,12 +45,18 @@ export function villageWeekly(): any[] {
   return (window as any).wizardChess?.getVillageWeekly?.() || [];
 }
 
-/** 계약전 한 판이 끝났다(SC-2): 도토리만 준다. */
-export function settleContractFinished(detail: { gameId: number; coins?: number; reason?: string }): { coins: number; work: number; parts: number } | null {
+/**
+ * 계약전 한 판이 끝났다(SC-2): 도토리 · 공방 진도를 주고, 일꾼 섬 W1-2(12-03)부터는 섬의 일꾼도 일한다 —
+ * 판 수 +1 · 지은 건물 열기 · 수확(settleContractWork). `harvest` 를 일꾼마다 나눈 글은 섬 화면이 workers.js deedsOf 로 만든다
+ * (첫 화면 번들에 넣지 않는다 — 399/400KB).
+ */
+export function settleContractFinished(detail: { gameId: number; coins?: number; reason?: string; color?: 'w' | 'b' }): { coins: number; work: number; parts: number; harvest: any; opened: string[] } | null {
   const v = loadVillage();
   const paid = settleContract(v, { gameId: detail.gameId, coins: detail.coins ?? 0, reason: detail.reason ?? '' });
-  if (paid) saveVillage(v);
-  return paid;
+  const shift = settleContractWork(v, { gameId: detail.gameId, color: detail.color ?? 'w', reason: detail.reason ?? '' });
+  if (paid || shift) saveVillage(v);
+  if (!paid) return null;
+  return { ...paid, harvest: shift?.harvest ?? null, opened: shift?.opened ?? [] };
 }
 
 export function settleFinishedGame(detail: { moves: any[]; color: 'w' | 'b'; result: string; rivalId: string | null; gameId?: number }) {

@@ -10,6 +10,9 @@ import { createUndersea, SEABED_Y, RIPPLE_GLSL } from './undersea';
 import { BUILDINGS, stageForHearts, tenantAnimal, tenantRarity } from './economy.js';
 import { villageTiles } from './roster.js';
 import { ZONES, zoneOf } from './zones.js';
+import { UPGRADE_PARTS, upgradePartsFor } from './upgrades.js';
+import { BUILD_SECONDS, DUST_COUNT, DUST_END, dustPuff, revealCount, revealOrder } from './buildReveal.js';
+import { sfx } from '../audio/sfx.js';
 
 const FILES = 'abcdefgh';
 const SPECIES: Record<string, string> = { king: 'lion', queen: 'tiger', rook: 'rhino', bishop: 'panda', knight: 'kangaroo', pawn: 'meerkat' };
@@ -21,6 +24,10 @@ const INK = [0.17, 0.1, 0.06];              // the outline colour joins the boar
 const NO_OUTLINE = { outlineParameters: { visible: false } };
 const DOME_CUT = 0.36;                      // how far up the firefly station's height its brass base reaches
 const TILE_TOP = 0.095;                     // the height things stand on
+// 섬 꾸미기 한 귀퉁이 시험(2026-12-03, 대표 「그 방향으로 진행해」): `?isleslice=1` 이면 기본 카메라 쪽 앞 귀퉁이 네 칸을
+// 목표 그림(docs/concepts/2026-12-03-worker-island/1-island-at-work.jpg) 수준의 새 키트(public/packs/legend/isle/)로 그린다. 저장은 건드리지 않는다.
+const SLICE = typeof location !== 'undefined' && new URLSearchParams(location.search).get('isleslice') === '1';
+const SLICE_SQ = ['g1', 'h1', 'g2', 'h2'];
 
 // Yaw turns each model's door towards the opening camera; size is the width it fills on its tile.
 const FRONT = Math.PI;                      // TRELLIS leaves the door on the far side of the opening camera
@@ -42,7 +49,9 @@ const PALETTES = {
   // faces turned down catch the sand and grass under them (folio-2025 shadowColor and light bounce, done with the lights
   // so every material, the TRELLIS models too, gets it at no cost).
   // Under the dome (atlantis plan §3): light comes down through the water, so the sky part is a pale sea green and the sun a soft cyan-white.
-  day: { hemiSky: 0xb8ecf0, hemiGround: 0xc2b071, hemi: 1.5, sun: 0xfff0d0, sunPower: 2.4, exposure: 1, glow: 0 },
+  // 12-03 섬 꾸미기 B5(목표 그림 1번: 따뜻한 해 하나): 하늘빛을 청록 → 옅은 하늘색, 반사광을 줄이고(1.5 → 1.05) 해를 따뜻하고 세게(2.4 → 3.1).
+  // 하늘빛이 그늘만 칠하므로 양지 · 음지의 대비가 선다.
+  day: { hemiSky: 0xd4e8f0, hemiGround: 0xc8ad78, hemi: 1.05, sun: 0xffe4b8, sunPower: 3.1, exposure: 1, glow: 0 },
   night: { hemiSky: 0x3f5fa8, hemiGround: 0x24345a, hemi: 1.25, sun: 0x9db8ff, sunPower: 0.7, exposure: 1.15, glow: 1 }
 };
 
@@ -121,7 +130,7 @@ vec2 gStones(vec2 p) {
 {
   float top = smoothstep(0.6, 0.9, vUp);
   float mottle = gNoise(vGround * 1.7) * 0.65 + gNoise(vGround * 4.3 + 7.0) * 0.35;
-  vec3 col = diffuseColor.rgb * (0.91 + 0.18 * mottle);
+  vec3 col = diffuseColor.rgb * (0.94 + 0.1 * mottle);   // 12-03: 얼룩 0.18 → 0.1 — 매끈한 잔디
   float bare = gBare(vGround, vWear);
   vec3 dirt = mix(vec3(0.40, 0.25, 0.10), vec3(0.58, 0.38, 0.16), gNoise(vGround * 9.0));
   col = mix(col, dirt, bare * 0.75 * top);
@@ -135,7 +144,7 @@ vec2 gStones(vec2 p) {
 }`)
     // Light through the dome glass ripples over the island (atlantis plan §3.2): this file's own noise, not the sea's caustic.
     .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-totalEmissiveRadiance += vec3(0.5, 0.85, 1.0) * uRipple(vGround * 0.9, uWind) * 0.16 * smoothstep(0.6, 0.9, vUp);`);
+totalEmissiveRadiance += vec3(0.5, 0.85, 1.0) * uRipple(vGround * 0.9, uWind) * 0.07 * smoothstep(0.6, 0.9, vUp);`);   // 12-03: 0.16 → 0.07, 잔디가 청록으로 물들었다
 }
 
 // Grass blades after three-stylized (GrassLayer, shaders.ts): one instanced mesh, two crossing sines for wind with the
@@ -407,12 +416,21 @@ export function createIsland(host: HTMLElement, events: IslandEvents) {
   let azimuthGoal = azimuth;
   // Zoom 1 shows the whole island; ZOOM_MIN brings two or three squares across the screen. Pan moves the point looked at
   // over the island, and the further out the camera is the less room it has, so at zoom 1 it is always centred.
+  // 섬 꾸미기(12-03, 목표 그림 1번): 돔 전체(zoom 1)는 예전처럼 0.74 로 내려다보고, 마을을 보는 거리부터는 0.5 까지 낮춰
+  // 흙 단면 · 건물 벽 · 지붕 비탈이 보이게 한다. 피치는 줌을 따라 움직인다(pitchFor).
   const PITCH = 0.74;
+  const PITCH_VILLAGE = 0.5;
   const ZOOM_MIN = 0.3;
   // The usual view is the village up close; zoom 1 is the whole dome. Arriving shows the dome first, then closes in
   // (user, 2026-11-05: 「처음 연출만 돔, 그다음 확대해서 마을만 크게」 — grok named 1 building of 8 at zoom 1).
   // A tall phone screen is narrow: closing in as far as on a desktop cut off the island's sides.
-  const villageZoom = () => (host.clientWidth / host.clientHeight < 0.8 ? 0.84 : 0.74);
+  // 12-03: 낮춘 피치에서는 섬이 화면에서 덜 높아 더 당길 수 있다 — 0.84 · 0.74 → 0.8 · 0.6
+  const villageZoom = () => (host.clientWidth / host.clientHeight < 0.8 ? 0.8 : 0.6);
+  const pitchFor = (z: number) => {
+    const v = villageZoom();
+    const k = THREE.MathUtils.clamp((z - v) / (1 - v), 0, 1);
+    return PITCH_VILLAGE + (PITCH - PITCH_VILLAGE) * k;
+  };
   let zoom = villageZoom();
   let zoomGoal = zoom;
   let usualZoom = zoom;   // the usual view's zoom for the screen shape seen last
@@ -440,7 +458,7 @@ export function createIsland(host: HTMLElement, events: IslandEvents) {
   const placeCamera = () => {
     const dist = fitDistance() * zoom;
     camera.position.set(pan.x + Math.sin(azimuth) * Math.cos(pitch) * dist, Math.sin(pitch) * dist, pan.y + Math.cos(azimuth) * Math.cos(pitch) * dist);
-    camera.lookAt(pan.x, -0.85 + lift, pan.y);
+    camera.lookAt(pan.x, -0.85 + (PITCH - pitch) * 0.9 + lift, pan.y);   // 낮게 볼수록 섬 윗면 쪽을 본다
     const w = host.clientWidth;
     const h = host.clientHeight;
     if (topInset > 0 && w / h < 1) camera.setViewOffset(w, h, 0, -topInset / 2, w, h);
@@ -576,7 +594,39 @@ export function createIsland(host: HTMLElement, events: IslandEvents) {
     }
     return gltfs.get(url)!;
   };
-  undersea.populate((name: string) => loadGltf(`./packs/legend/sea/${name}.glb`)).catch(() => { /* the reef is scenery */ });
+  // 섬 꾸미기 A1(2026-12-03): 산호는 섬 전용 저폴리 사본(`*_isle.glb`)을 읽는다 — 판은 원래 GLB 그대로. 돔 둘레 산호가 섬 삼각형의 65% 였다.
+  const ISLE_CORALS = new Set(['brain', 'staghorn', 'fan', 'tube']);
+  undersea.populate((name: string) => loadGltf(`./packs/legend/sea/${ISLE_CORALS.has(name) ? `${name}_isle` : name}.glb`)).catch(() => { /* the reef is scenery */ });
+
+  // 섬 꾸미기 C1(2026-12-03, 목표 그림 1번): 섬 둘레 32면에 흙 단면 키트(잔디 턱 · 흙 세 겹 · 큰 돌 받침, tools/make_isle_kit.py rim)를
+  // 인스턴스 하나로 두른다(콜 +1). 읽히면 예전의 단면 돌멩이(rocks)를 걷는다 — 못 읽으면 그대로 남는다.
+  loadGltf('./packs/legend/isle/rim.glb').then((gltf) => {
+    gltf.scene.updateMatrixWorld(true);
+    let found: any = null;
+    gltf.scene.traverse((o: any) => { if (o.isMesh && !found) found = o; });
+    if (!found) return;
+    const mat = found.material.clone();
+    mat.metalness = 0;
+    mat.roughness = 0.9;
+    mat.userData = NO_OUTLINE;
+    const rim = new THREE.InstancedMesh(found.geometry.clone().applyMatrix4(found.matrixWorld), mat, 32);
+    const EDGE = 3.985;
+    let n = 0;
+    for (let f = 0; f < 8; f++) {
+      const along = f - 3.5;
+      for (const [x, z, yaw] of [[along, EDGE, 0], [along, -EDGE, Math.PI], [EDGE, along, Math.PI / 2], [-EDGE, along, -Math.PI / 2]]) {
+        dummy.position.set(x, TILE_TOP - 0.06, z);
+        dummy.rotation.set(0, yaw, 0);
+        dummy.scale.setScalar(1);
+        dummy.updateMatrix();
+        rim.setMatrixAt(n, dummy.matrix);
+        n += 1;
+      }
+    }
+    rim.name = 'isle-rim';
+    island.remove(rocks);
+    island.add(rim);
+  }).catch(() => { /* 키트가 없으면 예전 단면 돌멩이가 남는다 */ });
 
   // Contact spots in place of the shadow map (atlantis plan AT-5): one soft dark disc under every building, tree and animal, one draw.
   const spotCanvas = document.createElement('canvas');
@@ -615,21 +665,100 @@ export function createIsland(host: HTMLElement, events: IslandEvents) {
     spotMesh.instanceMatrix.needsUpdate = true;
   }
 
-  function addBuildingModel(kind: string, at: THREE.Group, ghost: boolean, grown = 0) {
+  // 섬 건물 화풍(2026-12-03, 목표 그림 1번): 여덟 종은 tools/make_isle_buildings.py 의 새 모델(isle/b-*.glb, 정점 색 · 재질 하나 · 문 +z)을
+  // 먼저 읽고, 없으면 예전 TRELLIS 모델(town/*.glb)로 돌아간다. 새 모델은 잉크 윤곽선 없이(목표 그림 · 드로우콜), 유리 돔 자르기도 없다.
+  const ISLE_BUILDINGS = new Set(['house', 'bakery', 'mill', 'market', 'shelter', 'power', 'spring', 'stage']);
+  // 짓기 연출(2026-12-03, MengTo animate-3d-construction): 이 장면에서 새로 놓인 건물은 삼각형을 아래에서 위로 드러낸다
+  // (src/village/buildReveal.js). 하나의 정규화 시계라 debugBuild(p) 로 어느 진행이든 멈춰 볼 수 있고, 1 이면 평소 모델과 같다.
+  // 줄인 동작이면 곧바로 완성.
+  const builds: { geo: THREE.BufferGeometry; total: number; start: number }[] = [];
+  let buildOverride: number | null = null;
+  const stillMotion = () => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+  // 흙먼지 한 번: 짓는 건물마다 DUST_COUNT 개, 인스턴스 메시 하나(쉴 때는 숨겨 드로우콜 0).
+  const DUST_MAX = DUST_COUNT * 8;   // 한 번에 여덟 채까지(섬을 처음 채울 때 · 확인용 다시 짓기)
+  const dusts: { x: number; z: number; start: number }[] = [];
+  const dustMat = new THREE.MeshLambertMaterial({ color: 0xf4e9d4, emissive: 0x4a3d2a, transparent: true, opacity: 0.82, depthWrite: false });
+  dustMat.userData = NO_OUTLINE;
+  const dustMesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), dustMat, DUST_MAX);
+  dustMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  dustMesh.frustumCulled = false;
+  dustMesh.visible = false;
+  island.add(dustMesh);
+  const dustM = new THREE.Matrix4();
+  function stepDust(t: number) {
+    let n = 0;
+    for (let d = dusts.length - 1; d >= 0; d--) {
+      const p = buildOverride ?? (t - dusts[d].start) / BUILD_SECONDS;
+      // 기록은 짓기가 끝날 때(p 1)까지 둔다 — 그사이 debugBuild(p) 로 앞으로 돌려 멈춰도 먼지가 다시 보이게(하나의 시계)
+      if (p >= 1 && buildOverride === null) { dusts.splice(d, 1); continue; }
+      if (p >= DUST_END) continue;
+      for (let i = 0; i < DUST_COUNT && n < DUST_MAX; i++) {
+        const q = dustPuff(p, i);
+        if (!q) continue;
+        dustM.makeScale(q.s, q.s * 0.8, q.s).setPosition(dusts[d].x + q.x, TILE_TOP + q.y, dusts[d].z + q.z);
+        dustMesh.setMatrixAt(n++, dustM);
+      }
+    }
+    dustMesh.count = n;
+    dustMesh.visible = n > 0;
+    if (n) dustMesh.instanceMatrix.needsUpdate = true;
+  }
+  function stepBuilds(t: number) {
+    stepDust(t);
+    for (let i = builds.length - 1; i >= 0; i--) {
+      const b = builds[i];
+      const p = buildOverride ?? (t - b.start) / BUILD_SECONDS;
+      if (p >= 1 && buildOverride === null) {
+        b.geo.setDrawRange(0, Infinity);
+        builds.splice(i, 1);
+        continue;
+      }
+      b.geo.setDrawRange(0, revealCount(b.total, p));
+    }
+  }
+  function addBuildingModel(kind: string, at: THREE.Group, ghost: boolean, grown = 0, animate = false) {
     const look = LOOKS[kind];
-    const url = `./packs/legend/town/${kind}.glb`;
-    loadGltf(url).then((gltf) => {
+    const isle = ISLE_BUILDINGS.has(kind);
+    const town = `./packs/legend/town/${kind}.glb`;
+    (isle ? loadGltf(`./packs/legend/isle/b-${kind}.glb`).catch(() => { throw Object.assign(new Error('isle'), { fallback: true }); }) : loadGltf(town))
+      .then((gltf: any) => ({ gltf, isle }))
+      .catch((e: any) => (e?.fallback ? loadGltf(town).then((gltf: any) => ({ gltf, isle: false })) : Promise.reject(e)))
+      .then(({ gltf, isle: fresh }: { gltf: any; isle: boolean }) => {
       const model = gltf.scene.clone(true);
       const box = new THREE.Box3().setFromObject(model);
       const size = box.getSize(new THREE.Vector3());
-      const s = (look.size * (1 + grown * 0.05)) / Math.max(size.x, size.z);
-      const dome = kind === 'power' ? (size.y * s * DOME_CUT) : 0;
+      // 새 모델은 단계가 올라도 크기 · 문 자리를 그대로 두고 부품이 붙는다(drawUpgradeParts). 예전 모델만 단계마다 5% 커진다
+      const s = (look.size * (1 + (fresh ? 0 : grown * 0.05))) / Math.max(size.x, size.z);
+      const dome = kind === 'power' && !fresh ? (size.y * s * DOME_CUT) : 0;
       if (dome) at.add(makeGlassDome(dome));
       model.scale.setScalar(s);
       model.position.y = -box.min.y * s;
-      model.rotation.y = look.yaw;
+      model.rotation.y = fresh ? 0 : look.yaw;
+      if (fresh && animate) {
+        sfx.play('build');   // 쿵(기초) · 똑딱 셋(벽 · 지붕) · 반짝(끝) — 1.6초 짓기에 맞춘 합성음, 동작 줄이기여도 소리는 난다
+        if (!stillMotion() && !ghost) dusts.push({ x: at.position.x, z: at.position.z, start: clock.elapsedTime });
+      }
       model.traverse((o: any) => {
         if (!o.isMesh) return;
+        if (fresh) {
+          if (animate && !stillMotion()) {
+            const geo = o.geometry.clone();   // 같은 GLB 를 쓰는 다른 건물의 기하는 건드리지 않는다
+            const order = revealOrder(geo.attributes.position.array, geo.index ? geo.index.array : null);
+            geo.setIndex(new THREE.BufferAttribute(order, 1));
+            geo.setDrawRange(0, 0);
+            o.geometry = geo;
+            builds.push({ geo, total: order.length, start: clock.elapsedTime });
+          }
+          o.material = o.material.clone();
+          o.material.metalness = 0;
+          o.material.roughness = 0.9;
+          o.material.userData = NO_OUTLINE;
+          if (ghost) {
+            o.material.transparent = true;
+            o.material.opacity = 0.5;
+          }
+          return;
+        }
         o.castShadow = true;
         o.receiveShadow = true;
         o.material = o.material.clone();
@@ -902,14 +1031,65 @@ export function createIsland(host: HTMLElement, events: IslandEvents) {
     glows.push(light);
   }
 
-  function placeBuilding(b: any, v: any) {
+  // 업그레이드 부품(src/village/upgrades.js): 섬 전체에서 부품 종류마다 InstancedMesh 하나(콜 최대 +3).
+  // 새 모델(ISLE_BUILDINGS)이 선 지은 건물에만 붙는다 — 예전 모델 · 밭은 예전 방식 그대로.
+  const upgradeGeo = new Map<string, Promise<{ geo: THREE.BufferGeometry; mat: THREE.Material } | null>>();
+  function upgradeModel(id: string) {
+    if (!upgradeGeo.has(id)) {
+      upgradeGeo.set(id, loadGltf(`./packs/legend/isle/up-${id}.glb`).then((gltf: any) => {
+        gltf.scene.updateMatrixWorld(true);
+        let found: any = null;
+        gltf.scene.traverse((o: any) => { if (o.isMesh && !found) found = o; });
+        if (!found) return null;
+        const mat = found.material.clone();
+        mat.metalness = 0;
+        mat.roughness = 0.9;
+        mat.userData = NO_OUTLINE;
+        return { geo: found.geometry.clone().applyMatrix4(found.matrixWorld), mat };
+      }).catch(() => null));
+    }
+    return upgradeGeo.get(id)!;
+  }
+  function drawUpgradeParts(built: any[]) {
+    const byPart = new Map<string, [number, number, number, number][]>();
+    for (const b of built) {
+      if (!b.ready || !ISLE_BUILDINGS.has(b.kind)) continue;
+      const [bx, bz] = squareXZ(b.sq);
+      for (const p of upgradePartsFor(b.level || 0)) {
+        if (!byPart.has(p.id)) byPart.set(p.id, []);
+        byPart.get(p.id)!.push([bx + p.x, bz + p.z, p.yaw, p.s]);
+      }
+    }
+    const holder = new THREE.Group();
+    holder.name = 'upgrade-parts';
+    marks.add(holder);
+    for (const part of UPGRADE_PARTS) {
+      const places = byPart.get(part.id);
+      if (!places) continue;
+      upgradeModel(part.id).then((m) => {
+        if (!m || holder.parent !== marks) return;   // 그 사이 다시 그렸으면 버린다
+        const inst = new THREE.InstancedMesh(m.geo, m.mat, places.length);
+        places.forEach(([x, z, yaw, sc], i) => {
+          dummy.position.set(x, TILE_TOP, z);
+          dummy.rotation.set(0, yaw, 0);
+          dummy.scale.setScalar(sc);
+          dummy.updateMatrix();
+          inst.setMatrixAt(i, dummy.matrix);
+        });
+        inst.name = `up-${part.id}`;
+        holder.add(inst);
+      });
+    }
+  }
+
+  function placeBuilding(b: any, v: any, animate = false) {
     const at = new THREE.Group();
     const [x, z] = squareXZ(b.sq);
     at.position.set(x, TILE_TOP, z);
     if (b.kind === 'field') {
       at.add(makeField(b.level || 0, v.grain));
     } else {
-      addBuildingModel(b.kind, at, !b.ready, b.level || 0);
+      addBuildingModel(b.kind, at, !b.ready, b.level || 0, animate);
     }
     if (b.ready && b.tenant && tenantRarity(b.tenant) === 3) {
       const star = mesh(new THREE.OctahedronGeometry(0.1), 0xffd24a, 0, 1.05, 0);
@@ -1094,6 +1274,7 @@ export function createIsland(host: HTMLElement, events: IslandEvents) {
     ground.clear();
     const tiles = villageTiles(v.map) as Record<string, number>;
     const occupied = new Set([...v.built.map((b: any) => b.sq), ...v.decor.map((d: any) => d.sq), ...(v.keep || []).map((k: any) => k.sq), ...(v.workshop ? [v.workshop.sq] : [])]);
+    if (SLICE) for (const s of SLICE_SQ) occupied.add(s);   // 한 귀퉁이 시험: 흩어진 풀잎 · 자갈 · 꽃 카드 대신 키트의 덤불 · 꽃 무리만
     const pebbleGeo = new THREE.SphereGeometry(1, 8, 6);
     const pebbleMat = toon(0xffffff, 0.9);
     pebbleMat.userData = NO_OUTLINE;
@@ -1126,11 +1307,13 @@ export function createIsland(host: HTMLElement, events: IslandEvents) {
       const f = FILES.indexOf(sq[0]);
       const r = Number(sq[1]);
       const dark = (f + r) % 2 === 0;       // the board stays readable under the grass
-      const base = level === 0 ? (dark ? 0x7f9c47 : 0x94ad54) : level === 1 ? (dark ? 0xa3a35a : 0xb3b166) : level === 2 ? (dark ? 0xb3a97a : 0xc2b888) : (dark ? 0x8fa850 : 0xa2b95c);
+      // 12-03 잔디 색(목표 그림 1번): 옅은 올리브 → 채도 높은 초록. 밟힌 칸(1)도 초록 쪽으로. 판이 읽히도록 체크 명암은 남긴다.
+      const base = level === 0 ? (dark ? 0x6aac3a : 0x7bbd44) : level === 1 ? (dark ? 0x8cae48 : 0x9cbd52) : level === 2 ? (dark ? 0xb3a97a : 0xc2b888) : (dark ? 0x72b440 : 0x84c44a);
       caps.setColorAt(i, tint.setHex(base).offsetHSL((rnd() - 0.5) * 0.01, 0, (rnd() - 0.5) * 0.02));
       // The four quarters of the dome read by a faint tint, and the plaza under the light shafts by pale stone (atlantis AT-6).
       const zone = ZONES[zoneOf(sq) as keyof typeof ZONES];
-      if (zone) caps.setColorAt(i, tint.lerp(zoneTint.setHex(zone.tint), zone.mix));
+      // 구역 색은 광장만 그대로, 나머지는 ⅓ 로 — 시장의 청록 · 공방의 주황이 잔디를 탁하게 했다(12-03)
+      if (zone) caps.setColorAt(i, tint.lerp(zoneTint.setHex(zone.tint), zone === ZONES.plaza ? zone.mix : zone.mix * 0.35));
       capWear.setX(i, WEAR[level] ?? 0);
       if (occupied.has(sq)) return;
       const count = level === 0 ? 0 : level === 1 ? 7 : 20;
@@ -1251,7 +1434,15 @@ export function createIsland(host: HTMLElement, events: IslandEvents) {
     marks.add(bushes, stones);
   }
 
+  // 이 장면이 앞서 그린 건물 id. 처음 그릴 때는 null 이라 연출하지 않는다 — 섬을 열 때마다 다시 지어지지 않게.
+  let seenBuilt: Set<number> | null = null;
+  let lastDrawn: any = null;
   function draw(v: any) {
+    lastDrawn = v;
+    const fresh = new Set<number>(seenBuilt ? v.built.filter((b: any) => !seenBuilt!.has(b.id)).map((b: any) => b.id) : []);
+    seenBuilt = new Set(v.built.map((b: any) => b.id));
+    builds.length = 0;
+    dusts.length = 0;
     marks.clear();
     spinners.length = 0;
     twirlers.length = 0;
@@ -1261,8 +1452,9 @@ export function createIsland(host: HTMLElement, events: IslandEvents) {
     staticSpots.length = 0;
     drawGround(v);
     const occupied = new Set([...v.built.map((b: any) => b.sq), ...v.decor.map((d: any) => d.sq), ...(v.keep || []).map((k: any) => k.sq), ...(v.workshop ? [v.workshop.sq] : [])]);
+    if (SLICE) for (const s of SLICE_SQ) occupied.add(s);   // 한 귀퉁이 시험: 그 네 칸은 시험 키트만 그린다
     const LEAVES: Record<string, number> = { w: 0x7fb648, b: 0x6aa84f };
-    const treeSpecs: TreeSpec[] = v.map.trees.slice(-TREE_MAX).map((tree: any) => {
+    const treeSpecs: TreeSpec[] = v.map.trees.slice(-TREE_MAX).filter((tree: any) => !(SLICE && SLICE_SQ.includes(tree.sq))).map((tree: any) => {
       const rnd = seeded(`${tree.sq}${tree.slot}${tree.game}`);
       // The same draws from the seed as before the batching, so every tree keeps its height, crown and side of the square.
       const h = rnd();
@@ -1281,10 +1473,11 @@ export function createIsland(host: HTMLElement, events: IslandEvents) {
     for (const t of treeSpecs) staticSpots.push([t.x, t.z, 0.42 * t.scale]);
     drawNature(v, occupied);
     for (const b of v.built) {
-      placeBuilding(b, v);
+      placeBuilding(b, v, fresh.has(b.id));
       const [bx, bz] = squareXZ(b.sq);
       staticSpots.push([bx, bz, 1.15]);
     }
+    drawUpgradeParts(v.built);
     if (v.workshop) {
       placeWorkshop(v.workshop);
       const [wx, wz] = squareXZ(v.workshop.sq);
@@ -1749,7 +1942,7 @@ export function createIsland(host: HTMLElement, events: IslandEvents) {
     const unit = (2 * fitDistance() * zoom * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) / host.clientHeight;
     const right = new THREE.Vector2(Math.cos(azimuth), -Math.sin(azimuth));
     const away = new THREE.Vector2(-Math.sin(azimuth), -Math.cos(azimuth));
-    panGoal.addScaledVector(right, -dx * unit).addScaledVector(away, (dy * unit) / Math.sin(PITCH));
+    panGoal.addScaledVector(right, -dx * unit).addScaledVector(away, (dy * unit) / Math.sin(pitch));
     clampPan(panGoal, zoomGoal);
   };
   const onUp = (e: PointerEvent) => {
@@ -1768,6 +1961,88 @@ export function createIsland(host: HTMLElement, events: IslandEvents) {
   // 드로우콜 갈고리 (아틀란티스 계획서 §4.3 AT-0): OutlineEffect 는 renderer.render 를 두 번 부르므로 자동 리셋을 끄고
   // 프레임마다 손으로 지운다. 그래야 외곽선 패스까지 합친 수가 나온다. tools/drawcall_gate.mjs 가 DRAWCALL_SCENE=village 로 읽는다.
   renderer.info.autoReset = false;
+  // ── 한 귀퉁이 시험(SLICE): 오두막 · 당근 밭 · 덤불 · 울타리 · 흙길과 징검돌 · 일꾼 둘(코뿔소 반장 · 미어캣 농부).
+  // 저장과 무관한 고정 배치다 — 같은 구도로 찍어 목표 그림과 견주는 것이 목적.
+  if (SLICE) {
+    const slice = new THREE.Group();
+    slice.name = 'isle-slice';
+    island.add(slice);
+    // 같은 모델은 한 InstancedMesh 로(드로우콜 하나). 목표 그림에는 잉크 윤곽선이 없다 — 키트는 윤곽선을 그리지 않는다(그리면 콜이 두 배).
+    const kit = (name: string, places: [number, number, number, number, number?][]) => {
+      loadGltf(`./packs/legend/isle/${name}.glb`).then((gltf) => {
+        gltf.scene.updateMatrixWorld(true);
+        let found: any = null;
+        gltf.scene.traverse((o: any) => { if (o.isMesh && !found) found = o; });
+        if (!found) return;
+        const geo = found.geometry.clone().applyMatrix4(found.matrixWorld);
+        const mat = found.material.clone();
+        mat.metalness = 0;
+        mat.roughness = 0.9;
+        mat.userData = NO_OUTLINE;
+        const inst = new THREE.InstancedMesh(geo, mat, places.length);
+        places.forEach(([x, z, yaw, s, y], i) => {
+          dummy.position.set(x, y ?? TILE_TOP, z);
+          dummy.rotation.set(0, yaw, 0);
+          dummy.scale.setScalar(s);
+          dummy.updateMatrix();
+          inst.setMatrixAt(i, dummy.matrix);
+        });
+        inst.name = `isle-${name}`;
+        slice.add(inst);
+      }).catch(() => { /* 시험 키트가 없으면 그 자리는 빈다 */ });
+    };
+    const [gx, g1z] = squareXZ('g1');
+    const [hx] = squareXZ('h1');
+    const [, g2z] = squareXZ('g2');
+    // 흙 단면은 12-03 부터 섬 둘레 전체에 기본으로 두른다(위 isle-rim)
+    kit('veg', [[gx, g1z, 0, 0.98]]);
+    // 12-03 문 높이: 섬 건물과 같은 모델 · 같은 배율(LOOKS.house / 바닥 폭 = 1.22)로 — 문이 주민 키보다 높다(test/isle-doors.test.mjs)
+    kit('b-house', [[hx, g2z, 0, 1.22]]);   // 문(+z)을 기본 카메라(+x · +z 대각) 쪽으로
+    kit('bush', [[hx + 0.32, g1z + 0.3, 0.3, 1.5], [gx - 0.34, g2z - 0.32, 1.4, 1.35], [hx + 0.38, g2z + 0.36, 2.2, 1.1], [gx - 0.36, g1z - 0.36, 0.8, 1.15], [gx + 0.36, g2z - 0.4, 2.9, 1.0]]);
+    kit('flowers', [[gx - 0.3, g2z + 0.3, 0, 1.2], [hx + 0.34, g1z - 0.3, 1.1, 1.0], [hx - 0.4, g2z - 0.4, 2.0, 0.9]]);
+    kit('fence', [[gx, g1z - 0.47, 0, 0.98], [gx + 0.47, g1z, Math.PI / 2, 0.98]]);
+    // 흙길: g2 → h1 로 휘어 지나가는 흙판 셋(한 기하로 합쳐 콜 하나) + 징검돌
+    const dirtParts: THREE.BufferGeometry[] = [];
+    for (const [x, z, w, d, r] of [[gx + 0.1, g2z + 0.05, 0.44, 1.0, 0.15], [hx - 0.15, g1z - 0.05, 0.44, 1.0, -0.35], [(gx + hx) / 2, (g1z + g2z) / 2, 0.5, 0.55, -0.1]] as number[][]) {
+      dirtParts.push(new RoundedBoxGeometry(w, 0.03, d, 2, 0.012).rotateY(r).translate(x, TILE_TOP + 0.002, z));
+    }
+    const dirt = new THREE.Mesh(mergeGeometries(dirtParts), new THREE.MeshStandardMaterial({ color: 0xc08e55, roughness: 1 }));
+    (dirt.material as THREE.Material).userData = NO_OUTLINE;
+    slice.add(dirt);
+    const stepGeo = new THREE.CylinderGeometry(0.075, 0.085, 0.035, 7);
+    const stepMat = toon(0xa9a49a, 1);
+    stepMat.userData = NO_OUTLINE;
+    const steps = new THREE.InstancedMesh(stepGeo, stepMat, 6);
+    [[gx + 0.05, g2z - 0.2], [gx + 0.2, g2z + 0.15], [(gx + hx) / 2 + 0.05, (g1z + g2z) / 2 + 0.05], [hx - 0.22, g1z - 0.2], [hx - 0.08, g1z + 0.12], [hx - 0.2, g1z + 0.38]].forEach(([x, z], i) => {
+      dummy.position.set(x, TILE_TOP + 0.012, z);
+      dummy.rotation.set(0, i * 0.9, 0);
+      dummy.scale.set(1 + (i % 2) * 0.25, 1, 0.85);
+      dummy.updateMatrix();
+      steps.setMatrixAt(i, dummy.matrix);
+    });
+    slice.add(steps);
+    // 일꾼 둘: 오두막 앞 코뿔소(반장 = 희귀 카드 외형 _s3), 밭의 미어캣(일손)
+    const worker = (url: string, x: number, z: number, yaw: number, height: number) => {
+      loadGltf(url).then((gltf) => {
+        const model = cloneSkeleton(gltf.scene) as THREE.Object3D;
+        const box = new THREE.Box3().setFromObject(model);
+        const s = height / (box.max.y - box.min.y);
+        model.scale.setScalar(s);
+        model.position.set(x, TILE_TOP - box.min.y * s, z);
+        model.rotation.y = yaw;
+        model.traverse((o: any) => { if (o.isMesh) o.material.userData = { outlineParameters: { thickness: 0.0016 } }; });
+        slice.add(model);
+        const mixer = new THREE.AnimationMixer(model);
+        mixers.push(mixer);
+        const clip = gltf.animations.find((c: any) => c.name === 'Idle');
+        if (clip) mixer.clipAction(clip).play();
+      }).catch(() => { /* 일꾼 모델이 없으면 빈다 */ });
+    };
+    // 일꾼은 입주 주민과 같은 키(0.56)로 — 「먼저 캐릭터 키」. 코뿔소는 문 바로 앞에 세워 문 높이를 그림으로 증명한다
+    worker('./packs/legend/rhino_s3_w.glb', hx + 0.15, g2z + 0.5, 0, 0.56);
+    worker('./packs/legend/meerkat_w.glb', gx + 0.18, g1z + 0.05, Math.PI / 3, 0.56);
+  }
+
   (window as any).wildcrownIsland = {
     renderCalls: () => renderer.info.render.calls,
     triangles: () => renderer.info.render.triangles,
@@ -1776,7 +2051,27 @@ export function createIsland(host: HTMLElement, events: IslandEvents) {
     /** Read-only, for debugging in the browser console. */
     debugScene: () => scene,
     debugRenderer: () => renderer,
-    debugCamera: () => camera
+    debugCamera: () => camera,
+    /** 점수표 캡처(SCORE_ISLAND_FOCUS)용: 한 칸으로 다가간다 — 장면 손잡이의 focus 와 같은 계산. */
+    /** 짓기 연출 확인용: 섬의 건물을 모두 「방금 놓인」 것으로 다시 그린다. */
+    debugReplayBuilds: () => {
+      if (!lastDrawn) return false;
+      seenBuilt = new Set();
+      draw(lastDrawn);
+      return true;
+    },
+    /** 짓기 진행을 p(0~1)에 멈춘다. null 이면 시계대로(끝나면 평소 모델). */
+    debugBuild: (p: number | null) => { buildOverride = p; return builds.length; },
+    /** 흙먼지 확인용: 지금 그리는 먼지 수와 첫 먼지의 섬 좌표. */
+    debugDust: () => { const m = new THREE.Matrix4(); if (dustMesh.count) dustMesh.getMatrixAt(0, m); const e = m.elements; return { records: dusts.length, count: dustMesh.count, visible: dustMesh.visible, first: dustMesh.count ? [e[12], e[13], e[14], e[0]].map((x) => +x.toFixed(3)) : null }; },
+    debugFocus: (sq: string, z = 0.5) => {
+      const [x, zz] = squareXZ(sq);
+      closeInAt = 0;
+      zoomGoal = Math.max(ZOOM_MIN, Math.min(zoomGoal, z));
+      panGoal.set(x, zz);
+      clampPan(panGoal, zoomGoal);
+      return true;
+    }
   };
 
   const clock = new THREE.Clock();
@@ -1794,20 +2089,21 @@ export function createIsland(host: HTMLElement, events: IslandEvents) {
       zoomGoal = villageZoom();
       ease = 3.2;
     }
-    if (Math.abs(azimuthGoal - azimuth) > 0.001 || Math.abs(zoomGoal - zoom) > 0.0005 || Math.abs(PITCH - pitch) > 0.0005 || lift > 0.001 || pan.distanceToSquared(panGoal) > 1e-6) {
+    if (Math.abs(azimuthGoal - azimuth) > 0.001 || Math.abs(zoomGoal - zoom) > 0.0005 || Math.abs(pitchFor(zoom) - pitch) > 0.0005 || lift > 0.001 || pan.distanceToSquared(panGoal) > 1e-6) {
       const k = Math.min(1, dt * 6);
       azimuth += (azimuthGoal - azimuth) * k;
       zoom += (zoomGoal - zoom) * Math.min(1, dt * ease);
-      pitch += (PITCH - pitch) * Math.min(1, dt * ease);
+      pitch += (pitchFor(zoom) - pitch) * Math.min(1, dt * ease);
       lift -= lift * Math.min(1, dt * ease);
       pan.lerp(panGoal, Math.min(1, dt * 10));
-      if (Math.abs(zoomGoal - zoom) < 0.001 && Math.abs(PITCH - pitch) < 0.001 && lift < 0.001) {
+      if (Math.abs(zoomGoal - zoom) < 0.001 && Math.abs(pitchFor(zoom) - pitch) < 0.001 && lift < 0.001) {
         ease = 10;
         lift = 0;
       }
       placeCamera();
     }
     undersea.setCloseness((0.95 - zoom) / (0.95 - villageZoom()));
+    stepBuilds(t);
     mixers.forEach((m) => m.update(dt));
     for (const a of actors) stepActor(a, dt, t);
     for (const s of spinners) s.rotation.z -= dt * 0.8;

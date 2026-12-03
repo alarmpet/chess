@@ -23,7 +23,8 @@ const REEF_LIFE = 0.55;
 
 type Palette = { top: number; mid: number; deep: number; fog: number; sand: number; shaft: number; glass: number; jelly: number };
 const PALETTES: Record<'day' | 'night', Palette> = {
-  day: { top: 0x2fb4c4, mid: 0x0f5e8c, deep: 0x07294c, fog: 0x0e5a86, sand: 0x6f9a9c, shaft: 0.55, glass: 0x9fefff, jelly: 0.9 },
+  // 섬 꾸미기 A2(12-03): 낮 빛줄기 0.55 → 0.22 — 가산 여섯 장이 섬 한가운데를 하얗게 덮어 초점이 흩어졌다
+  day: { top: 0x2fb4c4, mid: 0x0f5e8c, deep: 0x07294c, fog: 0x0e5a86, sand: 0x6f9a9c, shaft: 0.22, glass: 0x9fefff, jelly: 0.9 },
   night: { top: 0x123a6a, mid: 0x08214a, deep: 0x030c22, fog: 0x061a3a, sand: 0x2c3c52, shaft: 0.18, glass: 0x6fb8ff, jelly: 1.6 }
 };
 
@@ -143,9 +144,11 @@ diffuseColor.a = clamp(diffuseColor.a + rim * 0.55 + web * 0.18 + crown * 0.1, 0
   root.add(ribMesh);
   const baseRing = new THREE.Mesh(
     new THREE.TorusGeometry(DOME_R, 0.32, 10, 96).rotateX(Math.PI / 2),
-    new THREE.MeshStandardMaterial({ color: 0xd9d2bf, roughness: 0.9 })
+    // 섬 꾸미기 A2: 밝은 베이지가 섬 둘레에 시선을 끌었다 — 리브와 어울리는 어두운 청동으로 가라앉힌다
+    new THREE.MeshStandardMaterial({ color: 0x5b4a33, roughness: 0.75, metalness: 0.35, transparent: true })
   );
   baseRing.position.y = SEABED_Y + 0.05;
+  const ringMat = baseRing.material as THREE.MeshStandardMaterial;
   root.add(baseRing);
 
   // ── 폐허: 돔 밖에 흩어진 기둥 · 아치 · 조각. 안개가 멀리 있는 것부터 물에 녹인다(3콜).
@@ -326,7 +329,7 @@ void main() {
     }
     const vent = i % 2 ? [9.5, -6] : [-11, 8];
     return [vent[0] + (rand() - 0.5) * 0.6, SEABED_Y + rand() * (BOARD_Y - SEABED_Y), vent[1] + (rand() - 0.5) * 0.6];
-  }, 0.9, 0.16, 0xe8fcff, 0.85);
+  }, 0.9, 0.11, 0xe8fcff, 0.5);   // A2: 거품 크기 0.16 → 0.11, 진하기 0.85 → 0.5
 
   // ── 해파리 여덟: 돔 밖을 천천히 오르내리며 숨 쉬듯 오므린다. 스스로 빛나는 재질이라 밤에 더 밝다(1콜).
   const bell = new THREE.SphereGeometry(0.42, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2);
@@ -399,7 +402,12 @@ transformed.y += sin(uTime * 0.45 + jid * 2.1) * 0.6;`);
     async populate(load: (name: string) => Promise<any>) {
       life = await populateReef(reef, ocean, load, rand, { size: REEF_LIFE });
       reef.traverse((o: any) => {
-        for (const m of [o.material].flat()) if (m) m.userData = NO_OUTLINE;
+        for (const m of [o.material].flat()) {
+          if (!m) continue;
+          m.userData = NO_OUTLINE;
+          // A2: 섬 둘레 산호의 자체 발광 0.42 → 0.25(populateReef 가 재질을 복제하므로 판의 산호는 그대로다)
+          if (String(o.name).startsWith('coral-')) m.emissiveIntensity = 0.25;
+        }
       });
     },
     /**
@@ -409,6 +417,9 @@ transformed.y += sin(uTime * 0.45 + jid * 2.1) * 0.6;`);
     setCloseness(k: number) {
       const c = Math.min(1, Math.max(0, k));
       ribMat.opacity = 1 - 0.82 * c;
+      // 12-03: 낮춘 마을 카메라에서는 앞쪽 기초 링이 섬의 흙 단면을 가로지른다 — 리브처럼 흐린다
+      ringMat.opacity = 1 - 0.85 * c;
+      ringMat.depthWrite = c < 0.05;
       ribMat.depthWrite = c < 0.05;
       ribMat.userData = { outlineParameters: { alpha: 1 - 0.9 * c, visible: c < 0.95 } };
       glassFade.value = 1 - 0.75 * c;

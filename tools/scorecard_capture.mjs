@@ -6,6 +6,8 @@
 //   npm run build && node tools/scorecard_capture.mjs                 # vite preview 를 스스로 띄운다
 //   SCORE_URL=http://localhost:3000/ node tools/scorecard_capture.mjs  # 떠 있는 서버
 //   SCORE_OUT=docs/qa/2026-11-30-scorecard  SCORE_ONLY=desk|phone  SCORE_GPU=1(SwiftShader 대신 이 PC 의 GPU)
+//   SCORE_STATES=island(쉼표로 board,spectacle,hit,slot,island 중 고른다)  SCORE_ISLAND_QUERY=isleslice=1  SCORE_ISLAND_FOCUS=h2:0.32(그 칸으로 다가가 한 장 더)  SCORE_ISLAND_LEVELS=0,1,2,3,…(고정 저장 건물의 단계를 차례로 바꾼다)
+//   SCORE_ISLAND_BUILD=0.25,0.5,0.97(건물을 모두 방금 놓인 것으로 다시 그리고 그 진행에 멈춰 찍는다 + 끝난 뒤 한 장)
 //
 // 헤드리스 Chrome 을 DevTools 프로토콜로 직접 말한다(tools/drawcall_gate.mjs 와 같은 방식, 의존성 없음).
 // 시험용 프로필 폴더를 새로 만들어 쓰므로 사용자의 저장(localStorage)은 건드리지 않는다.
@@ -21,6 +23,8 @@ const VIEWS = [
   { id: 'desk', width: 1440, height: 900, scale: 1, mobile: false },
   { id: 'phone', width: 390, height: 844, scale: 2, mobile: true }
 ].filter((v) => !process.env.SCORE_ONLY || v.id === process.env.SCORE_ONLY);
+const STATES = (process.env.SCORE_STATES || 'board,spectacle,hit,slot,island').split(',');
+const want = (s) => STATES.includes(s);
 const log = (m) => console.log(`[scorecard] ${m}`);
 const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
@@ -121,6 +125,7 @@ try {
   for (const view of VIEWS) {
     const V = view.id;
     // ① 보통 체스 첫 국면 — 효과 난수를 고정해 연다
+    if (want('board') || want('spectacle')) {
     await open(c, `${url}?lab=classic&seed=${SEED}`, view);
     await waitFor(c, READY);
     await sleep(8000);
@@ -141,8 +146,10 @@ try {
       repeat.push({ view: V, kind, t, sameSeed: JSON.parse(py(['--diff', a.png, b.png])), noSeed: JSON.parse(py(['--diff', a.png, n.png])) });
     }
     await c.evaluate('(() => { window.wizardChess.debugSpectacle(null); window.wizardChess.setManualStepMode(false); return true; })()');
+    }
 
     // ③ 잡기 타격 순간(퀸이 퀸을) — 헤드리스는 느려 정확한 시각이 판마다 조금 다르다(반복 비교에는 쓰지 않는다)
+    if (want('hit')) {
     const L = JSON.parse(readFileSync('tools/fixtures/capture-lines.json', 'utf8')).find((x) => x.key === 'queen>queen');
     await c.evaluate(`(() => { localStorage.clear(); localStorage.setItem('wildcrown.cards.v1', JSON.stringify({ v: 1, cards: {}, sinceRare: 0, sinceHero: 0, firstDone: true, games: 10, dust: 0, shelf: [], shelfSlots: 3 })); localStorage.setItem('wildcrown.resume.v1', ${JSON.stringify(JSON.stringify({ v: 1, gameId: 777, color: L.color, rivalId: null, moves: L.moves }))}); return true; })()`);
     await open(c, `${url}?lab=classic&seed=${SEED}`, view);
@@ -158,22 +165,51 @@ try {
     })`);
     results.push((await shot(c, `${V}-capture-hit`, { ...(await c.evaluate(CHESS_INFO)), hit })).rec);
     await c.evaluate('(() => { window.wizardChess.setManualStepMode(false); localStorage.clear(); return true; })()');
+    }
 
     // ④ 계약전 첫 화면(저장 없음 → 슬롯머신이 레버를 기다린다)
+    if (want('slot')) {
     await open(c, `${url}?seed=${SEED}`, view);
     await waitFor(c, `window.wizardChess?.isStarted?.() && document.getElementById('slot-machine')`);
     await sleep(5000);
     results.push((await shot(c, `${V}-contract-slot`, await c.evaluate(CHESS_INFO))).rec);
+    }
 
     // ⑤ 섬(완성 섬 고정 저장 — tools/fixtures/village-full.json, 기념물 없음)
+    if (want('island')) {
     const fixture = JSON.parse(readFileSync('tools/fixtures/village-full.json', 'utf8'));
-    await open(c, `${url}?lab=classic&seed=${SEED}`, view);
+    if (process.env.SCORE_ISLAND_LEVELS) {
+      const lv = process.env.SCORE_ISLAND_LEVELS.split(',').map(Number);
+      fixture['wildcrown.village.v1'].built.forEach((b, i) => { if (Number.isFinite(lv[i])) b.level = lv[i]; });
+    }
+    const extra = process.env.SCORE_ISLAND_QUERY ? `&${process.env.SCORE_ISLAND_QUERY}` : '';
+    await open(c, `${url}?lab=classic&seed=${SEED}${extra}`, view);
     await waitFor(c, `window.wizardChess?.isStarted?.() && document.getElementById('btn-village')`);
     await c.evaluate(`(() => { const f = ${JSON.stringify(fixture)}; for (const [k, v] of Object.entries(f)) localStorage.setItem(k, JSON.stringify(v)); document.querySelectorAll('.panel-overlay .panel-close').forEach((b) => b.click()); document.getElementById('btn-village').click(); return true; })()`);
     await waitFor(c, 'window.wildcrownIsland && window.wildcrownIsland.pending() === 0');
     await sleep(6000);
-    results.push((await shot(c, `${V}-island`, await c.evaluate('({ calls: window.wildcrownIsland.renderCalls(), tris: window.wildcrownIsland.triangles() })'))).rec);
+    const ISLAND_INFO = '({ calls: window.wildcrownIsland.renderCalls(), tris: window.wildcrownIsland.triangles(), dust: window.wildcrownIsland.debugDust?.() })';
+    results.push((await shot(c, `${V}-island`, await c.evaluate(ISLAND_INFO))).rec);
+    if (process.env.SCORE_ISLAND_BUILD) {
+      await c.evaluate('window.wildcrownIsland.debugReplayBuilds()');
+      await waitFor(c, 'window.wildcrownIsland.pending() === 0');
+      for (const p of process.env.SCORE_ISLAND_BUILD.split(',').map(Number)) {
+        await c.evaluate(`window.wildcrownIsland.debugBuild(${p})`);
+        await sleep(700);
+        results.push((await shot(c, `${V}-island-build-${p}`, await c.evaluate(ISLAND_INFO))).rec);
+      }
+      await c.evaluate('window.wildcrownIsland.debugBuild(null)');
+      await sleep(2500);
+      results.push((await shot(c, `${V}-island-build-done`, await c.evaluate(ISLAND_INFO))).rec);
+    }
+    if (process.env.SCORE_ISLAND_FOCUS) {
+      const [sq, z] = process.env.SCORE_ISLAND_FOCUS.split(':');
+      await c.evaluate(`window.wildcrownIsland.debugFocus('${sq}', ${Number(z) || 0.35})`);   // 기념물 카드의 「다가가기」와 같은 계산
+      await sleep(4000);
+      results.push((await shot(c, `${V}-island-${sq}`, await c.evaluate(ISLAND_INFO))).rec);
+    }
     await c.evaluate('(() => { localStorage.clear(); return true; })()');
+    }
   }
   c.close();
 

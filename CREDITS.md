@@ -36,6 +36,7 @@
 | :-- | :-- | :-- |
 | game-director · gameplay-systems · aaa-graphics-builder · aaa-vfx-builder · game-ui-designer · debug-profiler · qa-release | [majidmanzarpour/threejs-game-skills](https://github.com/majidmanzarpour/threejs-game-skills) `8cbda8b` | MIT © 2026 Majid Manzarpour — `.claude/skills/LICENSE-threejs-game-skills.txt` |
 | performance · postprocessing · shaders · animation | [CloudAI-X/threejs-skills](https://github.com/CloudAI-X/threejs-skills) `0e18186` | MIT © 2026 CloudAI-X — `.claude/skills/LICENSE-threejs-skills.txt` |
+| `mengto-` 일곱(site-3d-game-structures · texture-3d-game-landscapes · animate-3d-construction · design-glass-game-hud · optimize-threejs-games · build-mobile-threejs-games · build-game-audio-feedback), 2026-12-03 섬 꾸미기 | [MengTo/Skills](https://github.com/MengTo/Skills) `agent-skills/game-development` `d84065d` | MIT © 2026 Meng To — 폴더마다 `LICENSE`(원본에 없던 셋은 저장소 루트 LICENSE 를 복사). `agents/` 폴더는 원문 그대로, 실행하지 않는다 |
 | `tools/pixel_metrics.py` 의 통계 정의 | threejs-game-skills `inspect-threejs-canvas.mjs` 의 `computePixelMetrics` 를 읽고 파이썬으로 다시 씀 | MIT(위와 같음) |
 
 ## 읽고 구조만 배운 것 (코드를 가져오지 않음)

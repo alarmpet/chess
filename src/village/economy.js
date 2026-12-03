@@ -348,6 +348,25 @@ export function settleContract(v, { gameId, coins, reason = '' }) {
   return { coins: paid, work, parts, gifts };
 }
 
+/**
+ * 계약전 한 판에도 섬의 일꾼이 일한다(일꾼 섬 W1-2 · 기념물 결정의 K-3, docs/plans/2026-12-03-worker-island-plan.md §2.3).
+ * 계약전이 기본 모드인데 마을은 일반 판에서만 자랐다 — 판 수 · 지은 건물 열기 · 수확이 계약전에서 없었다.
+ * settleContract(도토리 · 공방 진도)는 그대로 두고 그 뒤에 부른다. 같은 판은 한 번만(`w` 열쇠), 기권한 판은 쉰다.
+ * 하트는 그 판의 MVP 를 계약전 기보로 고르지 않는다(세트마다 시작 배치가 달라 칸 → 말 추적이 맞지 않는다) — 촌장(킹 칸)에 모은다.
+ * 의뢰 · 방문 · 주간 · 매대는 일반 판의 몫으로 남긴다.
+ */
+export function settleContractWork(v, { gameId, color = 'w', reason = '' }) {
+  const key = `w${gameId}`;
+  if ((v.settled || []).includes(key)) return null;
+  v.settled = [...(v.settled || []), key].slice(-20);
+  if (reason === 'resign') return { games: v.games, opened: [], harvest: null };
+  v.games += 1;
+  const opened = v.built.filter((b) => !b.ready).map((b) => b.kind);
+  for (const b of v.built) b.ready = true;
+  const harvested = harvest(v, `${color === 'b' ? 'b' : 'w'}_e1`, 0, false);
+  return { games: v.games, opened, harvest: harvested };
+}
+
 const taken = (v, sq) => v.built.some((b) => b.sq === sq) || v.decor.some((d) => d.sq === sq) || v.workshop?.sq === sq || (v.keep || []).some((k) => k.sq === sq);
 /** 이 칸이 차 있는가(건물·소품·공방). 공방 자리를 고를 때 쓴다. */
 export const squareTaken = (v, sq) => taken(v, sq) || sq === 'g7';
