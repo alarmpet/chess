@@ -1,0 +1,26 @@
+{
+  "undo": {
+    "did": true,
+    "before": 17,
+    "after": 15,
+    "hold": false,
+    "queued": 0,
+    "cues": 0
+  },
+  "transport": "Browser BroadcastChannel fallback",
+  "independentTabs": true,
+  "configuredRealtime": "Both separate profiles failed DNS (net::ERR_NAME_NOT_RESOLVED)",
+  "guestViewport": "390×844 touch emulation",
+  "plies": [
+    "e4",
+    "d5",
+    "exd5",
+    "Qxd5"
+  ],
+  "guestReloadRestored": true,
+  "resignResults": [
+    "이겼어요 · 기권",
+    "졌어요 · 기권"
+  ],
+  "exceptions": []
+}

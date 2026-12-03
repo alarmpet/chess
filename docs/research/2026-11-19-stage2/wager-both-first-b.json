@@ -1,0 +1,162 @@
+{
+ "seed": 9200,
+ "games": 30,
+ "policy": "first",
+ "mode": "both",
+ "rows": [
+  {
+   "id": "pbr",
+   "games": 30,
+   "chances": 29,
+   "chanceRate": 0.97,
+   "chancePly": 12,
+   "base": {
+    "win": 0.55,
+    "loss": 0.41,
+    "plies": 25,
+    "coins": 14.5
+   },
+   "bet": {
+    "win": 0.41,
+    "crown3": 0.34,
+    "loss": 0.21,
+    "plies": 47,
+    "coins": 26.5,
+    "reasons": {
+     "loss:contract": 4,
+     "draw:limit": 11,
+     "loss:checkmate": 1,
+     "win:limit": 2,
+     "win:contract": 10,
+     "loss:limit": 1
+    }
+   },
+   "flippedDown": 0.07,
+   "flippedUp": 0.07,
+   "sec": 105
+  },
+  {
+   "id": "p2br",
+   "games": 30,
+   "chances": 24,
+   "chanceRate": 0.8,
+   "chancePly": 17,
+   "base": {
+    "win": 0.46,
+    "loss": 0.42,
+    "plies": 25,
+    "coins": 13.9
+   },
+   "bet": {
+    "win": 0.29,
+    "crown3": 0.25,
+    "loss": 0.33,
+    "plies": 48,
+    "coins": 22.1,
+    "reasons": {
+     "win:contract": 6,
+     "draw:limit": 9,
+     "loss:contract": 6,
+     "loss:limit": 2,
+     "win:limit": 1
+    }
+   },
+   "flippedDown": 0.08,
+   "flippedUp": 0.08,
+   "sec": 103
+  },
+  {
+   "id": "pbq",
+   "games": 30,
+   "chances": 28,
+   "chanceRate": 0.93,
+   "chancePly": 11,
+   "base": {
+    "win": 0.5,
+    "loss": 0.43,
+    "plies": 29,
+    "coins": 14.1
+   },
+   "bet": {
+    "win": 0.36,
+    "crown3": 0.18,
+    "loss": 0.32,
+    "plies": 48,
+    "coins": 19.9,
+    "reasons": {
+     "win:contract": 5,
+     "win:limit": 4,
+     "draw:limit": 9,
+     "loss:contract": 7,
+     "win:checkmate": 1,
+     "loss:limit": 2
+    }
+   },
+   "flippedDown": 0.18,
+   "flippedUp": 0.18,
+   "sec": 122
+  },
+  {
+   "id": "p2bq",
+   "games": 30,
+   "chances": 23,
+   "chanceRate": 0.77,
+   "chancePly": 16,
+   "base": {
+    "win": 0.57,
+    "loss": 0.43,
+    "plies": 24,
+    "coins": 14.5
+   },
+   "bet": {
+    "win": 0.22,
+    "crown3": 0.13,
+    "loss": 0.48,
+    "plies": 44,
+    "coins": 17,
+    "reasons": {
+     "loss:contract": 10,
+     "loss:limit": 1,
+     "win:limit": 1,
+     "win:contract": 3,
+     "draw:limit": 7,
+     "win:checkmate": 1
+    }
+   },
+   "flippedDown": 0.3,
+   "flippedUp": 0.09,
+   "sec": 95
+  },
+  {
+   "id": "nbr",
+   "games": 30,
+   "chances": 28,
+   "chanceRate": 0.93,
+   "chancePly": 14,
+   "base": {
+    "win": 0.43,
+    "loss": 0.5,
+    "plies": 24,
+    "coins": 13.6
+   },
+   "bet": {
+    "win": 0.36,
+    "crown3": 0.21,
+    "loss": 0.18,
+    "plies": 48,
+    "coins": 21.5,
+    "reasons": {
+     "draw:limit": 13,
+     "win:limit": 4,
+     "win:contract": 6,
+     "loss:checkmate": 1,
+     "loss:contract": 3,
+     "loss:limit": 1
+    }
+   },
+   "flippedDown": 0.04,
+   "flippedUp": 0.11,
+   "sec": 99
+  }
+ ]
+}

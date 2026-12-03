@@ -1,0 +1,301 @@
+{
+ "url": "http://127.0.0.1:3012/",
+ "at": "2026-11-22T14:38:09.111Z",
+ "fixture": {
+  "set": "nbr",
+  "seed": 26,
+  "plies": 35
+ },
+ "shots": {
+  "desk-gem": {
+   "frames": 76,
+   "hitAt": 1301,
+   "first": 101,
+   "last": 3689
+  },
+  "desk-finisher": {
+   "frames": 105,
+   "hitAt": 1123,
+   "first": 60,
+   "last": 4341
+  },
+  "phone-gem": {
+   "frames": 92,
+   "hitAt": 1233,
+   "first": 51,
+   "last": 3620
+  },
+  "phone-finisher": {
+   "frames": 121,
+   "hitAt": 1159,
+   "first": 67,
+   "last": 4346
+  }
+ },
+ "pass": 11,
+ "total": 12,
+ "rows": [
+  {
+   "item": "desk 보석 착지",
+   "want": "백이 첫 보석을 채운 잡기 → 계단 3 · 빛줄기 · 왕관 고리 · 드로우콜이 연출 끔보다 +4 이하이고 게이트 상한 100 이하 · 같은 장면 연출 끔보다 GPU(중앙) +1ms 안",
+   "got": {
+    "step": 3,
+    "drawn": true,
+    "plays": {
+     "gem": 0,
+     "finisher": 0,
+     "roar": 0,
+     "stage": 1,
+     "streak": 0,
+     "hud": 1
+    },
+    "peakCalls": [
+     82,
+     81
+    ],
+    "gpuOnOff": [
+     34.12,
+     38.26
+    ],
+    "runs": [
+     33.38,
+     34.12,
+     38.92
+    ],
+    "offRuns": [
+     34.11,
+     38.26,
+     42.25
+    ],
+    "offDrawn": false,
+    "vis": [
+     "finisher-ground"
+    ]
+   },
+   "ok": true
+  },
+  {
+   "item": "desk 입력 막힘 그대로",
+   "want": "내 수를 눌러 다시 누를 수 있게 되기까지(AI 생각 빼고) 연출 끔보다 0.1초 넘게 늘지 않는다",
+   "got": {
+    "on": [
+     2238,
+     2257,
+     2233
+    ],
+    "off": [
+     2289,
+     2413,
+     2290
+    ]
+   },
+   "ok": true
+  },
+  {
+   "item": "desk 호랑이 결정타",
+   "want": "퀸이 왕관 완성 → 계단 4 · 방향성 초승달 + 발톱 자국 + 사자 포효 · 드로우콜이 연출 끔보다 +4 이하이고 게이트 상한 100 이하 · 같은 장면 연출 끔보다 GPU(중앙) × 1.2 안",
+   "got": {
+    "step": 4,
+    "attacker": "queen",
+    "plays": {
+     "gem": 0,
+     "finisher": 1,
+     "roar": 1,
+     "stage": 0,
+     "streak": 0,
+     "hud": 0
+    },
+    "peakCalls": [
+     96,
+     93
+    ],
+    "gpuOnOff": [
+     27.86,
+     30.51
+    ],
+    "runs": [
+     26.12,
+     27.86,
+     31.93
+    ],
+    "offRuns": [
+     31.55,
+     30.51,
+     30.07
+    ],
+    "max": 57.27,
+    "vis": [
+     "finisher-stand",
+     "finisher-ground",
+     "finisher-parts"
+    ]
+   },
+   "ok": true
+  },
+  {
+   "item": "desk 결과 창은 연출 뒤",
+   "want": "처음 1.2초 동안 결과 창 투명 · 2.6초 뒤에는 보이고 계약 결과 상자가 들어 있다",
+   "got": {
+    "early": [
+     "0",
+     "0",
+     "0",
+     "0"
+    ],
+    "late": [
+     "1",
+     "1"
+    ],
+    "resultIn": true
+   },
+   "ok": true
+  },
+  {
+   "item": "desk 흔들림 줄이기",
+   "want": "계단 4 는 고르지만 그리지 않는다 · 결과 창을 가리지 않는다",
+   "got": {
+    "step": 4,
+    "drawn": false,
+    "hold": false
+   },
+   "ok": true
+  },
+  {
+   "item": "desk 오류 없음",
+   "want": "페이지 예외 0",
+   "got": [],
+   "ok": true
+  },
+  {
+   "item": "phone 보석 착지",
+   "want": "백이 첫 보석을 채운 잡기 → 계단 3 · 빛줄기 · 왕관 고리 · 드로우콜이 연출 끔보다 +4 이하이고 게이트 상한 100 이하 · 같은 장면 연출 끔보다 GPU(중앙) +1ms 안",
+   "got": {
+    "step": 3,
+    "drawn": true,
+    "plays": {
+     "gem": 0,
+     "finisher": 0,
+     "roar": 0,
+     "stage": 1,
+     "streak": 0,
+     "hud": 1
+    },
+    "peakCalls": [
+     77,
+     76
+    ],
+    "gpuOnOff": [
+     35.73,
+     34.52
+    ],
+    "runs": [
+     34.84,
+     36.2,
+     35.73
+    ],
+    "offRuns": [
+     35.88,
+     34.08,
+     34.52
+    ],
+    "offDrawn": false,
+    "vis": [
+     "finisher-ground"
+    ]
+   },
+   "ok": false
+  },
+  {
+   "item": "phone 입력 막힘 그대로",
+   "want": "내 수를 눌러 다시 누를 수 있게 되기까지(AI 생각 빼고) 연출 끔보다 0.1초 넘게 늘지 않는다",
+   "got": {
+    "on": [
+     2294,
+     2212,
+     2286
+    ],
+    "off": [
+     2348,
+     2235,
+     2282
+    ]
+   },
+   "ok": true
+  },
+  {
+   "item": "phone 호랑이 결정타",
+   "want": "퀸이 왕관 완성 → 계단 4 · 방향성 초승달 + 발톱 자국 + 사자 포효 · 드로우콜이 연출 끔보다 +4 이하이고 게이트 상한 100 이하 · 같은 장면 연출 끔보다 GPU(중앙) × 1.2 안",
+   "got": {
+    "step": 4,
+    "attacker": "queen",
+    "plays": {
+     "gem": 0,
+     "finisher": 1,
+     "roar": 1,
+     "stage": 0,
+     "streak": 0,
+     "hud": 0
+    },
+    "peakCalls": [
+     84,
+     81
+    ],
+    "gpuOnOff": [
+     32.28,
+     31.31
+    ],
+    "runs": [
+     31.09,
+     32.28,
+     34.52
+    ],
+    "offRuns": [
+     30.15,
+     31.33,
+     31.31
+    ],
+    "max": 68.34,
+    "vis": [
+     "finisher-stand",
+     "finisher-ground",
+     "finisher-parts"
+    ]
+   },
+   "ok": true
+  },
+  {
+   "item": "phone 결과 창은 연출 뒤",
+   "want": "처음 1.2초 동안 결과 창 투명 · 2.6초 뒤에는 보이고 계약 결과 상자가 들어 있다",
+   "got": {
+    "early": [
+     "0",
+     "0",
+     "0",
+     "0"
+    ],
+    "late": [
+     "1",
+     "1"
+    ],
+    "resultIn": true
+   },
+   "ok": true
+  },
+  {
+   "item": "phone 흔들림 줄이기",
+   "want": "계단 4 는 고르지만 그리지 않는다 · 결과 창을 가리지 않는다",
+   "got": {
+    "step": 4,
+    "drawn": false,
+    "hold": false
+   },
+   "ok": true
+  },
+  {
+   "item": "phone 오류 없음",
+   "want": "페이지 예외 0",
+   "got": [],
+   "ok": true
+  }
+ ]
+}

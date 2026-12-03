@@ -1,0 +1,38 @@
+{
+ "mode": "base",
+ "seed": 12000,
+ "games": 120,
+ "rows": [
+  {
+   "id": "j-r",
+   "games": 120,
+   "white": 35,
+   "black": 35,
+   "draw": 50,
+   "drawShare": 0.42,
+   "whiteShare": 0.5,
+   "contractShare": 0.54,
+   "both": 0,
+   "byTide": 0,
+   "reasons": {
+    "limit": 50,
+    "contract": 65,
+    "checkmate": 5
+   },
+   "plies": {
+    "median": 45,
+    "p90": 48
+   },
+   "swept": 0,
+   "hill": {
+    "dropped": 0,
+    "won": 0,
+    "white": 0,
+    "timeout": 0,
+    "plies": null,
+    "holders": {}
+   },
+   "sec": 484
+  }
+ ]
+}

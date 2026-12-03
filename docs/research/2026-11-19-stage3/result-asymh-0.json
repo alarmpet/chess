@@ -1,0 +1,487 @@
+{
+ "mode": "asymh",
+ "seed": 9300,
+ "games": 12,
+ "rows": [
+  {
+   "id": "p2nb/p3nb",
+   "games": 12,
+   "white": 9,
+   "black": 3,
+   "draw": 0,
+   "drawShare": 0,
+   "whiteShare": 0.75,
+   "contractShare": 1,
+   "byTide": 0,
+   "reasons": {
+    "contract": 12
+   },
+   "plies": {
+    "median": 11,
+    "p90": 14
+   },
+   "swept": 0,
+   "sec": 11
+  },
+  {
+   "id": "p2nb/pbr",
+   "games": 12,
+   "white": 4,
+   "black": 8,
+   "draw": 0,
+   "drawShare": 0,
+   "whiteShare": 0.33,
+   "contractShare": 1,
+   "byTide": 0,
+   "reasons": {
+    "contract": 12
+   },
+   "plies": {
+    "median": 11,
+    "p90": 15
+   },
+   "swept": 0,
+   "sec": 12
+  },
+  {
+   "id": "p2nb/p2bq",
+   "games": 12,
+   "white": 6,
+   "black": 6,
+   "draw": 0,
+   "drawShare": 0,
+   "whiteShare": 0.5,
+   "contractShare": 1,
+   "byTide": 0,
+   "reasons": {
+    "contract": 12
+   },
+   "plies": {
+    "median": 11,
+    "p90": 16
+   },
+   "swept": 0,
+   "sec": 10
+  },
+  {
+   "id": "p3nb/pn2b",
+   "games": 12,
+   "white": 4,
+   "black": 8,
+   "draw": 0,
+   "drawShare": 0,
+   "whiteShare": 0.33,
+   "contractShare": 1,
+   "byTide": 0,
+   "reasons": {
+    "contract": 12
+   },
+   "plies": {
+    "median": 13,
+    "p90": 21
+   },
+   "swept": 0,
+   "sec": 14
+  },
+  {
+   "id": "p3nb/p2br",
+   "games": 12,
+   "white": 6,
+   "black": 6,
+   "draw": 0,
+   "drawShare": 0,
+   "whiteShare": 0.5,
+   "contractShare": 1,
+   "byTide": 0,
+   "reasons": {
+    "contract": 12
+   },
+   "plies": {
+    "median": 13,
+    "p90": 17
+   },
+   "swept": 0,
+   "sec": 14
+  },
+  {
+   "id": "p3nb/nbr",
+   "games": 12,
+   "white": 4,
+   "black": 8,
+   "draw": 0,
+   "drawShare": 0,
+   "whiteShare": 0.33,
+   "contractShare": 1,
+   "byTide": 0,
+   "reasons": {
+    "contract": 12
+   },
+   "plies": {
+    "median": 12,
+    "p90": 15
+   },
+   "swept": 0,
+   "sec": 11
+  },
+  {
+   "id": "pn2b/p2n2b",
+   "games": 12,
+   "white": 6,
+   "black": 6,
+   "draw": 0,
+   "drawShare": 0,
+   "whiteShare": 0.5,
+   "contractShare": 1,
+   "byTide": 0,
+   "reasons": {
+    "contract": 12
+   },
+   "plies": {
+    "median": 13,
+    "p90": 18
+   },
+   "swept": 0,
+   "sec": 13
+  },
+  {
+   "id": "pn2b/pbq",
+   "games": 12,
+   "white": 4,
+   "black": 8,
+   "draw": 0,
+   "drawShare": 0,
+   "whiteShare": 0.33,
+   "contractShare": 1,
+   "byTide": 0,
+   "reasons": {
+    "contract": 12
+   },
+   "plies": {
+    "median": 10,
+    "p90": 13
+   },
+   "swept": 0,
+   "sec": 11
+  },
+  {
+   "id": "p2n2b/p2nb",
+   "games": 12,
+   "white": 2,
+   "black": 10,
+   "draw": 0,
+   "drawShare": 0,
+   "whiteShare": 0.17,
+   "contractShare": 1,
+   "byTide": 0,
+   "reasons": {
+    "contract": 12
+   },
+   "plies": {
+    "median": 12,
+    "p90": 15
+   },
+   "swept": 0,
+   "sec": 13
+  },
+  {
+   "id": "p2n2b/pbr",
+   "games": 12,
+   "white": 1,
+   "black": 11,
+   "draw": 0,
+   "drawShare": 0,
+   "whiteShare": 0.08,
+   "contractShare": 1,
+   "byTide": 0,
+   "reasons": {
+    "contract": 12
+   },
+   "plies": {
+    "median": 12,
+    "p90": 16
+   },
+   "swept": 0,
+   "sec": 13
+  },
+  {
+   "id": "p2n2b/p2bq",
+   "games": 12,
+   "white": 5,
+   "black": 7,
+   "draw": 0,
+   "drawShare": 0,
+   "whiteShare": 0.42,
+   "contractShare": 1,
+   "byTide": 0,
+   "reasons": {
+    "contract": 12
+   },
+   "plies": {
+    "median": 12,
+    "p90": 16
+   },
+   "swept": 0,
+   "sec": 11
+  },
+  {
+   "id": "pbr/p3nb",
+   "games": 12,
+   "white": 6,
+   "black": 6,
+   "draw": 0,
+   "drawShare": 0,
+   "whiteShare": 0.5,
+   "contractShare": 1,
+   "byTide": 0,
+   "reasons": {
+    "contract": 12
+   },
+   "plies": {
+    "median": 12,
+    "p90": 16
+   },
+   "swept": 0,
+   "sec": 12
+  },
+  {
+   "id": "pbr/p2br",
+   "games": 12,
+   "white": 5,
+   "black": 7,
+   "draw": 0,
+   "drawShare": 0,
+   "whiteShare": 0.42,
+   "contractShare": 1,
+   "byTide": 0,
+   "reasons": {
+    "contract": 12
+   },
+   "plies": {
+    "median": 12,
+    "p90": 18
+   },
+   "swept": 0,
+   "sec": 13
+  },
+  {
+   "id": "pbr/nbr",
+   "games": 12,
+   "white": 7,
+   "black": 5,
+   "draw": 0,
+   "drawShare": 0,
+   "whiteShare": 0.58,
+   "contractShare": 1,
+   "byTide": 0,
+   "reasons": {
+    "contract": 12
+   },
+   "plies": {
+    "median": 10,
+    "p90": 13
+   },
+   "swept": 0,
+   "sec": 9
+  },
+  {
+   "id": "p2br/pn2b",
+   "games": 12,
+   "white": 2,
+   "black": 10,
+   "draw": 0,
+   "drawShare": 0,
+   "whiteShare": 0.17,
+   "contractShare": 1,
+   "byTide": 0,
+   "reasons": {
+    "contract": 12
+   },
+   "plies": {
+    "median": 14,
+    "p90": 18
+   },
+   "swept": 0,
+   "sec": 15
+  },
+  {
+   "id": "p2br/pbq",
+   "games": 12,
+   "white": 0,
+   "black": 12,
+   "draw": 0,
+   "drawShare": 0,
+   "whiteShare": 0,
+   "contractShare": 1,
+   "byTide": 0,
+   "reasons": {
+    "contract": 12
+   },
+   "plies": {
+    "median": 12,
+    "p90": 18
+   },
+   "swept": 0,
+   "sec": 14
+  },
+  {
+   "id": "pbq/p2nb",
+   "games": 12,
+   "white": 10,
+   "black": 2,
+   "draw": 0,
+   "drawShare": 0,
+   "whiteShare": 0.83,
+   "contractShare": 1,
+   "byTide": 0,
+   "reasons": {
+    "contract": 12
+   },
+   "plies": {
+    "median": 11,
+    "p90": 13
+   },
+   "swept": 0,
+   "sec": 9
+  },
+  {
+   "id": "pbq/p2n2b",
+   "games": 12,
+   "white": 10,
+   "black": 2,
+   "draw": 0,
+   "drawShare": 0,
+   "whiteShare": 0.83,
+   "contractShare": 1,
+   "byTide": 0,
+   "reasons": {
+    "contract": 12
+   },
+   "plies": {
+    "median": 11,
+    "p90": 16
+   },
+   "swept": 0,
+   "sec": 10
+  },
+  {
+   "id": "pbq/p2bq",
+   "games": 12,
+   "white": 9,
+   "black": 3,
+   "draw": 0,
+   "drawShare": 0,
+   "whiteShare": 0.75,
+   "contractShare": 1,
+   "byTide": 0,
+   "reasons": {
+    "contract": 12
+   },
+   "plies": {
+    "median": 11,
+    "p90": 16
+   },
+   "swept": 0,
+   "sec": 10
+  },
+  {
+   "id": "p2bq/p3nb",
+   "games": 12,
+   "white": 9,
+   "black": 3,
+   "draw": 0,
+   "drawShare": 0,
+   "whiteShare": 0.75,
+   "contractShare": 1,
+   "byTide": 0,
+   "reasons": {
+    "contract": 12
+   },
+   "plies": {
+    "median": 14,
+    "p90": 17
+   },
+   "swept": 0,
+   "sec": 14
+  },
+  {
+   "id": "p2bq/pbr",
+   "games": 12,
+   "white": 7,
+   "black": 5,
+   "draw": 0,
+   "drawShare": 0,
+   "whiteShare": 0.58,
+   "contractShare": 1,
+   "byTide": 0,
+   "reasons": {
+    "contract": 12
+   },
+   "plies": {
+    "median": 14,
+    "p90": 17
+   },
+   "swept": 0,
+   "sec": 15
+  },
+  {
+   "id": "p2bq/nbr",
+   "games": 12,
+   "white": 6,
+   "black": 6,
+   "draw": 0,
+   "drawShare": 0,
+   "whiteShare": 0.5,
+   "contractShare": 1,
+   "byTide": 0,
+   "reasons": {
+    "contract": 12
+   },
+   "plies": {
+    "median": 13,
+    "p90": 18
+   },
+   "swept": 0,
+   "sec": 11
+  },
+  {
+   "id": "nbr/pn2b",
+   "games": 12,
+   "white": 4,
+   "black": 8,
+   "draw": 0,
+   "drawShare": 0,
+   "whiteShare": 0.33,
+   "contractShare": 1,
+   "byTide": 0,
+   "reasons": {
+    "contract": 12
+   },
+   "plies": {
+    "median": 11,
+    "p90": 14
+   },
+   "swept": 0,
+   "sec": 10
+  },
+  {
+   "id": "nbr/p2br",
+   "games": 12,
+   "white": 5,
+   "black": 7,
+   "draw": 0,
+   "drawShare": 0,
+   "whiteShare": 0.42,
+   "contractShare": 1,
+   "byTide": 0,
+   "reasons": {
+    "contract": 12
+   },
+   "plies": {
+    "median": 12,
+    "p90": 17
+   },
+   "swept": 0,
+   "sec": 12
+  }
+ ]
+}

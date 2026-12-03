@@ -1,0 +1,328 @@
+{
+ "at": "2026-11-22T05:14:55.249Z",
+ "base": "http://localhost:3000/",
+ "summary": {
+  "desk-base": {
+   "medianOfRuns": 19.04,
+   "runs": [
+    19.04,
+    18.89,
+    19.08
+   ]
+  },
+  "desk-wave": {
+   "medianOfRuns": 19.09,
+   "runs": [
+    19.09,
+    18.81,
+    19.13
+   ]
+  },
+  "desk-disc": {
+   "medianOfRuns": 19.42,
+   "runs": [
+    19.54,
+    19.18,
+    19.42
+   ]
+  },
+  "desk-parts": {
+   "medianOfRuns": 19.04,
+   "runs": [
+    19.05,
+    18.82,
+    19.04
+   ]
+  },
+  "desk-all": {
+   "medianOfRuns": 19.55,
+   "runs": [
+    19.66,
+    19.26,
+    19.55
+   ]
+  },
+  "phone-base": {
+   "medianOfRuns": 20.97,
+   "runs": [
+    20.97,
+    21.83,
+    20.57
+   ]
+  },
+  "phone-wave": {
+   "medianOfRuns": 20.37,
+   "runs": [
+    20.45,
+    20.34,
+    20.37
+   ]
+  },
+  "phone-disc": {
+   "medianOfRuns": 21.27,
+   "runs": [
+    20.71,
+    21.42,
+    21.27
+   ]
+  },
+  "phone-parts": {
+   "medianOfRuns": 20.83,
+   "runs": [
+    20.33,
+    21.22,
+    20.83
+   ]
+  },
+  "phone-all": {
+   "medianOfRuns": 21.03,
+   "runs": [
+    20.78,
+    22.33,
+    21.03
+   ]
+  }
+ },
+ "rows": [
+  {
+   "name": "desk",
+   "run": 1,
+   "started": true,
+   "setup": true,
+   "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A788) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+   "states": {
+    "base": {
+     "gpuMedian": 19.04,
+     "gpuP90": 20.86,
+     "samples": 195,
+     "calls": 67
+    },
+    "wave": {
+     "gpuMedian": 19.09,
+     "gpuP90": 20.48,
+     "samples": 194,
+     "calls": 68
+    },
+    "disc": {
+     "gpuMedian": 19.54,
+     "gpuP90": 21.89,
+     "samples": 190,
+     "calls": 68
+    },
+    "parts": {
+     "gpuMedian": 19.05,
+     "gpuP90": 22.81,
+     "samples": 184,
+     "calls": 68
+    },
+    "all": {
+     "gpuMedian": 19.66,
+     "gpuP90": 21.56,
+     "samples": 186,
+     "calls": 70
+    }
+   },
+   "errors": []
+  },
+  {
+   "name": "desk",
+   "run": 2,
+   "started": true,
+   "setup": true,
+   "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A788) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+   "states": {
+    "wave": {
+     "gpuMedian": 18.81,
+     "gpuP90": 20.59,
+     "samples": 196,
+     "calls": 68
+    },
+    "disc": {
+     "gpuMedian": 19.18,
+     "gpuP90": 20.21,
+     "samples": 193,
+     "calls": 68
+    },
+    "parts": {
+     "gpuMedian": 18.82,
+     "gpuP90": 20.64,
+     "samples": 197,
+     "calls": 68
+    },
+    "all": {
+     "gpuMedian": 19.26,
+     "gpuP90": 20.69,
+     "samples": 184,
+     "calls": 70
+    },
+    "base": {
+     "gpuMedian": 18.89,
+     "gpuP90": 22.8,
+     "samples": 186,
+     "calls": 67
+    }
+   },
+   "errors": []
+  },
+  {
+   "name": "desk",
+   "run": 3,
+   "started": true,
+   "setup": true,
+   "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A788) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+   "states": {
+    "disc": {
+     "gpuMedian": 19.42,
+     "gpuP90": 20.22,
+     "samples": 191,
+     "calls": 68
+    },
+    "parts": {
+     "gpuMedian": 19.04,
+     "gpuP90": 20.87,
+     "samples": 195,
+     "calls": 68
+    },
+    "all": {
+     "gpuMedian": 19.55,
+     "gpuP90": 21.66,
+     "samples": 190,
+     "calls": 70
+    },
+    "base": {
+     "gpuMedian": 19.08,
+     "gpuP90": 21.44,
+     "samples": 192,
+     "calls": 67
+    },
+    "wave": {
+     "gpuMedian": 19.13,
+     "gpuP90": 19.92,
+     "samples": 196,
+     "calls": 68
+    }
+   },
+   "errors": []
+  },
+  {
+   "name": "phone",
+   "run": 1,
+   "started": true,
+   "setup": true,
+   "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A788) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+   "states": {
+    "base": {
+     "gpuMedian": 20.97,
+     "gpuP90": 23.19,
+     "samples": 178,
+     "calls": 65
+    },
+    "wave": {
+     "gpuMedian": 20.45,
+     "gpuP90": 22.33,
+     "samples": 182,
+     "calls": 66
+    },
+    "disc": {
+     "gpuMedian": 20.71,
+     "gpuP90": 22.69,
+     "samples": 182,
+     "calls": 66
+    },
+    "parts": {
+     "gpuMedian": 20.33,
+     "gpuP90": 21.69,
+     "samples": 184,
+     "calls": 66
+    },
+    "all": {
+     "gpuMedian": 20.78,
+     "gpuP90": 21.5,
+     "samples": 180,
+     "calls": 68
+    }
+   },
+   "errors": []
+  },
+  {
+   "name": "phone",
+   "run": 2,
+   "started": true,
+   "setup": true,
+   "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A788) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+   "states": {
+    "wave": {
+     "gpuMedian": 20.34,
+     "gpuP90": 22.26,
+     "samples": 184,
+     "calls": 66
+    },
+    "disc": {
+     "gpuMedian": 21.42,
+     "gpuP90": 23.46,
+     "samples": 175,
+     "calls": 66
+    },
+    "parts": {
+     "gpuMedian": 21.22,
+     "gpuP90": 23.34,
+     "samples": 174,
+     "calls": 66
+    },
+    "all": {
+     "gpuMedian": 22.33,
+     "gpuP90": 24.76,
+     "samples": 165,
+     "calls": 68
+    },
+    "base": {
+     "gpuMedian": 21.83,
+     "gpuP90": 25.02,
+     "samples": 168,
+     "calls": 65
+    }
+   },
+   "errors": []
+  },
+  {
+   "name": "phone",
+   "run": 3,
+   "started": true,
+   "setup": true,
+   "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A788) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+   "states": {
+    "disc": {
+     "gpuMedian": 21.27,
+     "gpuP90": 23.88,
+     "samples": 169,
+     "calls": 66
+    },
+    "parts": {
+     "gpuMedian": 20.83,
+     "gpuP90": 23.16,
+     "samples": 180,
+     "calls": 66
+    },
+    "all": {
+     "gpuMedian": 21.03,
+     "gpuP90": 23.06,
+     "samples": 179,
+     "calls": 68
+    },
+    "base": {
+     "gpuMedian": 20.57,
+     "gpuP90": 22.86,
+     "samples": 181,
+     "calls": 65
+    },
+    "wave": {
+     "gpuMedian": 20.37,
+     "gpuP90": 22.84,
+     "samples": 186,
+     "calls": 66
+    }
+   },
+   "errors": []
+  }
+ ]
+}

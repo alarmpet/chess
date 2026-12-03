@@ -1,0 +1,31 @@
+{
+  "results": [
+    {
+      "key": "mate",
+      "viewport": "1280x800",
+      "san": "Qh4#",
+      "mark": {
+        "kind": "mate",
+        "x": 0.17,
+        "z": 1.1900000000000002,
+        "yaw": 0,
+        "still": false,
+        "life": 1.16
+      },
+      "instances": 1,
+      "peak": 77,
+      "visibleAge": 0.11179999999981374,
+      "startToSampleMs": 1892,
+      "sound": [
+        "mate"
+      ],
+      "schedules": 9,
+      "rewardsDuringMate": "none",
+      "resultTitle": "체크메이트",
+      "replay": true,
+      "rewardsAfterDismiss": "block"
+    }
+  ],
+  "errors": [],
+  "graphicsErrors": []
+}

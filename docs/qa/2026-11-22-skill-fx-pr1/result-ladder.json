@@ -1,0 +1,26 @@
+{
+ "games": 300,
+ "perGame": {
+  "capture": 2.94,
+  "gem": 0,
+  "streak": 0.73,
+  "matchPoint": 1.61,
+  "finisher": 0.98
+ },
+ "midPeaks": {
+  "mean": 2.34,
+  "median": 2,
+  "p10": 1,
+  "p90": 4
+ },
+ "gamesWithFinisher": 293,
+ "maxFinisherPerGame": 1,
+ "finisherBy": {
+  "b": 48,
+  "n": 60,
+  "p": 24,
+  "q": 128,
+  "r": 29,
+  "k": 4
+ }
+}

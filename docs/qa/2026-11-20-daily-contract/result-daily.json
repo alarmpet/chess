@@ -1,0 +1,293 @@
+{
+ "url": "http://localhost:3000/",
+ "at": "2026-11-22T12:33:17.623Z",
+ "key": "2026-11-22",
+ "set": "j-q",
+ "fixturePlies": 57,
+ "pass": 18,
+ "total": 18,
+ "rows": [
+  {
+   "item": "desk 메뉴에서 연다",
+   "want": "📅 오늘의 계약 단추 → 오늘(2026-11-22)의 세트 j-q · 상대 칸 고정 · 다시 돌리기 없음 · 걸기 없음 · HUD 에 「오늘의 계약」",
+   "got": {
+    "started": {
+     "ok": true,
+     "there": true,
+     "menu": true,
+     "real": true,
+     "reelDone": true
+    },
+    "state": {
+     "key": "2026-11-22",
+     "active": null,
+     "done": false,
+     "streak": 0,
+     "best": 0,
+     "today": null,
+     "set": "j-q"
+    },
+    "daily": "2026-11-22",
+    "set": "j-q",
+    "rung": 2,
+    "offered": false,
+    "choosing": false,
+    "wagerOpen": false,
+    "hud": true
+   },
+   "ok": true
+  },
+  {
+   "item": "desk 같은 수에는 같은 수",
+   "want": "세 차례(6반수)를 두 번 뒀을 때 기보가 같다 · 앞 기기와도 같다",
+   "got": {
+    "first": "b1a3 g8f6 a3b1 d7d5 b1a3 c8e6",
+    "second": "b1a3 g8f6 a3b1 d7d5 b1a3 c8e6",
+    "other": null
+   },
+   "ok": true
+  },
+  {
+   "item": "desk 무르지 않는다",
+   "want": "오늘의 계약에서는 되돌리기가 먹지 않는다(6반수 그대로)",
+   "got": {
+    "took": false,
+    "plies": 6
+   },
+   "ok": true
+  },
+  {
+   "item": "desk 이어 하기",
+   "want": "다시 접속해도 같은 날의 판(날짜 열쇠 · 사다리 칸 1 이어도 상대는 고정 칸)",
+   "got": {
+    "daily": "2026-11-22",
+    "rung": 2,
+    "storeRung": 1,
+    "set": "j-q"
+   },
+   "ok": true
+  },
+  {
+   "item": "desk 결과 상자",
+   "want": "왕관 완성 → 📅 오늘의 계약 11/22 · 🔥 2일째 · 칸 줄(여덟 칸씩, 끝은 👑) · 단추 높이 40 이상 · 화면 안 · 드로우콜 100 이하",
+   "got": {
+    "ended": true,
+    "end": {
+     "result": "win",
+     "reason": "contract",
+     "daily": {
+      "first": true,
+      "streak": 2
+     }
+    },
+    "box": {
+     "head": "📅 오늘의 계약 11/22 · 🔥 2일째",
+     "rows": [
+      8,
+      8,
+      8,
+      5
+     ],
+     "cells": "⬜⬜⬜⬜🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜🟨⬜⬜🟨⬜🟨⬜⬜⬜⬜🟨⬜⬜🟨👑",
+     "inside": true,
+     "btnH": 40
+    },
+    "calls": 57
+   },
+   "ok": true
+  },
+  {
+   "item": "desk 저장",
+   "want": "그날의 기록이 남고 연속 2일 · 사다리 칸은 그대로(1 — 이겨도 오르지 않는다) · 이어 하기 기록은 지워짐",
+   "got": {
+    "today": {
+     "key": "2026-11-22",
+     "set": "j-q",
+     "result": "win",
+     "reason": "contract",
+     "plies": 57,
+     "turns": 29,
+     "hits": 1,
+     "cells": "⬜⬜⬜⬜🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜🟨⬜⬜🟨⬜🟨⬜⬜⬜⬜🟨⬜⬜🟨👑"
+    },
+    "streak": 2,
+    "rung": 1,
+    "resume": null
+   },
+   "ok": true
+  },
+  {
+   "item": "desk 공유",
+   "want": "단추를 진짜로 눌러 글이 나간다 · 글 = 「승 · 왕관 완성 · 29차례 · 🔥2일」 + 칸 줄 · 주소와 이름 없음",
+   "got": {
+    "pressed": true,
+    "cover": null,
+    "label": "✅ 복사했어요 — 붙여 넣어 보내세요",
+    "how": "copy",
+    "text": "WILD CROWN 오늘의 계약 11/22\n승 · 왕관 완성 · 29차례 · 🔥2일\n⬜⬜⬜⬜🟨⬜⬜⬜\n⬜⬜⬜⬜⬜⬜🟨⬜\n⬜🟨⬜🟨⬜⬜⬜⬜\n🟨⬜⬜🟨👑"
+   },
+   "ok": true
+  },
+  {
+   "item": "desk 다시 두면 연습",
+   "want": "메뉴 상태가 「오늘 뒀음」 · 결과 상자에 「연습」 · 기록과 연속 일수는 그대로",
+   "got": {
+    "done": true,
+    "streak": 2,
+    "again": {
+     "head": "📅 오늘의 계약 11/22 · 🔥 2일째 · 연습(기록은 첫 판)",
+     "first": false,
+     "streak": 2
+    }
+   },
+   "ok": true
+  },
+  {
+   "item": "desk 오류 없음",
+   "want": "페이지 예외 0",
+   "got": [],
+   "ok": true
+  },
+  {
+   "item": "phone 메뉴에서 연다",
+   "want": "📅 오늘의 계약 단추 → 오늘(2026-11-22)의 세트 j-q · 상대 칸 고정 · 다시 돌리기 없음 · 걸기 없음 · HUD 에 「오늘의 계약」",
+   "got": {
+    "started": {
+     "ok": true,
+     "there": true,
+     "menu": true,
+     "real": true,
+     "reelDone": true
+    },
+    "state": {
+     "key": "2026-11-22",
+     "active": null,
+     "done": false,
+     "streak": 0,
+     "best": 0,
+     "today": null,
+     "set": "j-q"
+    },
+    "daily": "2026-11-22",
+    "set": "j-q",
+    "rung": 2,
+    "offered": false,
+    "choosing": false,
+    "wagerOpen": false,
+    "hud": true
+   },
+   "ok": true
+  },
+  {
+   "item": "phone 같은 수에는 같은 수",
+   "want": "세 차례(6반수)를 두 번 뒀을 때 기보가 같다 · 앞 기기와도 같다",
+   "got": {
+    "first": "b1a3 g8f6 a3b1 d7d5 b1a3 c8e6",
+    "second": "b1a3 g8f6 a3b1 d7d5 b1a3 c8e6",
+    "other": "b1a3 g8f6 a3b1 d7d5 b1a3 c8e6"
+   },
+   "ok": true
+  },
+  {
+   "item": "phone 무르지 않는다",
+   "want": "오늘의 계약에서는 되돌리기가 먹지 않는다(6반수 그대로)",
+   "got": {
+    "took": false,
+    "plies": 6
+   },
+   "ok": true
+  },
+  {
+   "item": "phone 이어 하기",
+   "want": "다시 접속해도 같은 날의 판(날짜 열쇠 · 사다리 칸 1 이어도 상대는 고정 칸)",
+   "got": {
+    "daily": "2026-11-22",
+    "rung": 2,
+    "storeRung": 1,
+    "set": "j-q"
+   },
+   "ok": true
+  },
+  {
+   "item": "phone 결과 상자",
+   "want": "왕관 완성 → 📅 오늘의 계약 11/22 · 🔥 2일째 · 칸 줄(여덟 칸씩, 끝은 👑) · 단추 높이 40 이상 · 화면 안 · 드로우콜 100 이하",
+   "got": {
+    "ended": true,
+    "end": {
+     "result": "win",
+     "reason": "contract",
+     "daily": {
+      "first": true,
+      "streak": 2
+     }
+    },
+    "box": {
+     "head": "📅 오늘의 계약 11/22 · 🔥 2일째",
+     "rows": [
+      8,
+      8,
+      8,
+      5
+     ],
+     "cells": "⬜⬜⬜⬜🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜🟨⬜⬜🟨⬜🟨⬜⬜⬜⬜🟨⬜⬜🟨👑",
+     "inside": true,
+     "btnH": 40
+    },
+    "calls": 55
+   },
+   "ok": true
+  },
+  {
+   "item": "phone 저장",
+   "want": "그날의 기록이 남고 연속 2일 · 사다리 칸은 그대로(1 — 이겨도 오르지 않는다) · 이어 하기 기록은 지워짐",
+   "got": {
+    "today": {
+     "key": "2026-11-22",
+     "set": "j-q",
+     "result": "win",
+     "reason": "contract",
+     "plies": 57,
+     "turns": 29,
+     "hits": 1,
+     "cells": "⬜⬜⬜⬜🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜🟨⬜⬜🟨⬜🟨⬜⬜⬜⬜🟨⬜⬜🟨👑"
+    },
+    "streak": 2,
+    "rung": 1,
+    "resume": null
+   },
+   "ok": true
+  },
+  {
+   "item": "phone 공유",
+   "want": "단추를 진짜로 눌러 글이 나간다 · 글 = 「승 · 왕관 완성 · 29차례 · 🔥2일」 + 칸 줄 · 주소와 이름 없음",
+   "got": {
+    "pressed": true,
+    "cover": null,
+    "label": "✅ 보냈어요",
+    "how": "share",
+    "text": "WILD CROWN 오늘의 계약 11/22\n승 · 왕관 완성 · 29차례 · 🔥2일\n⬜⬜⬜⬜🟨⬜⬜⬜\n⬜⬜⬜⬜⬜⬜🟨⬜\n⬜🟨⬜🟨⬜⬜⬜⬜\n🟨⬜⬜🟨👑"
+   },
+   "ok": true
+  },
+  {
+   "item": "phone 다시 두면 연습",
+   "want": "메뉴 상태가 「오늘 뒀음」 · 결과 상자에 「연습」 · 기록과 연속 일수는 그대로",
+   "got": {
+    "done": true,
+    "streak": 2,
+    "again": {
+     "head": "📅 오늘의 계약 11/22 · 🔥 2일째 · 연습(기록은 첫 판)",
+     "first": false,
+     "streak": 2
+    }
+   },
+   "ok": true
+  },
+  {
+   "item": "phone 오류 없음",
+   "want": "페이지 예외 0",
+   "got": [],
+   "ok": true
+  }
+ ]
+}

@@ -1,0 +1,229 @@
+{
+ "args": {
+  "games": 200,
+  "seed": 12030
+ },
+ "playSec": 114,
+ "results": {
+  "before": {
+   "first": {
+    "cardUncommon": 1,
+    "cardRare": 1,
+    "cardHero": 17,
+    "workerUncommon": null,
+    "workerRare": null,
+    "workerHero": null
+   },
+   "stageAt": {},
+   "builtAt": {},
+   "series": [
+    {
+     "n": 1,
+     "games": 0,
+     "coins": 20,
+     "built": 1,
+     "ready": 0,
+     "workers": 0,
+     "stage": "오두막 섬"
+    },
+    {
+     "n": 5,
+     "games": 0,
+     "coins": 60,
+     "built": 1,
+     "ready": 0,
+     "workers": 0,
+     "stage": "오두막 섬"
+    },
+    {
+     "n": 10,
+     "games": 0,
+     "coins": 128,
+     "built": 1,
+     "ready": 0,
+     "workers": 0,
+     "stage": "오두막 섬"
+    },
+    {
+     "n": 20,
+     "games": 0,
+     "coins": 304,
+     "built": 1,
+     "ready": 0,
+     "workers": 0,
+     "stage": "오두막 섬"
+    },
+    {
+     "n": 30,
+     "games": 0,
+     "coins": 526,
+     "built": 1,
+     "ready": 0,
+     "workers": 0,
+     "stage": "오두막 섬"
+    },
+    {
+     "n": 50,
+     "games": 0,
+     "coins": 880,
+     "built": 1,
+     "ready": 0,
+     "workers": 0,
+     "stage": "오두막 섬"
+    },
+    {
+     "n": 100,
+     "games": 0,
+     "coins": 1848,
+     "built": 1,
+     "ready": 0,
+     "workers": 0,
+     "stage": "오두막 섬"
+    },
+    {
+     "n": 150,
+     "games": 0,
+     "coins": 2716,
+     "built": 1,
+     "ready": 0,
+     "workers": 0,
+     "stage": "오두막 섬"
+    },
+    {
+     "n": 200,
+     "games": 0,
+     "coins": 3694,
+     "built": 1,
+     "ready": 0,
+     "workers": 0,
+     "stage": "오두막 섬"
+    }
+   ],
+   "end": {
+    "games": 0,
+    "coins": 3694,
+    "ready": 0,
+    "stage": "오두막 섬"
+   }
+  },
+  "after": {
+   "first": {
+    "cardUncommon": 1,
+    "cardRare": 1,
+    "cardHero": 17,
+    "workerUncommon": 2,
+    "workerRare": 2,
+    "workerHero": 17
+   },
+   "stageAt": {
+    "village": 12,
+    "town": 20,
+    "kingdom": 30
+   },
+   "builtAt": {
+    "1": 2,
+    "2": 3,
+    "3": 7,
+    "4": 12,
+    "5": 15,
+    "6": 20,
+    "7": 25,
+    "8": 30
+   },
+   "series": [
+    {
+     "n": 1,
+     "games": 1,
+     "coins": 20,
+     "built": 1,
+     "ready": 0,
+     "workers": 0,
+     "stage": "오두막 섬"
+    },
+    {
+     "n": 5,
+     "games": 5,
+     "coins": 30,
+     "built": 2,
+     "ready": 2,
+     "workers": 2,
+     "stage": "오두막 섬"
+    },
+    {
+     "n": 10,
+     "games": 10,
+     "coins": 58,
+     "built": 3,
+     "ready": 3,
+     "workers": 3,
+     "stage": "오두막 섬"
+    },
+    {
+     "n": 20,
+     "games": 20,
+     "coins": 62,
+     "built": 6,
+     "ready": 6,
+     "workers": 6,
+     "stage": "읍"
+    },
+    {
+     "n": 30,
+     "games": 30,
+     "coins": 58,
+     "built": 8,
+     "ready": 8,
+     "workers": 8,
+     "stage": "왕국"
+    },
+    {
+     "n": 50,
+     "games": 50,
+     "coins": 764,
+     "built": 8,
+     "ready": 8,
+     "workers": 8,
+     "stage": "왕국"
+    },
+    {
+     "n": 100,
+     "games": 100,
+     "coins": 2806,
+     "built": 8,
+     "ready": 8,
+     "workers": 8,
+     "stage": "왕국"
+    },
+    {
+     "n": 150,
+     "games": 150,
+     "coins": 4074,
+     "built": 8,
+     "ready": 8,
+     "workers": 8,
+     "stage": "왕국"
+    },
+    {
+     "n": 200,
+     "games": 200,
+     "coins": 5452,
+     "built": 8,
+     "ready": 8,
+     "workers": 8,
+     "stage": "왕국"
+    }
+   ],
+   "end": {
+    "games": 200,
+    "coins": 5452,
+    "ready": 8,
+    "stage": "왕국"
+   }
+  },
+  "games": {
+   "loss": 101,
+   "win": 97,
+   "draw": 2
+  }
+ }
+}

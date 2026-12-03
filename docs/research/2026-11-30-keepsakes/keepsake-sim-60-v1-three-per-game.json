@@ -1,0 +1,52 @@
+{
+ "at": "2026-11-30T03:40:54.695Z",
+ "games": 60,
+ "seed0": 11300,
+ "keepMax": 16,
+ "pliesMedian": 24,
+ "empty": {
+  "perGameMedian": 2,
+  "zeroGames": 3,
+  "captureGames": 57,
+  "placed": 133,
+  "kinds": {
+   "b": 29,
+   "n": 45,
+   "p": 45,
+   "q": 12,
+   "r": 2
+  },
+  "shiftedRate": 0.56,
+  "firstFullAtGame": 7,
+  "afterGames": {
+   "1": 2,
+   "3": 7,
+   "5": 13,
+   "10": 25
+  },
+  "gone": 117
+ },
+ "built8": {
+  "perGameMedian": 2,
+  "zeroGames": 3,
+  "captureGames": 57,
+  "placed": 133,
+  "kinds": {
+   "b": 29,
+   "n": 45,
+   "p": 45,
+   "q": 12,
+   "r": 2
+  },
+  "shiftedRate": 0.68,
+  "firstFullAtGame": 7,
+  "afterGames": {
+   "1": 2,
+   "3": 7,
+   "5": 13,
+   "10": 25
+  },
+  "gone": 117
+ },
+ "seconds": 23
+}

@@ -1,0 +1,231 @@
+{
+ "mode": "hill2b:20",
+ "seed": 9300,
+ "games": 40,
+ "rows": [
+  {
+   "id": "p2bq",
+   "games": 40,
+   "white": 13,
+   "black": 27,
+   "draw": 0,
+   "drawShare": 0,
+   "whiteShare": 0.33,
+   "contractShare": 0.95,
+   "both": 0,
+   "byTide": 0,
+   "reasons": {
+    "contract": 38,
+    "checkmate": 2
+   },
+   "plies": {
+    "median": 24,
+    "p90": 38
+   },
+   "swept": 0,
+   "hill": {
+    "dropped": 0,
+    "won": 0,
+    "white": 0,
+    "timeout": 0,
+    "plies": null,
+    "holders": {}
+   },
+   "sec": 147
+  },
+  {
+   "id": "nbr",
+   "games": 40,
+   "white": 21,
+   "black": 18,
+   "draw": 1,
+   "drawShare": 0.03,
+   "whiteShare": 0.54,
+   "contractShare": 0.97,
+   "both": 0,
+   "byTide": 0,
+   "reasons": {
+    "contract": 39,
+    "threefold": 1
+   },
+   "plies": {
+    "median": 23,
+    "p90": 38
+   },
+   "swept": 0,
+   "hill": {
+    "dropped": 1,
+    "won": 0,
+    "white": 0,
+    "timeout": 0,
+    "plies": null,
+    "holders": {}
+   },
+   "sec": 148
+  },
+  {
+   "id": "j-p3",
+   "games": 40,
+   "white": 21,
+   "black": 19,
+   "draw": 0,
+   "drawShare": 0,
+   "whiteShare": 0.53,
+   "contractShare": 1,
+   "both": 0,
+   "byTide": 0,
+   "reasons": {
+    "contract": 40
+   },
+   "plies": {
+    "median": 24,
+    "p90": 31
+   },
+   "swept": 0,
+   "hill": {
+    "dropped": 0,
+    "won": 0,
+    "white": 0,
+    "timeout": 0,
+    "plies": null,
+    "holders": {}
+   },
+   "sec": 139
+  },
+  {
+   "id": "j-n",
+   "games": 40,
+   "white": 28,
+   "black": 11,
+   "draw": 1,
+   "drawShare": 0.03,
+   "whiteShare": 0.72,
+   "contractShare": 0.97,
+   "both": 0,
+   "byTide": 0,
+   "reasons": {
+    "contract": 39,
+    "hill-timeout": 1
+   },
+   "plies": {
+    "median": 14,
+    "p90": 29
+   },
+   "swept": 0,
+   "hill": {
+    "dropped": 1,
+    "won": 0,
+    "white": 0,
+    "timeout": 1,
+    "plies": null,
+    "holders": {}
+   },
+   "sec": 50
+  },
+  {
+   "id": "j-b",
+   "games": 40,
+   "white": 21,
+   "black": 18,
+   "draw": 1,
+   "drawShare": 0.03,
+   "whiteShare": 0.54,
+   "contractShare": 0.93,
+   "both": 0,
+   "byTide": 0,
+   "reasons": {
+    "contract": 37,
+    "hill-timeout": 1,
+    "hill": 1,
+    "checkmate": 1
+   },
+   "plies": {
+    "median": 25,
+    "p90": 53
+   },
+   "swept": 0,
+   "hill": {
+    "dropped": 5,
+    "won": 1,
+    "white": 1,
+    "timeout": 1,
+    "plies": 4,
+    "holders": {
+     "n": 1
+    }
+   },
+   "sec": 110
+  },
+  {
+   "id": "j-r",
+   "games": 40,
+   "white": 22,
+   "black": 16,
+   "draw": 2,
+   "drawShare": 0.05,
+   "whiteShare": 0.58,
+   "contractShare": 0.82,
+   "both": 0,
+   "byTide": 0,
+   "reasons": {
+    "contract": 33,
+    "hill": 5,
+    "hill-timeout": 2
+   },
+   "plies": {
+    "median": 41,
+    "p90": 59
+   },
+   "swept": 0,
+   "hill": {
+    "dropped": 14,
+    "won": 5,
+    "white": 3,
+    "timeout": 2,
+    "plies": 6,
+    "holders": {
+     "r": 2,
+     "p": 2,
+     "q": 1
+    }
+   },
+   "sec": 165
+  },
+  {
+   "id": "j-q",
+   "games": 40,
+   "white": 21,
+   "black": 9,
+   "draw": 10,
+   "drawShare": 0.25,
+   "whiteShare": 0.7,
+   "contractShare": 0.55,
+   "both": 0,
+   "byTide": 0,
+   "reasons": {
+    "contract": 22,
+    "checkmate": 5,
+    "hill": 3,
+    "hill-timeout": 10
+   },
+   "plies": {
+    "median": 49,
+    "p90": 68
+   },
+   "swept": 0,
+   "hill": {
+    "dropped": 29,
+    "won": 3,
+    "white": 1,
+    "timeout": 10,
+    "plies": 7,
+    "holders": {
+     "b": 1,
+     "r": 1,
+     "q": 1
+    }
+   },
+   "sec": 160
+  }
+ ]
+}

@@ -1,0 +1,42 @@
+[
+ {
+  "name": "a1-first-visit-4s",
+  "title": "첫 접속, 판이 뜬 지 약 4초",
+  "lines": 46
+ },
+ {
+  "name": "a2-first-visit-10s",
+  "title": "첫 접속, 약 10초(아무것도 누르지 않았다)",
+  "lines": 46
+ },
+ {
+  "name": "a3-first-visit-after-lever",
+  "title": "첫 접속, 화면의 레버를 당긴 뒤 약 7초",
+  "lines": 16
+ },
+ {
+  "name": "a4-first-visit-later",
+  "title": "첫 접속, 그 뒤 약 9초",
+  "lines": 16
+ },
+ {
+  "name": "b1-classic-start",
+  "title": "둘째 방식, 판이 뜬 지 약 4초",
+  "lines": 3
+ },
+ {
+  "name": "c1-third-intro",
+  "title": "셋째 방식, 열자마자 약 1.5초",
+  "lines": 11
+ },
+ {
+  "name": "c2-third-board",
+  "title": "셋째 방식, 판이 보인 직후",
+  "lines": 8
+ },
+ {
+  "name": "c3-third-after-capture",
+  "title": "셋째 방식, 말 하나가 잡힌 직후",
+  "lines": 12
+ }
+]

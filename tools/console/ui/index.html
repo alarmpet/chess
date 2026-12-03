@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WILD CROWN 운영 콘솔</title>
+<style>
+:root{ --bg:#f4f1ea; --panel:#fff; --line:#e4dfd3; --ink:#1c2422; --ink2:#55605c; --ink3:#8c9591; --side:#17302f; --side-ink:#f3ead6; --side-ink2:#9fb3ad;
+  --ok:#17854a; --ok-bg:#e6f6ec; --warn:#b26a00; --warn-bg:#fff3d9; --block:#c0392b; --block-bg:#fde8e4; --idle:#7b8581; --idle-bg:#eef0ee; --gold:#c9963b; }
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --bg:#121a19; --panel:#1a2524; --line:#2b3a38; --ink:#eef2ee; --ink2:#b3beb9; --ink3:#7f8b87; --side:#0d1716; --ok-bg:#12301f; --warn-bg:#3a2c0c; --block-bg:#3b1712; --idle-bg:#222d2b; } }
+:root[data-theme="dark"]{ --bg:#121a19; --panel:#1a2524; --line:#2b3a38; --ink:#eef2ee; --ink2:#b3beb9; --ink3:#7f8b87; --side:#0d1716; --ok-bg:#12301f; --warn-bg:#3a2c0c; --block-bg:#3b1712; --idle-bg:#222d2b; }
+*{ box-sizing:border-box; } body{ margin:0; background:var(--bg); color:var(--ink); font:14px/1.5 'Malgun Gothic', system-ui, sans-serif; display:flex; min-height:100vh; }
+nav{ width:190px; flex:none; background:var(--side); color:var(--side-ink); padding:18px 12px; display:flex; flex-direction:column; gap:4px; position:sticky; top:0; height:100vh; }
+nav h1{ font-size:15px; margin:0 6px 2px; letter-spacing:.08em; } nav small{ margin:0 6px 14px; color:var(--side-ink2); font-size:11px; }
+nav button{ all:unset; cursor:pointer; padding:9px 10px; border-radius:9px; color:var(--side-ink2); font-weight:700; display:flex; justify-content:space-between; }
+nav button.on{ background:rgba(255,255,255,.1); color:var(--side-ink); } nav button:focus-visible{ outline:2px solid var(--gold); }
+nav .badge{ background:var(--gold); color:#221; border-radius:999px; padding:0 7px; font-size:11px; }
+nav .foot{ margin-top:auto; font-size:11px; color:var(--side-ink2); padding:0 6px; }
+main{ flex:1; padding:22px 26px 60px; min-width:0; } section{ display:none; } section.on{ display:block; }
+h2{ font-size:19px; margin:0 0 4px; } .sub{ color:var(--ink2); margin:0 0 16px; }
+.grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:12px; }
+.card{ background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:13px 15px; }
+.card h3{ margin:0 0 4px; font-size:13px; color:var(--ink2); font-weight:700; } .big{ font-size:22px; font-weight:800; line-height:1.25; } .note{ color:var(--ink2); font-size:12px; }
+.pill{ display:inline-block; padding:1px 9px; border-radius:999px; font-size:11px; font-weight:800; }
+.ok{ background:var(--ok-bg); color:var(--ok); } .warn{ background:var(--warn-bg); color:var(--warn); } .block{ background:var(--block-bg); color:var(--block); } .idle{ background:var(--idle-bg); color:var(--idle); }
+.banner{ border-radius:12px; padding:10px 14px; margin:0 0 14px; font-weight:700; } .banner div{ font-weight:500; }
+table{ width:100%; border-collapse:collapse; } th,td{ text-align:left; padding:7px 8px; border-bottom:1px solid var(--line); vertical-align:top; } th{ color:var(--ink3); font-size:12px; font-weight:700; }
+button.act{ cursor:pointer; border:1px solid var(--line); background:var(--panel); color:var(--ink); border-radius:9px; padding:6px 12px; font:inherit; font-weight:700; }
+button.act:hover{ border-color:var(--gold); } button.act:disabled{ opacity:.5; cursor:default; } button.primary{ background:var(--side); color:var(--side-ink); border-color:var(--side); }
+.team{ margin:0 0 16px; } .team h3{ margin:0 0 2px; font-size:15px; } .roles{ display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:10px; margin-top:8px; }
+.role{ cursor:pointer; text-align:left; font:inherit; color:inherit; } .role.sel{ border-color:var(--gold); box-shadow:0 0 0 2px rgba(201,150,59,.25); } .role b{ display:block; }
+.shots{ display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:8px; } .shots a{ display:block; border:1px solid var(--line); border-radius:10px; overflow:hidden; background:var(--panel); } .shots img{ width:100%; height:100px; object-fit:cover; display:block; }
+.shots span{ display:block; font-size:10px; padding:3px 6px; color:var(--ink3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+textarea{ width:100%; min-height:54px; border:1px solid var(--line); border-radius:9px; padding:7px 9px; font:inherit; background:var(--panel); color:var(--ink); }
+pre{ background:#10201f; color:#e8efe9; border-radius:10px; padding:10px 12px; overflow:auto; max-height:320px; font-size:12px; white-space:pre-wrap; }
+code{ background:var(--idle-bg); padding:1px 5px; border-radius:5px; font-size:12px; } .row{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; } .mt{ margin-top:14px; }
+@media (max-width:760px){ body{ flex-direction:column; } nav{ width:auto; height:auto; position:static; flex-direction:row; flex-wrap:wrap; padding:10px; } nav h1,nav small,nav .foot{ display:none; } main{ padding:14px; } }
+</style>
+</head>
+<body>
+<nav>
+  <h1>WILD CROWN</h1><small>운영 콘솔 · 이 PC 에서만</small>
+  <button data-tab="home" class="on">홈</button>
+  <button data-tab="org">조직도</button>
+  <button data-tab="approvals">결재함 <span class="badge" id="n-approvals" hidden></span></button>
+  <button data-tab="log">일지</button>
+  <button data-tab="rules">규칙 · 저장 · DB</button>
+  <div class="foot" id="foot"></div>
+</nav>
+<main>
+  <section id="home" class="on"></section>
+  <section id="org"></section>
+  <section id="approvals"></section>
+  <section id="log"></section>
+  <section id="rules"></section>
+</main>
+<script>
+const TOKEN = '__TOKEN__';
+let S = null, sel = null, logOf = null;
+// 글자는 전부 textContent 로 넣는다(문서 · 커밋 글이 그대로 화면에 실행되지 않게)
+const h = (tag, attrs = {}, ...kids) => { const n = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === 'class') n.className = v; else if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else if (v !== false && v != null) n.setAttribute(k, v === true ? '' : v); } for (const kid of kids.flat()) if (kid != null && kid !== false) n.append(kid.nodeType ? kid : document.createTextNode(String(kid))); return n; };
+const ago = (iso) => { if (!iso) return '—'; const m = Math.round((Date.now() - new Date(iso)) / 60000); return m < 1 ? '방금' : m < 60 ? `${m}분 전` : m < 1440 ? `${Math.round(m / 60)}시간 전` : `${Math.round(m / 1440)}일 전`; };
+const LABEL = { ok: '정상', warn: '주의', block: '막힘', idle: '재지 않음' };
+const pill = (state, text) => h('span', { class: `pill ${state}` }, text || LABEL[state]);
+const post = (path, body) => fetch(path, { method: 'POST', headers: { 'content-type': 'application/json', 'x-console-token': TOKEN }, body: JSON.stringify(body) }).then((r) => r.json());
+const gateState = (g) => (g.running ? 'warn' : !g.last ? 'idle' : !g.last.ok ? 'block' : g.stale ? 'warn' : 'ok');
+const gateNote = (g) => (g.running ? '도는 중…' : !g.last ? '재지 않았다' : `${g.last.summary || (g.last.ok ? '통과' : '실패')}`);
+
+function gateCard(id) {
+  const g = S.gates[id];
+  return h('div', { class: 'card' }, h('h3', {}, g.name, ' ', pill(gateState(g), g.running ? '도는 중' : !g.last ? '재지 않음' : !g.last.ok ? '실패' : g.stale ? '예전 결과' : '통과')),
+    h('div', { class: 'note' }, gateNote(g)), h('div', { class: 'note' }, g.last ? `${ago(g.last.at)} · ${g.last.seconds}초 · 커밋 ${g.last.head}${g.last.dirty ? ' + 미커밋' : ''}` : g.about),
+    h('div', { class: 'row mt' }, h('button', { class: 'act', disabled: Boolean(S.running), onclick: () => run(id) }, g.gpu ? '돌리기(GPU)' : '돌리기'), g.last ? h('button', { class: 'act', onclick: () => showLog(id) }, '기록') : null));
+}
+async function run(id) { const r = await post('/api/action', { id }); if (!r.ok) alert(r.why); await load(); }
+async function showLog(id) { logOf = id; const t = await fetch(`/api/log?id=${id}`).then((r) => r.text()); document.getElementById('logbox')?.replaceChildren(h('h3', {}, `${S.gates[id].name} — 마지막 기록`), h('pre', {}, t)); }
+
+function renderHome() {
+  const g = S.git, v = S.gpu.vram;
+  const kpi = (title, big, note, state) => h('div', { class: 'card' }, h('h3', {}, title, state ? ' ' : '', state ? pill(state) : null), h('div', { class: 'big' }, big), h('div', { class: 'note' }, note));
+  const pending = S.approvals.filter((a) => !a.decided);
+  return [h('h2', {}, '지금'), h('p', { class: 'sub' }, `${g.branch} · ${g.head} · 읽은 때 ${new Date(S.generated).toLocaleTimeString('ko-KR')} · 손으로 적은 값은 없다 — 전부 저장소에서 읽었다.`),
+    S.blocks.length ? h('div', { class: 'banner block' }, `막힌 것 ${S.blocks.length}`, S.blocks.map((b) => h('div', {}, b))) : h('div', { class: 'banner ok' }, '막힌 것 없음(잰 범위에서)'),
+    h('div', { class: 'grid' },
+      kpi('작업 폴더', g.dirty ? `미커밋 ${g.dirty}` : '깨끗함', `바뀜 ${g.modified} · 새 파일 ${g.untracked}${g.ahead != null ? ` · 올리지 않은 커밋 ${g.ahead}` : ''}`, g.dirty ? 'warn' : 'ok'),
+      kpi('열린 항목', S.status.open, `STATUS.md ${S.status.lines}줄 · 닫은 것 ${S.status.done}`),
+      kpi('결재 대기', pending.length, `받은 「고쳐 줘」 ${S.inbox.length}건`, pending.length ? 'warn' : 'ok'),
+      kpi('GPU', v ? `${(v.used / 1024).toFixed(1)} / ${(v.total / 1024).toFixed(1)}GB` : '못 읽음', S.gpu.lock.held ? `「${S.gpu.lock.owner}」가 쓰는 중` : '락 없음', v ? (S.gpu.lock.held || v.free < 2000 ? 'warn' : 'ok') : 'idle'),
+      kpi('빌드(dist)', !S.dist.built ? '없음' : S.dist.staleMix ? '옛 빌드 섞임' : '깨끗함', S.dist.built ? `${ago(S.dist.builtAt)} 빌드` : 'npm run build', !S.dist.built ? 'idle' : S.dist.staleMix ? 'block' : 'ok'),
+      kpi('세 모델', S.agents ? Object.values(S.agents.versions).filter((x) => x.ok).length + ' / 4 CLI' : '점검 안 함', S.agents?.smoke ? `한 줄 답 ${Object.values(S.agents.smoke).filter((x) => x.ok).length}/3 · ${ago(S.agents.at)}` : '실제 답은 node tools/agents/health.mjs --smoke'),
+      kpi('열린 포트', Object.entries(S.ports).filter(([, p]) => p.open).map(([k]) => k).join(' · ') || '없음', Object.entries(S.ports).map(([k, p]) => `${k} ${p.port}${p.open ? ' ●' : ''}`).join('  ')),
+      kpi('랭크 DB', S.infra.d1.remote ? '원격 연결' : '로컬만', `마이그레이션 ${S.infra.d1.migrations} · 테이블 ${S.infra.d1.tables.length}`, S.infra.d1.remote ? 'ok' : 'block')),
+    h('h2', { class: 'mt' }, '검사'), h('p', { class: 'sub' }, '누르면 이 PC 에서 그 명령을 돌린다. 한 번에 하나. 결과는 그때의 커밋과 함께 남고, 커밋이 바뀌면 「예전 결과」로 보인다.'),
+    h('div', { class: 'grid' }, Object.keys(S.gates).map(gateCard)), h('div', { id: 'logbox', class: 'mt' }),
+    h('h2', { class: 'mt' }, '최근 화면 기록'), h('div', { class: 'shots' }, S.qa.shots.map((s) => h('a', { href: `/media/${s.path}`, target: '_blank', rel: 'noopener' }, h('img', { src: `/media/${s.path}`, loading: 'lazy', alt: '' }), h('span', {}, s.path.replace('docs/qa/', '')))))];
+}
+function renderOrg() {
+  const role = (r) => h('button', { class: `card role${sel === r.id ? ' sel' : ''}`, onclick: () => { sel = r.id; render(); } }, h('b', {}, r.name, ' ', pill(r.status.state)), h('span', { class: 'note' }, r.status.note));
+  const cur = S.org.teams.flatMap((t) => t.roles).find((r) => r.id === sel);
+  return [h('h2', {}, '조직도'), h('p', { class: 'sub' }, '사람이나 따로 도는 에이전트가 아니라 「맡은 일」이다. 상태는 각 일의 판정 함수가 저장소에서 읽은 것. 판정이 없는 일은 마지막 커밋 시각만 본다.'),
+    h('div', { class: 'card', style: 'margin-bottom:14px' }, h('b', {}, S.org.ceo.name), ` — ${S.org.ceo.does}`, h('br'), h('b', {}, S.org.chief.name), ` — ${S.org.chief.does}`),
+    S.org.teams.map((t) => h('div', { class: 'team' }, h('h3', {}, t.name), h('span', { class: 'note' }, t.does), h('div', { class: 'roles' }, t.roles.map(role)))),
+    cur ? h('div', { class: 'card' }, h('h3', {}, cur.name), h('table', {}, h('tbody', {},
+      h('tr', {}, h('th', {}, '하는 일'), h('td', {}, cur.does)), h('tr', {}, h('th', {}, '실제로 하는 것'), h('td', {}, cur.who)),
+      h('tr', {}, h('th', {}, '사는 곳'), h('td', {}, cur.where.map((w) => [h('code', {}, w), ' ']))), h('tr', {}, h('th', {}, '상태'), h('td', {}, pill(cur.status.state), ' ', cur.status.note)),
+      h('tr', {}, h('th', {}, '마지막 커밋'), h('td', {}, cur.last ? `${ago(cur.last)} (${cur.last.slice(0, 10)})` : '없음'))))) : h('p', { class: 'note' }, '일을 누르면 자세히 보인다.')];
+}
+function renderApprovals() {
+  const item = (a) => {
+    const note = h('textarea', { placeholder: '고쳐 줘: 무엇을 어떻게(다음 세션이 읽는다)' });
+    const decide = async (verdict) => { if (verdict === 'fix' && !note.value.trim()) { note.focus(); return; } await post('/api/decision', { item: a.id, verdict, fact: a.fact, title: a.title, note: note.value.trim() }); await load(); };
+    return h('div', { class: 'card', style: 'margin-bottom:10px' }, h('b', {}, a.title), ' ', a.decided ? pill(a.decided.verdict === 'ok' ? 'ok' : a.decided.verdict === 'fix' ? 'warn' : 'idle', a.decided.verdict === 'ok' ? '확인함' : a.decided.verdict === 'fix' ? '고쳐 달라고 함' : '나중에') : pill('warn', '결재 대기'),
+      h('div', { class: 'note' }, a.detail), a.decided?.note ? h('div', { class: 'note' }, `남긴 말: ${a.decided.note}`) : null,
+      h('div', { class: 'mt' }, note), h('div', { class: 'row', style: 'margin-top:8px' }, h('button', { class: 'act primary', onclick: () => decide('ok') }, '확인했어요'), h('button', { class: 'act', onclick: () => decide('fix') }, '고쳐 줘'), h('button', { class: 'act', onclick: () => decide('later') }, '나중에')));
+  };
+  return [h('h2', {}, '결재함'), h('p', { class: 'sub' }, '에이전트가 혼자 정하면 안 되는 것만 올라온다(커밋 · 푸시 · 밖으로 나가는 일 · 사람이 봐야 아는 것). 결재는 docs/console/decisions.jsonl 에 한 줄씩 쌓이고, 「고쳐 줘」는 다음 세션이 받은함으로 읽는다. 여기서 눌러도 커밋 · 배포는 일어나지 않는다.'),
+    S.approvals.map(item),
+    h('h2', { class: 'mt' }, `받은함 — 아직 반영하지 않은 「고쳐 줘」 ${S.inbox.length}`), S.inbox.length ? h('table', {}, h('tbody', {}, S.inbox.map((r) => h('tr', {}, h('td', {}, h('code', {}, r.id)), h('td', {}, r.title || r.item), h('td', {}, r.note), h('td', {}, ago(r.at)))))) : h('p', { class: 'note' }, '없음')];
+}
+function renderLog() {
+  return [h('h2', {}, '일지'), h('p', { class: 'sub' }, '커밋 · 화면 기록 · 세 모델 라운드를 저장소에서 읽은 그대로.'),
+    h('div', { class: 'card' }, h('h3', {}, '최근 커밋'), h('table', {}, h('tbody', {}, S.git.log.map((c) => h('tr', {}, h('td', {}, h('code', {}, c.h)), h('td', {}, c.s), h('td', { style: 'white-space:nowrap' }, ago(c.at))))))),
+    h('div', { class: 'card mt' }, h('h3', {}, `세 모델 라운드 — 모두 ${S.rounds.count}번`), h('table', {}, h('thead', {}, h('tr', {}, ['라운드', '답', '통합자 선판정', '인용', '틀린 인용(지금 파일 기준)'].map((x) => h('th', {}, x)))), h('tbody', {}, S.rounds.recent.map((r) => h('tr', {}, h('td', {}, r.name), h('td', {}, r.answers), h('td', {}, r.prior ? '있음' : '없음'), h('td', {}, r.citations), h('td', {}, r.bad ? pill('warn', r.bad) : pill('ok', '0'))))))),
+    h('div', { class: 'card mt' }, h('h3', {}, `화면 · 측정 기록 — 모두 ${S.qa.count}건`), h('table', {}, h('tbody', {}, S.qa.notes.map((n) => h('tr', {}, h('td', {}, h('code', {}, `docs/qa/${n.name}`)), h('td', {}, ago(n.at)))))))];
+}
+function renderRules() {
+  const sk = S.skills;
+  return [h('h2', {}, '규칙 · 저장 · DB'), h('p', { class: 'sub' }, '규칙의 정본은 CLAUDE.md 다. 여기는 소스에서 센 것만 보인다.'),
+    h('div', { class: 'card' }, h('h3', {}, `브라우저 저장 키 — 소스에서 찾은 ${S.infra.storageKeys.length}개`), h('div', {}, S.infra.storageKeys.map((k) => [h('code', {}, k), ' '])), h('div', { class: 'note mt' }, '검증으로 저장을 건드렸으면 시험 전으로 되돌린다(CLAUDE.md).')),
+    h('div', { class: 'card mt' }, h('h3', {}, '랭크 DB(Cloudflare D1)'), h('div', {}, S.infra.d1.remote ? pill('ok', '원격 연결') : pill('block', '원격 없음 — 로컬만'), ` 마이그레이션 ${S.infra.d1.migrations}개`), h('div', { class: 'mt' }, S.infra.d1.tables.map((t) => [h('code', {}, t), ' ']))),
+    h('div', { class: 'card mt' }, h('h3', {}, '스킬(이 PC 의 사용자 폴더)'), h('table', {}, h('tbody', {},
+      h('tr', {}, h('td', {}, '세 모델 라운드 절차'), h('td', {}, sk.triAgent ? pill('ok', '있음') : pill('block', '없음')), h('td', {}, '~/.claude/skills/tri-agent-review → 실행은 tools/agents/run-round.mjs')),
+      h('tr', {}, h('td', {}, '캐릭터 제작'), h('td', {}, sk.characterCanon ? pill('ok', '정본 정함') : sk.claudeCharacter && sk.codexCharacter ? pill('warn', '두 곳') : pill('ok', '한 곳')), h('td', {}, sk.characterCanon ? '정본 ~/.codex/skills/wild-crown-character-pipeline(말) · ~/.claude 쪽은 건물 · 소품 · 감시 요령' : '~/.claude(옛: make_biped.py) · ~/.codex(새: prepare_legend_piece.py)')),
+      h('tr', {}, h('td', {}, '브라우저'), h('td', {}, sk.egoBrowser ? pill('ok', '있음') : pill('idle', '없음')), h('td', {}, 'ego-browser(바깥 사이트) · 헤드리스 Chrome(검증 스크립트)'))))),
+    h('div', { class: 'card mt' }, h('h3', {}, '.env.local'), S.infra.envLocal ? '있다' : '없다', h('span', { class: 'note' }, ' — 콘솔은 이 파일을 읽지 않는다.'))];
+}
+const TABS = { home: renderHome, org: renderOrg, approvals: renderApprovals, log: renderLog, rules: renderRules };
+let tab = (location.hash || '#home').slice(1);
+function render() {
+  if (!S) return;
+  if (!TABS[tab]) tab = 'home';
+  for (const b of document.querySelectorAll('nav button')) b.classList.toggle('on', b.dataset.tab === tab);
+  for (const s of document.querySelectorAll('section')) s.classList.toggle('on', s.id === tab);
+  // 글을 쓰는 중에는 그 탭을 다시 그리지 않는다
+  const typing = document.activeElement?.tagName === 'TEXTAREA' && document.activeElement.value;
+  if (!typing) document.getElementById(tab).replaceChildren(...TABS[tab]().flat().filter(Boolean));
+  const n = S.approvals.filter((a) => !a.decided).length;
+  const badge = document.getElementById('n-approvals'); badge.hidden = !n; badge.textContent = n;
+  document.getElementById('foot').textContent = S.running ? `도는 중: ${S.gates[S.running.id].name}` : `갱신 ${new Date(S.generated).toLocaleTimeString('ko-KR')}`;
+  if (logOf && tab === 'home') showLog(logOf);
+}
+async function load() { try { S = await fetch('/api/state').then((r) => r.json()); render(); } catch (e) { document.getElementById('foot').textContent = '서버에 닿지 않는다'; } }
+for (const b of document.querySelectorAll('nav button')) b.addEventListener('click', () => { tab = b.dataset.tab; location.hash = tab; render(); });
+// 주소의 #탭 이 바뀌면 따라간다(뒤로 가기 · 붙여 넣은 주소)
+window.addEventListener('hashchange', () => { tab = (location.hash || '#home').slice(1); render(); });
+load(); setInterval(load, 8000);
+</script>
+</body>
+</html>

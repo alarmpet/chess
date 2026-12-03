@@ -1,0 +1,233 @@
+{
+ "at": "2026-11-24",
+ "ai": {
+  "level": "normal",
+  "slip": 0.08,
+  "blind": 0.1
+ },
+ "out": {
+  "K+3 메이트만 · 상한 60": {
+   "games": 300,
+   "plies": {
+    "p10": 51,
+    "median": 60,
+    "p90": 60
+   },
+   "myTurns": 30,
+   "firstCapture": 11,
+   "draw": 0.33,
+   "white": 0.537,
+   "ends": {
+    "limit": 251,
+    "mate": 49
+   },
+   "seconds": 72.7
+  },
+  "K+3 메이트만 · 24에 조커": {
+   "games": 300,
+   "plies": {
+    "p10": 29,
+    "median": 44,
+    "p90": 44
+   },
+   "myTurns": 22,
+   "firstCapture": 11,
+   "draw": 0.667,
+   "white": 0.63,
+   "ends": {
+    "hill": 88,
+    "overtime": 200,
+    "mate": 12
+   },
+   "seconds": 78.4
+  },
+  "K+3 셋 다 잡기 · 24에 조커": {
+   "games": 300,
+   "plies": {
+    "p10": 19,
+    "median": 37,
+    "p90": 44
+   },
+   "myTurns": 19,
+   "firstCapture": 11,
+   "draw": 0.333,
+   "white": 0.58,
+   "ends": {
+    "hill": 58,
+    "captures": 136,
+    "overtime": 100,
+    "mate": 6
+   },
+   "seconds": 53.6
+  },
+  "K+3 둘 먼저 · 24에 조커": {
+   "games": 300,
+   "plies": {
+    "p10": 9,
+    "median": 22,
+    "p90": 41
+   },
+   "myTurns": 11,
+   "firstCapture": 11,
+   "draw": 0.077,
+   "white": 0.599,
+   "ends": {
+    "overtime": 23,
+    "captures": 252,
+    "mate": 5,
+    "hill": 20
+   },
+   "seconds": 52.7
+  },
+  "K+3 둘 먼저 · 조커 없음(상한 24)": {
+   "games": 300,
+   "plies": {
+    "p10": 9,
+    "median": 22,
+    "p90": 24
+   },
+   "myTurns": 11,
+   "firstCapture": 11,
+   "draw": 0.337,
+   "white": 0.538,
+   "ends": {
+    "limit": 133,
+    "captures": 162,
+    "mate": 5
+   },
+   "seconds": 47.3
+  },
+  "킹 없음 셋 다 잡기 · 24에 조커": {
+   "games": 300,
+   "plies": {
+    "p10": 18,
+    "median": 32,
+    "p90": 44
+   },
+   "myTurns": 16,
+   "firstCapture": 8,
+   "draw": 0.393,
+   "white": 0.588,
+   "ends": {
+    "overtime": 100,
+    "captures": 124,
+    "hill": 58,
+    "stuck": 18
+   },
+   "seconds": 34.4
+  },
+  "킹 없음 둘 먼저 · 24에 조커": {
+   "games": 300,
+   "plies": {
+    "p10": 8,
+    "median": 19,
+    "p90": 37
+   },
+   "myTurns": 10,
+   "firstCapture": 8,
+   "draw": 0.063,
+   "white": 0.609,
+   "ends": {
+    "captures": 261,
+    "hill": 20,
+    "overtime": 17,
+    "stuck": 2
+   },
+   "seconds": 23.2
+  },
+  "킹 없음 둘 먼저 · 조커 없음(상한 24)": {
+   "games": 300,
+   "plies": {
+    "p10": 8,
+    "median": 19,
+    "p90": 24
+   },
+   "myTurns": 10,
+   "firstCapture": 8,
+   "draw": 0.31,
+   "white": 0.522,
+   "ends": {
+    "captures": 191,
+    "limit": 107,
+    "stuck": 2
+   },
+   "seconds": 13.2
+  },
+  "K+3 둘 먼저 · 12에 조커": {
+   "games": 300,
+   "plies": {
+    "p10": 9,
+    "median": 17,
+    "p90": 32
+   },
+   "myTurns": 9,
+   "firstCapture": 11,
+   "draw": 0.147,
+   "white": 0.648,
+   "ends": {
+    "captures": 206,
+    "overtime": 44,
+    "hill": 44,
+    "mate": 6
+   },
+   "seconds": 42.8
+  },
+  "킹 없음 둘 먼저 · 12에 조커": {
+   "games": 300,
+   "plies": {
+    "p10": 8,
+    "median": 17,
+    "p90": 32
+   },
+   "myTurns": 9,
+   "firstCapture": 8,
+   "draw": 0.123,
+   "white": 0.586,
+   "ends": {
+    "captures": 213,
+    "hill": 50,
+    "overtime": 35,
+    "stuck": 2
+   },
+   "seconds": 22.7
+  },
+  "K+3 둘 먼저 · 24에 조커 · 폰 없는 릴": {
+   "games": 300,
+   "plies": {
+    "p10": 8,
+    "median": 15,
+    "p90": 38
+   },
+   "myTurns": 8,
+   "firstCapture": 6,
+   "draw": 0.07,
+   "white": 0.616,
+   "ends": {
+    "captures": 258,
+    "hill": 14,
+    "overtime": 20,
+    "mate": 7,
+    "limit": 1
+   },
+   "seconds": 96.6
+  },
+  "킹 없음 둘 먼저 · 24에 조커 · 폰 없는 릴": {
+   "games": 300,
+   "plies": {
+    "p10": 9,
+    "median": 21,
+    "p90": 44
+   },
+   "myTurns": 11,
+   "firstCapture": 6,
+   "draw": 0.137,
+   "white": 0.625,
+   "ends": {
+    "overtime": 41,
+    "captures": 222,
+    "hill": 37
+   },
+   "seconds": 53.4
+  }
+ }
+}

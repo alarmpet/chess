@@ -1,0 +1,216 @@
+{
+  "pieceCount": 32,
+  "roles": {
+    "rook_b": {
+      "rig": "biped",
+      "clips": [
+        "Attack",
+        "Cheer",
+        "Hit",
+        "Idle",
+        "Kneel",
+        "Run",
+        "Sit",
+        "Walk",
+        "Yawn"
+      ]
+    },
+    "knight_b": {
+      "rig": "biped",
+      "clips": [
+        "Attack",
+        "Cheer",
+        "Hit",
+        "Idle",
+        "Kneel",
+        "Run",
+        "Sit",
+        "Walk",
+        "Yawn"
+      ]
+    },
+    "bishop_b": {
+      "rig": "biped",
+      "clips": [
+        "Attack",
+        "Cheer",
+        "Hit",
+        "Idle",
+        "Kneel",
+        "Run",
+        "Sit",
+        "Walk",
+        "Yawn"
+      ]
+    },
+    "queen_b": {
+      "rig": "biped",
+      "clips": [
+        "Attack",
+        "Cheer",
+        "Hit",
+        "Idle",
+        "Kneel",
+        "Run",
+        "Sit",
+        "Walk",
+        "Yawn"
+      ]
+    },
+    "king_b": {
+      "rig": "biped",
+      "clips": [
+        "Attack",
+        "Cheer",
+        "Hit",
+        "Idle",
+        "Kneel",
+        "Roar",
+        "Run",
+        "Sit",
+        "Walk",
+        "Yawn"
+      ]
+    },
+    "pawn_b": {
+      "rig": "biped",
+      "clips": [
+        "Attack",
+        "Cheer",
+        "Hit",
+        "Idle",
+        "Kneel",
+        "Lookout",
+        "Run",
+        "Sit",
+        "Walk",
+        "Yawn"
+      ]
+    },
+    "pawn_w": {
+      "rig": "biped",
+      "clips": [
+        "Attack",
+        "Cheer",
+        "Hit",
+        "Idle",
+        "Kneel",
+        "Lookout",
+        "Run",
+        "Sit",
+        "Walk",
+        "Yawn"
+      ]
+    },
+    "rook_w": {
+      "rig": "biped",
+      "clips": [
+        "Attack",
+        "Cheer",
+        "Hit",
+        "Idle",
+        "Kneel",
+        "Run",
+        "Sit",
+        "Walk",
+        "Yawn"
+      ]
+    },
+    "knight_w": {
+      "rig": "biped",
+      "clips": [
+        "Attack",
+        "Cheer",
+        "Hit",
+        "Idle",
+        "Kneel",
+        "Run",
+        "Sit",
+        "Walk",
+        "Yawn"
+      ]
+    },
+    "bishop_w": {
+      "rig": "biped",
+      "clips": [
+        "Attack",
+        "Cheer",
+        "Hit",
+        "Idle",
+        "Kneel",
+        "Run",
+        "Sit",
+        "Walk",
+        "Yawn"
+      ]
+    },
+    "queen_w": {
+      "rig": "biped",
+      "clips": [
+        "Attack",
+        "Cheer",
+        "Hit",
+        "Idle",
+        "Kneel",
+        "Run",
+        "Sit",
+        "Walk",
+        "Yawn"
+      ]
+    },
+    "king_w": {
+      "rig": "biped",
+      "clips": [
+        "Attack",
+        "Cheer",
+        "Hit",
+        "Idle",
+        "Kneel",
+        "Roar",
+        "Run",
+        "Sit",
+        "Walk",
+        "Yawn"
+      ]
+    }
+  },
+  "loads": {
+    "meerkat_w.glb": 799100,
+    "meerkat_b.glb": 788988,
+    "rhino_w.glb": 990016,
+    "rhino_b.glb": 980252,
+    "kangaroo_w.glb": 920844,
+    "kangaroo_b.glb": 908312,
+    "panda_w.glb": 933044,
+    "panda_b.glb": 923216,
+    "tiger_w.glb": 1017872,
+    "tiger_b.glb": 1005568,
+    "lion_w.glb": 1063900,
+    "lion_b.glb": 1051248
+  },
+  "heights": {
+    "rook_b": 1.33,
+    "knight_b": 1.41,
+    "bishop_b": 1.47,
+    "queen_b": 1.6,
+    "king_b": 1.71,
+    "pawn_b": 1.11,
+    "pawn_w": 1.1,
+    "rook_w": 1.33,
+    "knight_w": 1.42,
+    "bishop_w": 1.47,
+    "queen_w": 1.59,
+    "king_w": 1.7
+  },
+  "capture": {
+    "san": "exd5",
+    "from": "e4",
+    "to": "d5",
+    "captured": "p",
+    "impacts": 1
+  },
+  "touchRatios": [
+    0.75,
+    0.75
+  ]
+}

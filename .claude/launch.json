@@ -1,0 +1,30 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "dev",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
+      "port": 3000
+    },
+    {
+      "name": "console",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "bin/console.py"
+      ],
+      "port": 8766
+    },
+    {
+      "name": "console-old",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "tools/console/server.mjs"
+      ],
+      "port": 8770
+    }
+  ]
+}
