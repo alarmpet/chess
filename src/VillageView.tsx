@@ -16,7 +16,8 @@ import { certificateLines, drawCertificate } from './village/certificate.js';
 import { earnedMarks } from './village/marks.js';
 import LoopStrip from './village/LoopStrip';
 import { CRAFT_COINS, CRAFT_PARTS, GRAIN_BUY_PRICE, PARTS_MAX, PARTS_PER_DAY, WORKSHOP_AFTER_GAMES, WORKSHOP_GIFT_GRAIN, WORK_MAX, buyGrain, claimWorkshop, craftCost, craftProp, workshopOffered } from './village/workshop.js';
-import { buildingCost, newVillage, squareTaken } from './village/economy.js';
+import { buildingCost, newVillage, squareFree, squareTaken } from './village/economy.js';
+import { helpSquares, propSpots } from './village/placeHints.js';
 import { ISLANDS_TOTAL, LAST_THEME, MIDDLE_THEMES, THEMES, boostedAnimals, finishArch, islandIndex, nextChoices } from './village/archipelago.js';
 import './village/archipelago.css';
 import './village/village.css';
@@ -287,10 +288,12 @@ export default function VillageView({ open, onClose, lang, summary, kept = [], d
     if (!api || !village) return;
     api.setPicking(Boolean(picking));
     if (picking) {
-      const used = new Set([...village.built.map((b: any) => b.sq), ...village.decor.map((d: any) => d.sq)]);
+      // 실제 짓기 · 놓기와 같은 판정(공방 · 기념물 칸도 막힌다) — 노란 칸을 눌렀는데 안 지어지는 일이 없게(12-04 D1)
       const free: string[] = [];
-      for (const f of FILES) for (let r = 1; r <= 8; r++) if (!used.has(`${f}${r}`)) free.push(`${f}${r}`);
-      api.setOverlay(free);
+      for (const f of FILES) for (let r = 1; r <= 8; r++) if (squareFree(village, `${f}${r}`)) free.push(`${f}${r}`);
+      // 자리 읽기(12-04): 금색 칸 = 건물이면 이웃 일꾼이 생산을 돕는 칸, 소품이면 길 옆 · 문 앞. 노란 칸에도 그대로 놓을 수 있다
+      const good = picking.startsWith('prop:') ? propSpots(village) : helpSquares(village, picking).map((h: any) => h.sq);
+      api.setOverlay(free, good, null, true);
       return;
     }
     const card = trying || building?.tenant;
@@ -438,7 +441,7 @@ export default function VillageView({ open, onClose, lang, summary, kept = [], d
           {dew && !summary && <div>💧 밤사이 밭에 이슬이 맺혔어요. 오늘 첫 판을 끝내면 밭마다 곡물 +{DEW_GRAIN}.</div>}
           {newWeek && <div className="village-week" id="village-week">📅 새 주가 왔어요.{newWeek.guest && ` 이번 주 손님은 ${rivalName(newWeek.guest)}.`} {newWeek.line?.[lang] || newWeek.line?.ko}</div>}
           {summary?.opened?.length > 0 && <div>🎉 {summary.opened.map((k: string) => BUILDINGS[k as keyof typeof BUILDINGS].ko).join(', ')} 문을 열었어요!</div>}
-          {summary?.quest?.done && <div>🔔 의뢰 성공! 건물이 한 단계 자랐어요.{summary.quest.festival && ` ${ANIMAL_KO[summary.quest.festival]} 축제가 열렸어요!`}</div>}
+          {summary?.quest?.done && <div>🔔 의뢰 성공!{summary.quest.grew ? ' 건물이 한 단계 자랐어요.' : ''}{summary.quest.festival && ` ${ANIMAL_KO[summary.quest.festival]} 축제가 열렸어요!`}</div>}
           {questHome && (
             <div className="village-quest" id="village-quest">🔔 {BUILDINGS[questHome.kind as keyof typeof BUILDINGS].ko}의 부탁: 다음 판에 {PIECE_ANIMAL[quest.piece]}{josa(PIECE_ANIMAL[quest.piece], '을', '를')} 잡아 주세요.</div>
           )}
@@ -617,7 +620,7 @@ export default function VillageView({ open, onClose, lang, summary, kept = [], d
                         {rec && <button type="button" className="hud-btn" data-view={theme} onClick={() => {
                           setMapOpen(null);
                           setViewing(rec);
-                          const view = { ...newVillage(), hearts: village.hearts, names: village.names, built: rec.built.map((b: any, k: number) => ({ ...b, id: 1000 + k, ready: true })), decor: rec.decor, workshop: null, arch: village.arch };
+                          const view = { ...newVillage(), hearts: village.hearts, names: village.names, built: rec.built.map((b: any, k: number) => ({ ...b, id: 1000 + k, ready: true })), decor: rec.decor, keep: rec.keep || [], workshop: null, arch: village.arch };
                           island.current?.draw(view);
                         }}>보기</button>}
                         {can && <button type="button" className="hud-btn arch-go" data-pick={theme} onClick={() => pick(theme)}>이 섬으로</button>}
@@ -695,7 +698,7 @@ export default function VillageView({ open, onClose, lang, summary, kept = [], d
                       setShelfOpen(false);
                       setSelected(null);
                       setPicking(`prop:${kind}`);
-                      setNote(`${PROPS[kind as keyof typeof PROPS].ko}${josa(PROPS[kind as keyof typeof PROPS].ko, '을', '를')} 놓을 칸을 누르세요.`);
+                      setNote(`${PROPS[kind as keyof typeof PROPS].ko}${josa(PROPS[kind as keyof typeof PROPS].ko, '을', '를')} 놓을 칸을 누르세요.${village && propSpots(village).length ? ' 금색 칸은 길 옆 · 문 앞이에요.' : ''}`);
                     }}
                   >
                     {PROPS[kind as keyof typeof PROPS].icon} {PROPS[kind as keyof typeof PROPS].ko} ×{n} 놓기
@@ -832,7 +835,7 @@ export default function VillageView({ open, onClose, lang, summary, kept = [], d
                 className={`village-build-btn${picking === id ? ' active' : ''}`}
                 disabled={Boolean(blocked)}
                 title={b.effect}
-                onClick={() => { setPicking(picking === id ? null : id); setNote(picking === id ? '' : '지을 칸을 누르세요.'); }}
+                onClick={() => { setPicking(picking === id ? null : id); setNote(picking === id ? '' : `지을 칸을 누르세요.${village && helpSquares(village, id).length ? ' 금색 칸은 이웃 일꾼이 도와요.' : ''}`); }}
               >
                 <img className="b-thumb" src={`./packs/legend/ui/town/${id}.webp`} alt="" />
                 <span>{lang === 'en' ? b.en : b.ko}</span>

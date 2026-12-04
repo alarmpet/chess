@@ -1,6 +1,6 @@
 // Village game rules (docs/plans/2026-10-31-crown-island-plan.md). Pure: time is passed in, nothing touches the DOM.
 // Every number here is a prototype guess, not a measured balance.
-import { replayGame, growVillage, emptyVillage } from './roster.js';
+import { replayGame, growVillage, emptyVillage, addSteps } from './roster.js';
 import { sanitizeKeep } from './keepsakes.js';
 import { seededRoll } from '../cards/economy.js';
 
@@ -290,10 +290,12 @@ function settleQuest(v, moves, color) {
   const b = v.built.find((x) => x.id === q.buildingId);
   const letter = q.piece === 'knight' ? 'n' : q.piece[0];
   if (!b || !moves.some((m) => m.color === color && m.captured === letter)) return { ...q, done: false };
-  b.level = Math.min(LEVEL_MAX, (b.level || 0) + 1);
+  const before = b.level || 0;
+  b.level = Math.min(LEVEL_MAX, before + 1);
   const festival = b.tenant && v.built.some((x) => x.kind === 'stage' && x.ready && x.tenant) ? tenantAnimal(b.tenant) : null;
   v.festival = festival;
-  return { ...q, done: true, festival };
+  // grew: 실제로 단계가 올랐나 — 최고 단계 건물의 의뢰는 성공해도 자라지 않는다(화면이 「자랐어요」라고 하지 않게, 12-04 D2)
+  return { ...q, done: true, festival, grew: b.level > before, level: b.level };
 }
 
 /** Pay out one finished game. `result` is the player's: win, draw or loss. Losing never takes anything away. */
@@ -355,19 +357,23 @@ export function settleContract(v, { gameId, coins, reason = '' }) {
  * 하트는 그 판의 MVP 를 계약전 기보로 고르지 않는다(세트마다 시작 배치가 달라 칸 → 말 추적이 맞지 않는다) — 촌장(킹 칸)에 모은다.
  * 의뢰 · 방문 · 주간 · 매대는 일반 판의 몫으로 남긴다.
  */
-export function settleContractWork(v, { gameId, color = 'w', reason = '' }) {
+export function settleContractWork(v, { gameId, color = 'w', reason = '', moves = /** @type {any[]} */ ([]) }) {
   const key = `w${gameId}`;
   if ((v.settled || []).includes(key)) return null;
   v.settled = [...(v.settled || []), key].slice(-20);
   if (reason === 'resign') return { games: v.games, opened: [], harvest: null };
   v.games += 1;
+  // 발자국 길(12-04 D4, grok): 일반 판처럼 내 수가 섬의 길이 된다. 나무 · 하트 · 깃발은 일반 판에만(11-30 기념물 결정의 범위)
+  const steps = addSteps(v.map, moves, color === 'b' ? 'b' : 'w');
   const opened = v.built.filter((b) => !b.ready).map((b) => b.kind);
   for (const b of v.built) b.ready = true;
   const harvested = harvest(v, `${color === 'b' ? 'b' : 'w'}_e1`, 0, false);
-  return { games: v.games, opened, harvest: harvested };
+  return { games: v.games, opened, harvest: harvested, steps };
 }
 
 const taken = (v, sq) => v.built.some((b) => b.sq === sq) || v.decor.some((d) => d.sq === sq) || v.workshop?.sq === sq || (v.keep || []).some((k) => k.sq === sq);
+/** 건물 · 소품을 놓을 수 있는 빈 칸인가 — startBuild · placeProp 과 같은 판정(놓을 칸 미리보기가 이것을 쓴다, 12-04 D1). */
+export const squareFree = (v, sq) => !taken(v, sq);
 /** 이 칸이 차 있는가(건물·소품·공방). 공방 자리를 고를 때 쓴다. */
 export const squareTaken = (v, sq) => taken(v, sq) || sq === 'g7';
 

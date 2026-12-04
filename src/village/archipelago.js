@@ -4,6 +4,7 @@
 //   · AR-2 k 번째 섬의 건물 값 = 처음 값 × (1 + 0.15 × (k − 1)) · 섬마다 그 동물 주민의 영향권이 넓어진다.
 //   · AR-3 끝낸 섬은 판이 끝날 때마다 그 섬의 특산물을 하나씩 보낸다.
 // 순수 함수다(DOM·three 없음). 영향권 모양은 economy.js 가, 화면은 VillageView 가 이 파일을 읽는다.
+import { sanitizeKeep } from './keepsakes.js';
 
 /** 섬 일곱. `boost` 는 그 섬에서 넓어지는 동물의 영향권, `gift` 는 끝낸 뒤 판마다 보내는 것. */
 export const THEMES = {
@@ -36,7 +37,8 @@ export function sanitizeArch(raw) {
     island: Number.isFinite(d.island) ? d.island : 0,
     games: Number.isFinite(d.games) ? d.games : 0,
     built: (Array.isArray(d.built) ? d.built : []).filter((b) => b && typeof b.kind === 'string' && /^[a-h][1-8]$/.test(b.sq)).map((b) => ({ kind: b.kind, sq: b.sq, level: Number(b.level) || 0, tenant: typeof b.tenant === 'string' ? b.tenant : null })),
-    decor: (Array.isArray(d.decor) ? d.decor : []).filter((x) => x && typeof x.kind === 'string' && /^[a-h][1-8]$/.test(x.sq)).map((x) => ({ kind: x.kind, sq: x.sq }))
+    decor: (Array.isArray(d.decor) ? d.decor : []).filter((x) => x && typeof x.kind === 'string' && /^[a-h][1-8]$/.test(x.sq)).map((x) => ({ kind: x.kind, sq: x.sq })),
+    keep: sanitizeKeep(d.keep)
   }));
   return { current: raw.current, done, finished: raw.finished === true, seed };
 }
@@ -66,7 +68,9 @@ export function archiveIsland(arch, v) {
     island: v.island || islandIndex(arch),
     games: v.games || 0,
     built: (v.built || []).map((b) => ({ kind: b.kind, sq: b.sq, level: b.level || 0, tenant: b.tenant || null })),
-    decor: (v.decor || []).map((d) => ({ kind: d.kind, sq: d.sq }))
+    decor: (v.decor || []).map((d) => ({ kind: d.kind, sq: d.sq })),
+    // 그 섬을 끝낸 때의 기념물 사본(12-04 D3) — 지난 섬 「보기」가 그린다. 지금 섬의 기념물(v.keep)은 그대로 따라온다
+    keep: sanitizeKeep(JSON.parse(JSON.stringify(v.keep || [])))
   };
   arch.done.push(rec);
   return rec;

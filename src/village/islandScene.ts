@@ -11,6 +11,7 @@ import { BUILDINGS, stageForHearts, tenantAnimal, tenantRarity } from './economy
 import { villageTiles } from './roster.js';
 import { ZONES, zoneOf } from './zones.js';
 import { UPGRADE_PARTS, upgradePartsFor } from './upgrades.js';
+import { deliveryRoute } from './routes.js';
 import { BUILD_SECONDS, DUST_COUNT, DUST_END, dustPuff, revealCount, revealOrder } from './buildReveal.js';
 import { sfx } from '../audio/sfx.js';
 
@@ -1270,6 +1271,10 @@ export function createIsland(host: HTMLElement, events: IslandEvents) {
     scene.add(giftPts);
   }
 
+  // 배달 길(12-04, src/village/routes.js): 일하는 밭 → 물레방아 → 빵집 → 시장의 문을 잇는 칸. 땅은 길로 칠하고, 배달부 한 명이 그 길을 오간다.
+  let routeSquares = new Set<string>();
+  let courierLoop: string[] = [];
+  let courierKey: string | null = null;
   function drawGround(v: any) {
     ground.clear();
     const tiles = villageTiles(v.map) as Record<string, number>;
@@ -1301,7 +1306,7 @@ export function createIsland(host: HTMLElement, events: IslandEvents) {
     let nT = 0;
 
     squares.forEach((sq, i) => {
-      const level = tiles[sq] || 0;
+      const level = routeSquares.has(sq) ? 2 : tiles[sq] || 0;   // 배달 길(12-04)은 늘 길 단계로 — 꽃밭이 된 칸도
       const rnd = seeded(sq);
       const [x, z] = squareXZ(sq);
       const f = FILES.indexOf(sq[0]);
@@ -1450,6 +1455,9 @@ export function createIsland(host: HTMLElement, events: IslandEvents) {
     glows.length = 0;
     hitBoxes.length = 0;
     staticSpots.length = 0;
+    const route = deliveryRoute(v);
+    routeSquares = new Set(route ? route.squares : []);
+    courierLoop = route ? route.squares : [];
     drawGround(v);
     const occupied = new Set([...v.built.map((b: any) => b.sq), ...v.decor.map((d: any) => d.sq), ...(v.keep || []).map((k: any) => k.sq), ...(v.workshop ? [v.workshop.sq] : [])]);
     if (SLICE) for (const s of SLICE_SQ) occupied.add(s);   // 한 귀퉁이 시험: 그 네 칸은 시험 키트만 그린다
@@ -1637,6 +1645,13 @@ export function createIsland(host: HTMLElement, events: IslandEvents) {
       const door = neighbours(b.sq).find(freeSquare) || b.sq;
       wanted.set(`b${b.id}:${b.tenant}`, { url: `./packs/legend/${animal}${STAGE_SUFFIX[tenantRarity(b.tenant)]}_w.glb`, slot: null, animal, home: door, height: 0.56, route: [] });
     }
+    // 배달부: 길에 들르는 건물의 입주자 중 캥거루(일꾼 계획의 배달부) 먼저, 없으면 첫 건물의 입주자
+    courierKey = null;
+    if (courierLoop.length > 1) {
+      const stops = v.built.filter((b: any) => b.ready && b.tenant && ['field', 'mill', 'bakery', 'market'].includes(b.kind));
+      const pick = stops.find((b: any) => tenantAnimal(b.tenant) === 'kangaroo') || stops[0];
+      if (pick) courierKey = `b${pick.id}:${pick.tenant}`;
+    }
     const hero = v.walk?.slot;
     if (hero) {
       const sp = SPECIES[slotRole(hero)];
@@ -1688,6 +1703,24 @@ export function createIsland(host: HTMLElement, events: IslandEvents) {
     if (now < a.cheerUntil) return;
     a.wait -= dt;
     if (a.wait > 0) return;
+    if (a.sack && a.key !== courierKey) { a.root.remove(a.sack); a.sack = null; }
+    if (a.key === courierKey && courierLoop.length > 1) {
+      // 배달부: 길 끝에서 끝까지 칸 중심을 따라 걷고, 끝에서 잠깐 쉬었다 돌아온다(짐은 이미 난 수확의 구경 — 생산은 바꾸지 않는다)
+      if (!a.sack) {
+        // 등에 진 자루 하나(정점 색 없는 작은 덩어리, 윤곽선 없음) — 배달부만
+        a.sack = mesh(new RoundedBoxGeometry(0.15, 0.13, 0.11, 2, 0.04), 0xc8a06a, 0, 0.34, -0.11);
+        (a.sack.material as THREE.Material).userData = NO_OUTLINE;
+        a.root.add(a.sack);
+      }
+      const i = courierLoop.indexOf(a.at);
+      const back = a.dir === -1;
+      const rest = i < 0 ? courierLoop : back ? courierLoop.slice(0, i).reverse() : courierLoop.slice(i + 1);
+      if (!rest.length) { a.dir = back ? 1 : -1; a.wait = 1.5; return; }
+      a.target = rest[rest.length - 1];
+      a.path = rest.map(squareXZ);
+      a.play('Walk');
+      return;
+    }
     const homeF = FILES.indexOf(a.home[0]);
     const homeR = Number(a.home[1]);
     const near = neighbours(a.at).filter((sq) => freeSquare(sq) && Math.abs(FILES.indexOf(sq[0]) - homeF) + Math.abs(Number(sq[1]) - homeR) <= 3);
@@ -2062,6 +2095,13 @@ export function createIsland(host: HTMLElement, events: IslandEvents) {
     },
     /** 짓기 진행을 p(0~1)에 멈춘다. null 이면 시계대로(끝나면 평소 모델). */
     debugBuild: (p: number | null) => { buildOverride = p; return builds.length; },
+    /** 배달 길 확인용: 길 칸 · 배달부 열쇠 · 배달부 위치 · 걷고 있나 · 자루. */
+    debugRoute: () => {
+      const a = actors.find((x) => x.key === courierKey);
+      return { squares: courierLoop, courier: courierKey, at: a?.at ?? null, walking: Boolean(a?.path.length), sack: Boolean(a?.sack), pos: a ? [+a.root.position.x.toFixed(2), +a.root.position.z.toFixed(2)] : null };
+    },
+    /** 놓을 칸 표시 확인용: 지금 칠한 칸 수(12-04 D1). */
+    debugOverlay: () => overlay.count,
     /** 흙먼지 확인용: 지금 그리는 먼지 수와 첫 먼지의 섬 좌표. */
     debugDust: () => { const m = new THREE.Matrix4(); if (dustMesh.count) dustMesh.getMatrixAt(0, m); const e = m.elements; return { records: dusts.length, count: dustMesh.count, visible: dustMesh.visible, first: dustMesh.count ? [e[12], e[13], e[14], e[0]].map((x) => +x.toFixed(3)) : null }; },
     debugFocus: (sq: string, z = 0.5) => {
@@ -2133,7 +2173,7 @@ export function createIsland(host: HTMLElement, events: IslandEvents) {
       flyGeo.attributes.position.needsUpdate = true;
     }
     for (const c of easels) c.rotation.y = azimuth;
-    overlayMat.opacity = 0.34 + Math.sin(t * 3.2) * 0.1;
+    overlayMat.opacity = (picking ? 0.6 : 0.34) + Math.sin(t * 3.2) * 0.1;   // 칸 고르기는 더 진하게(12-04 자리 읽기 — 밝은 잔디 위)
     if (dewDrops.visible) dewMat.opacity = 0.55 + Math.sin(t * 2.4) * 0.35;
     frame += 1;
     stepBurst(t);
@@ -2222,7 +2262,8 @@ export function createIsland(host: HTMLElement, events: IslandEvents) {
     setDew,
     setGifts,
     /** Tints squares: `cover` for reach, `strong` for reach that lands on a building, `origin` for the source. */
-    setOverlay(cover: string[], strong: string[] = [], origin: string | null = null) {
+    // pick: 놓을 칸 고르기(12-04 자리 읽기) — 잔디가 초록이라(12-03) 민트 「좋은 칸」이 묻혔다. 빈 칸은 옅은 크림, 좋은 칸은 진한 금색
+    setOverlay(cover: string[], strong: string[] = [], origin: string | null = null, pick = false) {
       overlay.count = 0;
       const put = (sq: string, color: number) => {
         const i = overlay.count;
@@ -2236,8 +2277,8 @@ export function createIsland(host: HTMLElement, events: IslandEvents) {
         overlay.setColorAt(i, tint.setHex(color));
         overlay.count = i + 1;
       };
-      for (const sq of cover) if (!strong.includes(sq)) put(sq, 0xffe27a);
-      for (const sq of strong) put(sq, 0x7dffb0);
+      for (const sq of cover) if (!strong.includes(sq)) put(sq, pick ? 0xfff4dc : 0xffe27a);
+      for (const sq of strong) put(sq, pick ? 0xffa21f : 0x7dffb0);
       if (origin) put(origin, 0xffffff);
       overlay.instanceMatrix.needsUpdate = true;
       if (overlay.instanceColor) overlay.instanceColor.needsUpdate = true;

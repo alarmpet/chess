@@ -22,7 +22,7 @@ export function payMissionAcorns(coins: number) {
 }
 
 const PHOTOS_KEY = 'wildcrown.islands.v1';
-const PHOTOS_MAX = 6;
+const PHOTOS_MAX = 7;   // 군도의 일곱 섬 — 6 이면 왕관 섬 사진이 첫 섬 사진을 밀어냈다(12-04 D3)
 
 export function loadIslandPhotos(): any[] {
   try {
@@ -50,10 +50,10 @@ export function villageWeekly(): any[] {
  * 판 수 +1 · 지은 건물 열기 · 수확(settleContractWork). `harvest` 를 일꾼마다 나눈 글은 섬 화면이 workers.js deedsOf 로 만든다
  * (첫 화면 번들에 넣지 않는다 — 399/400KB).
  */
-export function settleContractFinished(detail: { gameId: number; coins?: number; reason?: string; color?: 'w' | 'b' }): { coins: number; work: number; parts: number; harvest: any; opened: string[] } | null {
+export function settleContractFinished(detail: { gameId: number; coins?: number; reason?: string; color?: 'w' | 'b'; moves?: any[] }): { coins: number; work: number; parts: number; harvest: any; opened: string[] } | null {
   const v = loadVillage();
   const paid = settleContract(v, { gameId: detail.gameId, coins: detail.coins ?? 0, reason: detail.reason ?? '' });
-  const shift = settleContractWork(v, { gameId: detail.gameId, color: detail.color ?? 'w', reason: detail.reason ?? '' });
+  const shift = settleContractWork(v, { gameId: detail.gameId, color: detail.color ?? 'w', reason: detail.reason ?? '', moves: Array.isArray(detail.moves) ? detail.moves : [] });
   if (paid || shift) saveVillage(v);
   if (!paid) return null;
   return { ...paid, harvest: shift?.harvest ?? null, opened: shift?.opened ?? [] };

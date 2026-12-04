@@ -110,6 +110,13 @@ function addStep(village, sq) {
   village.steps[at] = (village.steps[at] || 0) + 1;
 }
 
+/** 내 수의 도착 칸마다 발자국 한 걸음만 — 나무 · 깃발 · 집은 건드리지 않는다(계약전 판, 12-04 D4). 더한 걸음 수. */
+export function addSteps(village, moves, color) {
+  let n = 0;
+  for (const m of moves || []) if (m && m.color === color && /^[a-h][1-8]$/.test(m.to)) { addStep(village, m.to); n += 1; }
+  return n;
+}
+
 /** Add one finished game to the village of `color`. Wins and losses count the same. Returns the new marks. */
 export function growVillage(village, game, moves, color) {
   const added = { trees: [], gates: 0, houses: [] };
