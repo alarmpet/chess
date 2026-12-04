@@ -159,6 +159,8 @@ export function sanitizeVillage(raw) {
   out.keep = sanitizeKeep(out.keep);
   out.workshop = sanitizeWorkshop(out.workshop);
   out.arch = sanitizeArch(out.arch);
+  // 건물 안 꾸미기(12-04 R2)의 방 배치 `built[].room` · 가구 주머니 `furniture` 는 그대로 둔다 — 정리는 읽을 때 rooms.js 가 한다
+  // (rooms.js 를 여기서 부르면 첫 화면 번들에 가구 목록이 들어가 400KB 를 넘었다, 12-04).
   return out;
 }
 
@@ -444,6 +446,9 @@ export function startNewIsland(v, theme = nextChoices(v.arch)[0]) {
   const next = blank();
   v.island += 1;
   v.map = next.map;
+  // 건물 안 꾸미기(12-04 R3): 방에 놓은 가구는 가구 주머니로 따라간다(소품이 보관함으로 가듯). 고정 가구(화덕 등)는
+  // 주머니를 읽을 때 rooms.js sanitizeFurniture 가 버린다 — 이 파일은 첫 화면 번들이라 가구 목록을 부르지 않는다.
+  for (const b of v.built) for (const it of b.room?.items || []) if (it && typeof it.id === 'string') { v.furniture = v.furniture || {}; v.furniture[it.id] = (v.furniture[it.id] || 0) + 1; }
   v.built = [];
   // Bought props travel to the new island in the stash; the old buildings left standing as decoration do not.
   for (const d of v.decor) if (PROPS[d.kind]) v.stash[d.kind] = (v.stash[d.kind] || 0) + 1;

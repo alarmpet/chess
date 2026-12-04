@@ -88,11 +88,12 @@ void main() {
 {
   float r = length(vSeabed);
   float dunes = uNoise(vSeabed * 0.35) * 0.6 + uNoise(vSeabed * 1.3) * 0.4;
-  diffuseColor.rgb *= 0.82 + 0.3 * dunes;
+  diffuseColor.rgb *= 0.9 + 0.14 * dunes;   // 12-04 배경 줄이기: 모래 얼룩 0.3 → 0.14
   diffuseColor.rgb *= mix(0.72, 1.0, smoothstep(${DOME_R.toFixed(1)} - 0.2, ${(DOME_R + 2.5).toFixed(1)}, r));
 }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-totalEmissiveRadiance += vec3(0.45, 0.85, 1.0) * uRipple(vSeabed * 0.45, uTime) * 0.45;`);
+// 12-04 배경 줄이기(대표 「배경줄이고」 · 레퍼런스는 한 색 배경): 섬 뒤를 가로지르던 흰 물결 줄 0.45 → 0.1
+totalEmissiveRadiance += vec3(0.45, 0.85, 1.0) * uRipple(vSeabed * 0.45, uTime) * 0.1;`);
   };
   const seabed = new THREE.Mesh(new THREE.CircleGeometry(60, 72).rotateX(-Math.PI / 2), seabedMat);
   seabed.position.y = SEABED_Y;
@@ -117,8 +118,9 @@ totalEmissiveRadiance += vec3(0.45, 0.85, 1.0) * uRipple(vSeabed * 0.45, uTime) 
 float rim = pow(max(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 0.0), 2.6);
 float web = uRipple(vGlassWorld.xz * 0.5 + vGlassWorld.y * 0.3, uTime * 0.6);
 float crown = smoothstep(${(DOME_TOP - 2.2).toFixed(2)}, ${DOME_TOP.toFixed(2)}, vGlassWorld.y);
-totalEmissiveRadiance += uGlass * (rim * 0.9 + web * 0.35 + crown * 0.25) * uGlassFade;
-diffuseColor.a = clamp(diffuseColor.a + rim * 0.55 + web * 0.18 + crown * 0.1, 0.0, 0.85) * uGlassFade;`);
+// 12-04: 섬 위에 겹치던 그물 줄(web) 0.35 · 0.18 → 0.08 · 0.04
+totalEmissiveRadiance += uGlass * (rim * 0.9 + web * 0.08 + crown * 0.25) * uGlassFade;
+diffuseColor.a = clamp(diffuseColor.a + rim * 0.55 + web * 0.04 + crown * 0.1, 0.0, 0.85) * uGlassFade;`);
   };
   const dome = new THREE.Mesh(new THREE.SphereGeometry(DOME_R, 64, 32, 0, Math.PI * 2, 0, Math.PI / 2), glass);
   dome.position.y = SEABED_Y;
@@ -318,10 +320,10 @@ void main() {
     root.add(points);
     return mat;
   };
-  const snow = drift(420, () => {
+  const snow = drift(160, () => {   // 12-04 배경 줄이기: 420 → 160
     const [x, z] = ring(0, 26);
     return [x, SEABED_Y + rand() * (BOARD_Y - SEABED_Y), z];
-  }, 0.08, 0.05, 0xcff6ff, 0.55);
+  }, 0.08, 0.05, 0xcff6ff, 0.35);
   const bubbles = drift(140, (i) => {
     if (i < 70) {
       const a = rand() * Math.PI * 2;
@@ -329,7 +331,7 @@ void main() {
     }
     const vent = i % 2 ? [9.5, -6] : [-11, 8];
     return [vent[0] + (rand() - 0.5) * 0.6, SEABED_Y + rand() * (BOARD_Y - SEABED_Y), vent[1] + (rand() - 0.5) * 0.6];
-  }, 0.9, 0.11, 0xe8fcff, 0.5);   // A2: 거품 크기 0.16 → 0.11, 진하기 0.85 → 0.5
+  }, 0.9, 0.11, 0xe8fcff, 0.32);   // A2: 거품 크기 0.16 → 0.11, 진하기 0.85 → 0.5 · 12-04 → 0.32
 
   // ── 해파리 여덟: 돔 밖을 천천히 오르내리며 숨 쉬듯 오므린다. 스스로 빛나는 재질이라 밤에 더 밝다(1콜).
   const bell = new THREE.SphereGeometry(0.42, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2);
@@ -432,8 +434,8 @@ transformed.y += sin(uTime * 0.45 + jid * 2.1) * 0.6;`);
     },
     /** 카메라 거리에 맞춰 안개를 민다: 섬은 맑게, 그 뒤 폐허부터 물에 녹는다. */
     fitFog(dist: number, pxPerUnit: number) {
-      fog.near = dist - 4;
-      fog.far = dist + 24;
+      fog.near = dist - 2;
+      fog.far = dist + 14;   // 12-04 배경 줄이기: +24 → +14, 섬 뒤의 폐허 · 산호가 더 일찍 물빛에 녹는다
       snow.uniforms.uScale.value = pxPerUnit;
       bubbles.uniforms.uScale.value = pxPerUnit;
       ceilingTallFade = Math.min(1, Math.max(0, (dist - 36) / 10));

@@ -12,6 +12,8 @@ import { villageTiles } from './roster.js';
 import { ZONES, zoneOf } from './zones.js';
 import { UPGRADE_PARTS, upgradePartsFor } from './upgrades.js';
 import { deliveryRoute } from './routes.js';
+import { YARD_PROPS, YARD_SPOT, DOOR_LOOK_AHEAD, doorViewAzimuth, yardPropsFor } from './yard.js';
+import { FURNITURE, ROOMS, ROOM_CELL, ROOM_FLOOR, ROOM_N, cellXZ, itemPose, roomItems, workSpot } from './rooms.js';
 import { BUILD_SECONDS, DUST_COUNT, DUST_END, dustPuff, revealCount, revealOrder } from './buildReveal.js';
 import { sfx } from '../audio/sfx.js';
 
@@ -397,6 +399,10 @@ export type IslandEvents = {
   onBuilding: (id: number) => void;
   onActor: (slot: string | null, animal: string) => void;
   onWorkshop?: () => void;
+  /** 건물 안 꾸미기: 확대 · 축소로 방이 열리거나 닫혔다(id 는 건물, null 은 닫힘). */
+  onRoom?: (id: number | null) => void;
+  /** 방 안을 눌렀다: 가구(방 안 번호) 또는 빈 방 칸. */
+  onRoomPick?: (hit: { index: number } | { cx: number; cz: number }) => void;
 };
 
 export function createIsland(host: HTMLElement, events: IslandEvents) {
@@ -428,6 +434,7 @@ export function createIsland(host: HTMLElement, events: IslandEvents) {
   // 12-03: 낮춘 피치에서는 섬이 화면에서 덜 높아 더 당길 수 있다 — 0.84 · 0.74 → 0.8 · 0.6
   const villageZoom = () => (host.clientWidth / host.clientHeight < 0.8 ? 0.8 : 0.6);
   const pitchFor = (z: number) => {
+    if (roomId != null) return ROOM_PITCH;   // 방: 인형의 집처럼 내려다본다 — 낮은 마을 피치에서는 앞 건물 지붕이 방을 가렸다(12-04 캡처)
     const v = villageZoom();
     const k = THREE.MathUtils.clamp((z - v) / (1 - v), 0, 1);
     return PITCH_VILLAGE + (PITCH - PITCH_VILLAGE) * k;
@@ -447,6 +454,17 @@ export function createIsland(host: HTMLElement, events: IslandEvents) {
   let lift = 0;
   const pan = new THREE.Vector2();
   const panGoal = new THREE.Vector2();
+  let doorBefore: { zoom: number; pan: THREE.Vector2; azimuth: number } | null = null;   // 문간 보기에 들어오기 전 구도
+  let roomId: number | null = null;          // 방이 열린 건물(src/village/rooms.js) — 피치 · 부품 그리기가 읽는다
+  let roomCandidate: number | null = null;   // 고른 건물(방이 있으면 확대로 열 수 있다)
+  const ROOM_IN = 0.38;
+  const ROOM_OUT = 0.45;
+  const ROOM_PITCH = 0.95;
+  const ROOM_AIM_TALL = -0.2;   // 폰: -0.3 이면 방 앞줄이 아래 패널에 걸렸다(390×844, 12-04)
+  const ROOM_AIM = -0.3;   // 방 가운데가 화면 위쪽 ⅔ 가운데(아래 패널 위)에 오는 값 — 1024×768 에서 0.4 · -0.5 · -0.7 을 재어 고름(12-04)
+  const ROOM_ZOOM = 0.2;
+  const ROOM_ZOOM_TALL = 0.11;   // 폰(세로 화면): 0.2 에서 방 한 칸이 25px 이었다 — 손가락(약 44px)에 맞게 더 당긴다(12-04 R1 재기)   // 방은 마을의 가장 가까운 줌(0.3)보다 더 당긴다 — 0.3 에서는 방이 화면 위쪽에 작게 남았다(12-04 캡처)
+  let openRoom = (_id: number | null) => { /* 아래에서 채운다 */ };
   const fitDistance = () => {
     const aspect = host.clientWidth / host.clientHeight;
     const halfH = THREE.MathUtils.degToRad(camera.fov / 2);
@@ -485,7 +503,9 @@ export function createIsland(host: HTMLElement, events: IslandEvents) {
   const dummy = new THREE.Object3D();
   const tint = new THREE.Color();
   const zoneTint = new THREE.Color();
-  const capGeo = new RoundedBoxGeometry(0.985, 0.2, 0.985, 3, 0.07);
+  // 12-04 이어진 땅(레퍼런스 Islands & Trains · Garden In! 의 한 장 땅): 칸마다 둥글린 모서리(0.07)와 높낮이(±0.015)가
+  // 칸 사이에 어두운 홈을 만들어 섬이 바둑판으로 보였다. 칸을 맞붙이고(1.0) 모서리를 거의 펴고(0.012) 높이를 하나로 둔다.
+  const capGeo = new RoundedBoxGeometry(1.0, 0.2, 1.0, 2, 0.012);
   const capWear = new THREE.InstancedBufferAttribute(new Float32Array(64), 1);
   capGeo.setAttribute('aWear', capWear);
   const capMat = toon(0xffffff, 0.95);
@@ -527,7 +547,8 @@ export function createIsland(host: HTMLElement, events: IslandEvents) {
       squares.push(sq);
       const rnd = seeded(sq);
       const [x, z] = squareXZ(sq);
-      dummy.position.set(x, -0.02 + rnd() * 0.03, z);
+      rnd();   // 예전 높낮이 몫 — 뒤의 흙 높이 · 색이 같은 난수를 받게 남긴다
+      dummy.position.set(x, -0.005, z);
       dummy.updateMatrix();
       caps.setMatrixAt(i, dummy.matrix);
       dummy.position.set(x, -0.46 - rnd() * 0.05, z);
@@ -537,6 +558,43 @@ export function createIsland(host: HTMLElement, events: IslandEvents) {
     }
   }
   island.add(soil, caps);
+
+  // 12-04 섬 테두리 울타리(레퍼런스 Garden In! · Islands & Trains: 땅의 끝을 울타리 · 산울타리가 묶는다). 낮은 나무 울타리를
+  // 네 변에 두르고 변마다 가운데 두 칸을 열어 둔다(문). 기둥 · 가로대를 정점 색 한 메시로 합친다(+1콜).
+  {
+    const parts: THREE.BufferGeometry[] = [];
+    const wood = (geo: THREE.BufferGeometry, hex: number) => {
+      geo.deleteAttribute('uv');
+      const c = new THREE.Color(hex);
+      const cols = new Float32Array(geo.attributes.position.count * 3);
+      for (let j = 0; j < cols.length; j += 3) { cols[j] = c.r; cols[j + 1] = c.g; cols[j + 2] = c.b; }
+      geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+      return geo;
+    };
+    const EDGE = 3.93;
+    const STEP = 0.5;
+    for (let side = 0; side < 4; side++) {
+      for (let k = 0; k < 16; k++) {
+        const a = -4 + k * STEP;          // 이 칸 조각의 시작(변을 따라)
+        if (a >= -1 && a < 1) continue;   // 가운데 두 칸은 문으로 비운다
+        const place = (g: THREE.BufferGeometry, along: number, y: number) => {
+          if (side < 2) g.translate(along, y, side === 0 ? EDGE : -EDGE);
+          else { g.rotateY(Math.PI / 2); g.translate(side === 2 ? EDGE : -EDGE, y, along); }
+          parts.push(g);
+        };
+        const lean = (seeded(`fence${side}${k}`)() - 0.5) * 0.04;
+        place(wood(new THREE.BoxGeometry(0.06, 0.26, 0.06).rotateZ(lean), 0xb57f4c), a + 0.04, TILE_TOP + 0.12);
+        if (k === 15 || a + STEP === -1) place(wood(new THREE.BoxGeometry(0.06, 0.26, 0.06), 0xb57f4c), a + STEP - 0.04, TILE_TOP + 0.12);
+        place(wood(new THREE.BoxGeometry(STEP, 0.035, 0.03), 0xd9a066), a + STEP / 2, TILE_TOP + 0.17);
+        place(wood(new THREE.BoxGeometry(STEP, 0.035, 0.03), 0xd9a066), a + STEP / 2, TILE_TOP + 0.08);
+      }
+    }
+    const merged = mergeGeometries(parts);
+    for (const g of parts) g.dispose();
+    const fence = new THREE.Mesh(merged, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 }));
+    fence.name = 'island-fence';
+    island.add(fence);
+  }
 
   // Stones and roots on the cut face sell the "slice of ground" look from the concept.
   const rimRnd = seeded('rim');
@@ -582,6 +640,17 @@ export function createIsland(host: HTMLElement, events: IslandEvents) {
   overlay.renderOrder = 2;
   overlay.position.y = TILE_TOP + 0.03;
   island.add(overlay);
+  // 방 칸 표시(R2): 놓을 수 있는 칸은 크림, 고른 가구가 덮는 칸은 금색 — 방이 열렸을 때만(16칸, 1콜)
+  const roomCellGeo = new THREE.PlaneGeometry(ROOM_CELL * 0.9, ROOM_CELL * 0.9).rotateX(-Math.PI / 2);
+  const roomCellMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6, depthWrite: false, toneMapped: false });
+  roomCellMat.userData = NO_OUTLINE;
+  const roomCells = new THREE.InstancedMesh(roomCellGeo, roomCellMat, ROOM_N * ROOM_N);
+  roomCells.setColorAt(ROOM_N * ROOM_N - 1, tint.setHex(0xffffff));
+  roomCells.count = 0;
+  roomCells.renderOrder = 3;
+  roomCells.frustumCulled = false;   // 처음 경계 구가 원점의 빈 메시라 다른 칸의 방에서는 잘려 안 보였다(12-04)
+  island.add(roomCells);
+  let roomCellsAt: { x: number; z: number } | null = null;
 
   const loader = new GLTFLoader();
   const gltfs = new Map<string, Promise<any>>();
@@ -1054,7 +1123,7 @@ export function createIsland(host: HTMLElement, events: IslandEvents) {
   function drawUpgradeParts(built: any[]) {
     const byPart = new Map<string, [number, number, number, number][]>();
     for (const b of built) {
-      if (!b.ready || !ISLE_BUILDINGS.has(b.kind)) continue;
+      if (!b.ready || !ISLE_BUILDINGS.has(b.kind) || b.id === roomId) continue;   // 방이 열린 건물은 바깥 부품을 걷는다
       const [bx, bz] = squareXZ(b.sq);
       for (const p of upgradePartsFor(b.level || 0)) {
         if (!byPart.has(p.id)) byPart.set(p.id, []);
@@ -1083,8 +1152,151 @@ export function createIsland(host: HTMLElement, events: IslandEvents) {
     }
   }
 
+  // 건물 안 꾸미기 R1(src/village/rooms.js · docs/plans/2026-12-04-building-interiors-plan.md): 한 번에 한 채만 방으로 연다.
+  // 바깥 모델은 위로 걷혀 사라지고(0.45초), 같은 칸에 방 껍데기와 가구가 선다. 입주자는 일터 가구 앞에서 일한다.
+  // 방 · 가구 모델은 처음 열 때 받는다(첫 화면 번들 · 섬 첫 그림에 안 든다). 모두 정점 색 한 메시 — 방 껍데기 +1, 가구 하나 +1.
+  let roomLift: { group: THREE.Object3D; start: number } | null = null;
+  const ROOM_LIFT_S = 0.45;
+  const roomModels = new Map<string, Promise<{ geo: THREE.BufferGeometry; mat: THREE.Material } | null>>();
+  function roomModel(name: string) {
+    if (!roomModels.has(name)) {
+      roomModels.set(name, loadGltf(`./packs/legend/isle/${name}.glb`).then((gltf: any) => {
+        gltf.scene.updateMatrixWorld(true);
+        let found: any = null;
+        gltf.scene.traverse((o: any) => { if (o.isMesh && !found) found = o; });
+        if (!found) return null;
+        const mat = found.material.clone();
+        mat.metalness = 0;
+        mat.roughness = 0.9;
+        mat.userData = NO_OUTLINE;
+        return { geo: found.geometry.clone().applyMatrix4(found.matrixWorld), mat };
+      }).catch(() => null));
+    }
+    return roomModels.get(name)!;
+  }
+  /** 지금 그린 섬(lastDrawn)에 방을 세운다. 바깥 건물 묶음은 animate 면 걷히는 연출, 아니면 바로 숨긴다. */
+  function buildRoom(v: any, animate: boolean) {
+    const b = v.built.find((x: any) => x.id === roomId);
+    const spec = b && (ROOMS as any)[b.kind];
+    if (!b || !b.ready || !spec) { roomId = null; return; }
+    const outside = marks.children.find((o) => o.userData.buildingId === b.id);
+    if (roomAnimateNext) { animate = true; roomAnimateNext = false; }
+    if (outside) {
+      if (animate) roomLift = { group: outside, start: clock.elapsedTime };
+      else outside.visible = false;
+    }
+    const [x, z] = squareXZ(b.sq);
+    const room = new THREE.Group();
+    room.name = 'room';
+    room.position.set(x, TILE_TOP, z);
+    marks.add(room);
+    const items = roomItems(b);
+    const put = (name: string, px: number, py: number, pz: number, yaw: number, index: number) => roomModel(name).then((m) => {
+      if (!m || room.parent !== marks) return;   // 그 사이 닫혔거나 다시 그렸으면 버린다
+      const mesh = new THREE.Mesh(m.geo, m.mat);
+      mesh.position.set(px, py, pz);
+      mesh.rotation.y = yaw;
+      mesh.name = name;
+      mesh.userData.roomIndex = index;
+      room.add(mesh);
+    });
+    put(spec.model, 0, 0, 0, 0, -1);
+    items.forEach((it: any, i: number) => {
+      const f = (FURNITURE as any)[it.id];
+      const pose = itemPose(it);
+      put(f.model, pose.x, ROOM_FLOOR, pose.z, pose.yaw, i);
+    });
+    roomCellsAt = { x, z };
+    staticSpots.push([x, z, 0.9]);
+    // 입주자는 일터(화덕) 앞에서 일한다 — 걷기를 멈추고 그 자리에 선다(연출만, 생산은 그대로)
+    const spot = workSpot(items);
+    const key = `b${b.id}:${b.tenant}`;
+    roomWorker = b.tenant ? { key, x: x + spot.x, z: z + spot.z, yaw: spot.yaw, clip: spot.clip } : null;
+  }
+  let roomWorker: { key: string; x: number; z: number; yaw: number; clip: string } | null = null;
+  let roomAnimateNext = false;
+  openRoom = (id: number | null) => {
+    if (id === roomId) return;
+    const v = lastDrawn;
+    if (!v) return;
+    const b = id != null ? v.built.find((x: any) => x.id === id) : null;
+    if (id != null && !(b && b.ready && (ROOMS as any)[b.kind])) return;
+    roomLift = null;
+    roomWorker = null;
+    roomId = id;
+    roomCells.count = 0;
+    roomCellsAt = null;
+    closeInAt = 0;
+    if (b) {
+      if (!doorBefore) doorBefore = { zoom: zoomGoal, pan: panGoal.clone(), azimuth: azimuthGoal };
+      const [x, z] = squareXZ(b.sq);
+      const tall = host.clientWidth / host.clientHeight < 0.8;
+      zoomGoal = tall ? ROOM_ZOOM_TALL : ROOM_ZOOM;
+      azimuthGoal = doorViewAzimuth(azimuthGoal - Math.PI / 4) + Math.PI / 4;   // 뒤 · 왼쪽 벽이 보이는 비스듬한 구도
+      const aim = tall ? ROOM_AIM_TALL : ROOM_AIM;
+      panGoal.set(x + aim, z + aim);   // 방 조금 뒤를 본다 — 시선이 땅 아래(lookAt y < 0)를 향해 방 한가운데를 보면 방이 화면 위로 붙었다
+      clampPan(panGoal, zoomGoal);
+      roomAnimateNext = true;
+    } else if (doorBefore) {
+      zoomGoal = Math.max(doorBefore.zoom, ROOM_OUT + 0.02);
+      panGoal.copy(doorBefore.pan);
+      azimuthGoal = doorBefore.azimuth;
+      doorBefore = null;
+    }
+    draw(v);
+  };
+  function stepRoomLift(t: number) {
+    if (!roomLift) return;
+    const k = Math.min(1, (t - roomLift.start) / ROOM_LIFT_S);
+    const e = k * k;
+    roomLift.group.position.y = TILE_TOP + e * 1.4;
+    roomLift.group.scale.setScalar(1 - 0.45 * e);
+    if (k >= 1) { roomLift.group.visible = false; roomLift = null; }
+  }
+
+  // 마당 소품(src/village/yard.js): 입주자의 직업을 말하는 작은 소품. 섬의 소품을 모두 정점 색 한 메시로 합친다(+1콜).
+  function yardPartGeo(p: any) {
+    const [a, b, c] = p.size;
+    const g = p.shape === 'box' ? new THREE.BoxGeometry(a, b, c)
+      : p.shape === 'cyl' ? new THREE.CylinderGeometry(a, b, c, 10)
+      : p.shape === 'cone' ? new THREE.ConeGeometry(a, b, 10)
+      : new THREE.SphereGeometry(a, 10, 8);
+    g.deleteAttribute('uv');
+    if (p.rot) g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(p.rot[0], p.rot[1], p.rot[2])));
+    g.translate(p.at[0], p.at[1], p.at[2]);
+    const col = new THREE.Color(p.color);
+    const cols = new Float32Array(g.attributes.position.count * 3);
+    for (let j = 0; j < cols.length; j += 3) { cols[j] = col.r; cols[j + 1] = col.g; cols[j + 2] = col.b; }
+    g.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+    return g;
+  }
+  let yardCount = 0;
+  function drawYardProps(v: any) {
+    const parts: THREE.BufferGeometry[] = [];
+    const roomSq = roomId != null ? v.built.find((b: any) => b.id === roomId)?.sq : null;
+    const list = yardPropsFor(v).filter((y: any) => y.sq !== roomSq);
+    for (const y of list) {
+      const [bx, bz] = squareXZ(y.sq);
+      for (const p of (YARD_PROPS as any)[y.job].parts) {
+        const g = yardPartGeo(p);
+        g.translate(bx + YARD_SPOT.x, TILE_TOP, bz + YARD_SPOT.z);
+        parts.push(g);
+      }
+      staticSpots.push([bx + YARD_SPOT.x, bz + YARD_SPOT.z, 0.2]);
+    }
+    yardCount = list.length;
+    if (!parts.length) return;
+    const merged = mergeGeometries(parts);
+    for (const g of parts) g.dispose();
+    if (!merged) return;
+    const props = new THREE.Mesh(merged, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0 }));
+    props.name = 'yard-props';
+    marks.add(props);
+  }
+
   function placeBuilding(b: any, v: any, animate = false) {
     const at = new THREE.Group();
+    at.userData.buildingId = b.id;
     const [x, z] = squareXZ(b.sq);
     at.position.set(x, TILE_TOP, z);
     if (b.kind === 'field') {
@@ -1313,7 +1525,8 @@ export function createIsland(host: HTMLElement, events: IslandEvents) {
       const r = Number(sq[1]);
       const dark = (f + r) % 2 === 0;       // the board stays readable under the grass
       // 12-03 잔디 색(목표 그림 1번): 옅은 올리브 → 채도 높은 초록. 밟힌 칸(1)도 초록 쪽으로. 판이 읽히도록 체크 명암은 남긴다.
-      const base = level === 0 ? (dark ? 0x6aac3a : 0x7bbd44) : level === 1 ? (dark ? 0x8cae48 : 0x9cbd52) : level === 2 ? (dark ? 0xb3a97a : 0xc2b888) : (dark ? 0x72b440 : 0x84c44a);
+      // 12-04: 체크 명암을 ⅓ 로 — 판은 가까이서 읽히고, 멀리서는 한 장의 들판으로 보이게(레퍼런스 비교).
+      const base = level === 0 ? (dark ? 0x76b841 : 0x7bbd44) : level === 1 ? (dark ? 0x97b84f : 0x9cbd52) : level === 2 ? (dark ? 0xbfb585 : 0xc2b888) : (dark ? 0x80c048 : 0x84c44a);
       caps.setColorAt(i, tint.setHex(base).offsetHSL((rnd() - 0.5) * 0.01, 0, (rnd() - 0.5) * 0.02));
       // The four quarters of the dome read by a faint tint, and the plaza under the light shafts by pale stone (atlantis AT-6).
       const zone = ZONES[zoneOf(sq) as keyof typeof ZONES];
@@ -1471,8 +1684,12 @@ export function createIsland(host: HTMLElement, events: IslandEvents) {
       const shape = rnd();
       const [x, z] = squareXZ(tree.sq);
       const inset = occupied.has(tree.sq) ? 0.44 : 0.26;
-      const px = x + (rnd() < 0.5 ? inset : -inset);
-      const pz = z + (rnd() < 0.5 ? inset : -inset);
+      // 12-04(레퍼런스 Islands & Trains: 숲은 섬 가장자리에 무리 지어 서고 가운데는 비어 있다): 칸 안에서 섬 바깥쪽 모서리로 민다.
+      // 난수 둘은 예전처럼 뽑아 버린다 — 뒤의 키 · 수관 모양이 그대로이게.
+      rnd();
+      rnd();
+      const px = x + (x >= 0 ? inset : -inset);
+      const pz = z + (z >= 0 ? inset : -inset);
       const replay = [h, k, turn, shape];
       let at = 0;
       return { rnd: () => replay[at++ % replay.length], leaf: LEAVES[tree.slot[0]] ?? 0x7fb648, x: px, z: pz, scale: occupied.has(tree.sq) ? 0.6 : 1 };
@@ -1486,6 +1703,7 @@ export function createIsland(host: HTMLElement, events: IslandEvents) {
       staticSpots.push([bx, bz, 1.15]);
     }
     drawUpgradeParts(v.built);
+    drawYardProps(v);
     if (v.workshop) {
       placeWorkshop(v.workshop);
       const [wx, wz] = squareXZ(v.workshop.sq);
@@ -1574,6 +1792,7 @@ export function createIsland(host: HTMLElement, events: IslandEvents) {
       marks.add(at);
     }
     // The dock stood in the sea; under the dome the way up is the bubble tube to the board (undersea.ts), so it is gone.
+    if (roomId != null) buildRoom(v, false);
     confetti.visible = Boolean(v.festival);
     applyPalette(night ? 'night' : 'day');
   }
@@ -1675,6 +1894,20 @@ export function createIsland(host: HTMLElement, events: IslandEvents) {
   }
 
   function stepActor(a: any, dt: number, now: number) {
+    if (roomWorker && a.key === roomWorker.key) {
+      // 방이 열린 건물의 입주자: 일터 앞에 서서 일한다(무릎 꿇고 반죽 · 불 보기)
+      if (a.inRoom !== roomWorker.clip) { a.inRoom = roomWorker.clip; a.path = []; a.play(roomWorker.clip); }
+      a.root.position.set(roomWorker.x, TILE_TOP + ROOM_FLOOR, roomWorker.z);
+      a.root.rotation.y = roomWorker.yaw;
+      return;
+    }
+    if (a.inRoom) {
+      a.inRoom = false;
+      const [hx, hz] = squareXZ(a.at);
+      a.root.position.set(hx, TILE_TOP, hz);
+      a.play('Idle');
+      a.wait = 1;
+    }
     if (a.path.length) {
       const [x, z] = a.path[0];
       const dx = x - a.root.position.x;
@@ -1879,6 +2112,7 @@ export function createIsland(host: HTMLElement, events: IslandEvents) {
   }
 
   const ray = new THREE.Raycaster();
+  const roomFloor = new THREE.Plane();
   const ptr = new THREE.Vector2();
   const aim = (e: MouseEvent) => {
     const rect = renderer.domElement.getBoundingClientRect();
@@ -1906,6 +2140,18 @@ export function createIsland(host: HTMLElement, events: IslandEvents) {
         events.onActor(a.slot, a.animal);
         return;
       }
+      if (roomId != null && roomCellsAt) {
+        const room = marks.children.find((o) => o.name === 'room');
+        const furn = room && ray.intersectObjects(room.children.filter((o) => o.userData.roomIndex >= 0), false)[0];
+        if (furn) { events.onRoomPick?.({ index: furn.object.userData.roomIndex }); return; }
+        const p = ray.ray.intersectPlane(roomFloor.set(new THREE.Vector3(0, 1, 0), -(TILE_TOP + ROOM_FLOOR)), new THREE.Vector3());
+        if (p) {
+          const half = (ROOM_N * ROOM_CELL) / 2;
+          const cx = Math.floor((p.x - roomCellsAt.x + half) / ROOM_CELL);
+          const cz = Math.floor((p.z - roomCellsAt.z + half) / ROOM_CELL);
+          if (cx >= 0 && cz >= 0 && cx < ROOM_N && cz < ROOM_N) { events.onRoomPick?.({ cx, cz }); return; }
+        }
+      }
       const hit = ray.intersectObjects(hitBoxes)[0];
       if (hit) {
         if (hit.object.userData.workshop) events.onWorkshop?.();
@@ -1931,6 +2177,9 @@ export function createIsland(host: HTMLElement, events: IslandEvents) {
     }
     zoomGoal = next;
     clampPan(panGoal, zoomGoal);
+    // 건물 안 꾸미기: 방이 있는 건물을 고른 채로 더 당기면 방이 열리고, 다시 밀면 닫힌다(문턱 둘 — 깜빡이지 않게)
+    if (roomId == null && roomCandidate != null && next <= ROOM_IN) { openRoom(roomCandidate); events.onRoom?.(roomCandidate); }
+    else if (roomId != null && next >= ROOM_OUT) { openRoom(null); events.onRoom?.(null); }
   };
   const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   const onWheel = (e: WheelEvent) => {
@@ -2095,6 +2344,13 @@ export function createIsland(host: HTMLElement, events: IslandEvents) {
     },
     /** 짓기 진행을 p(0~1)에 멈춘다. null 이면 시계대로(끝나면 평소 모델). */
     debugBuild: (p: number | null) => { buildOverride = p; return builds.length; },
+    /** 방 확인용: 열린 방 · 걷히는 중인가 · 방 안 모델 수 · 일하는 주민 열쇠. */
+    debugRoom: () => { const r = marks.children.find((o) => o.name === 'room'); return { id: roomId, lifting: Boolean(roomLift), parts: r ? r.children.length : 0, worker: roomWorker?.key ?? null }; },
+    /** 마당 소품 확인용: 저장을 건드리지 않고 이 마을로 다시 그린다(입주자를 바꿔 보기) · 주민을 숨긴다(직업 맞히기 대리 시험). */
+    debugDraw: (v: any) => { draw(v); syncActors(v); return true; },
+    debugHideActors: (hide: boolean) => { actorRoots.visible = !hide; return actorRoots.visible; },
+    /** 마당 소품 확인용: 지금 그린 소품 수 · 문간 보기 중인가. */
+    debugYard: () => ({ props: yardCount, door: Boolean(doorBefore), azimuth: +azimuth.toFixed(3), zoom: +zoom.toFixed(3) }),
     /** 배달 길 확인용: 길 칸 · 배달부 열쇠 · 배달부 위치 · 걷고 있나 · 자루. */
     debugRoute: () => {
       const a = actors.find((x) => x.key === courierKey);
@@ -2146,6 +2402,7 @@ export function createIsland(host: HTMLElement, events: IslandEvents) {
     stepBuilds(t);
     mixers.forEach((m) => m.update(dt));
     for (const a of actors) stepActor(a, dt, t);
+    stepRoomLift(t);
     for (const s of spinners) s.rotation.z -= dt * 0.8;
     for (const s of twirlers) s.rotation.y += dt * 1.4;
     if (confetti.visible) {
@@ -2311,6 +2568,62 @@ export function createIsland(host: HTMLElement, events: IslandEvents) {
       zoomGoal = Math.max(ZOOM_MIN, Math.min(zoomGoal, z));
       panGoal.set(x, zz);
       clampPan(panGoal, zoomGoal);
+    },
+    /**
+     * 문간 보기(재해석 3단계): 그 건물의 문 앞으로 다가가 문이 정면에 오게 돈다. null 이면 들어오기 전 구도로 돌아간다.
+     * 들어올 때의 줌 · 시선 · 방위를 한 번만 적어 두므로, 문간에서 다른 건물로 바로 옮겨도 돌아오는 곳은 처음 구도다.
+     */
+    doorView(sq: string | null) {
+      closeInAt = 0;
+      if (!sq) {
+        if (!doorBefore) return false;
+        zoomGoal = doorBefore.zoom;
+        panGoal.copy(doorBefore.pan);
+        azimuthGoal = doorBefore.azimuth;
+        doorBefore = null;
+        return true;
+      }
+      if (!doorBefore) doorBefore = { zoom: zoomGoal, pan: panGoal.clone(), azimuth: azimuthGoal };
+      const [x, z] = squareXZ(sq);
+      zoomGoal = ZOOM_MIN;
+      azimuthGoal = doorViewAzimuth(azimuthGoal);
+      panGoal.set(x, z + DOOR_LOOK_AHEAD);
+      clampPan(panGoal, zoomGoal);
+      return true;
+    },
+    /** 건물 안 꾸미기: 고른 건물(방이 있는 종류면 확대로 열린다). 패널이 닫히면 null. */
+    setRoomCandidate(id: number | null) {
+      const b = lastDrawn?.built.find((x: any) => x.id === id);
+      roomCandidate = b && b.ready && (ROOMS as any)[b.kind] ? id : null;
+      return roomCandidate != null;
+    },
+    /** 방 칸 표시: free = 놓을 수 있는 칸(크림), strong = 고른 가구가 덮는 칸(금색). 빈 목록이면 끈다. */
+    setRoomCells(free: number[][], strong: number[][] = []) {
+      let n = 0;
+      if (roomCellsAt) {
+        const put = ([cx, cz]: number[], hex: number) => {
+          const [x, z] = cellXZ(cx, cz);
+          dummy.position.set(roomCellsAt!.x + x, TILE_TOP + ROOM_FLOOR + 0.006, roomCellsAt!.z + z);
+          dummy.rotation.set(0, 0, 0);
+          dummy.scale.setScalar(1);
+          dummy.updateMatrix();
+          roomCells.setMatrixAt(n, dummy.matrix);
+          roomCells.setColorAt(n, tint.setHex(hex));
+          n += 1;
+        };
+        const gold = new Set(strong.map(([a, b]) => `${a},${b}`));
+        for (const c of free) if (!gold.has(`${c[0]},${c[1]}`) && n < ROOM_N * ROOM_N) put(c, 0xfff4dc);
+        for (const c of strong) if (n < ROOM_N * ROOM_N) put(c, 0xffa21f);
+      }
+      roomCells.count = n;
+      roomCells.instanceMatrix.needsUpdate = true;
+      if (roomCells.instanceColor) roomCells.instanceColor.needsUpdate = true;
+      return n;
+    },
+    /** 방을 연다(건물 id) · 닫는다(null). 열 때 문이 왼쪽 앞에 오는 비스듬한 구도(뒤 · 왼쪽 벽이 보인다)로 다가간다. */
+    room(id: number | null) {
+      openRoom(id);
+      return roomId;
     },
     /** ➕ / ➖ buttons: the same steps as a few wheel notches, centred on the middle of the screen. */
     zoomStep(dir: number) {

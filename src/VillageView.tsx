@@ -18,6 +18,8 @@ import LoopStrip from './village/LoopStrip';
 import { CRAFT_COINS, CRAFT_PARTS, GRAIN_BUY_PRICE, PARTS_MAX, PARTS_PER_DAY, WORKSHOP_AFTER_GAMES, WORKSHOP_GIFT_GRAIN, WORK_MAX, buyGrain, claimWorkshop, craftCost, craftProp, workshopOffered } from './village/workshop.js';
 import { buildingCost, newVillage, squareFree, squareTaken } from './village/economy.js';
 import { helpSquares, propSpots } from './village/placeHints.js';
+import { yardPropsFor } from './village/yard.js';
+import { FURNITURE, ROOMS, footprint, itemAt, placeFurniture, placeableCells, roomItems, sanitizeFurniture, storeFurniture, craftFurniture, craftableFor, furnitureCost } from './village/rooms.js';
 import { ISLANDS_TOTAL, LAST_THEME, MIDDLE_THEMES, THEMES, boostedAnimals, finishArch, islandIndex, nextChoices } from './village/archipelago.js';
 import './village/archipelago.css';
 import './village/village.css';
@@ -194,6 +196,12 @@ export default function VillageView({ open, onClose, lang, summary, kept = [], d
           setNote('다음 판이 끝나면 문을 엽니다.');
         } else setNote('여기에는 지을 수 없습니다.');
       },
+      onRoom(id) {
+        setRoomOpen(id);
+      },
+      onRoomPick(hit) {
+        roomPick.current?.(hit);
+      },
       onWorkshop() {
         if (live.current.viewing) return;
         setPicking(null);
@@ -281,6 +289,83 @@ export default function VillageView({ open, onClose, lang, summary, kept = [], d
   }, [open, !!village, sceneReady]);
 
   const building = village?.built.find((b: any) => b.id === selected) || null;
+  // 문간 보기(재해석 3단계): 패널을 닫거나 다른 건물로 옮기면 들어오기 전 구도로 돌아간다.
+  const [door, setDoor] = useState<string | null>(null);
+  useEffect(() => {
+    if (!door || building?.sq === door) return;
+    island.current?.doorView(null);
+    setDoor(null);
+  }, [selected, building?.sq]);
+  // 건물 안 꾸미기 R1: 고른 건물을 장면에 알려 확대로 방이 열리게 하고, 패널을 닫거나 옮기면 방도 닫는다.
+  const [roomOpen, setRoomOpen] = useState<number | null>(null);
+  useEffect(() => {
+    const api = island.current;
+    if (!api) return;
+    api.setRoomCandidate(selected);
+    if (roomOpen != null && roomOpen !== selected) { api.room(null); setRoomOpen(null); }
+  }, [selected, sceneReady]);
+  const roomable = Boolean(building?.ready && building.kind in ROOMS);
+  // 방 꾸미기(R2): 가구를 고르면(방 안을 누르거나 목록에서) 놓을 수 있는 칸이 크림색, 그 가구 자리가 금색으로 보인다.
+  // 크림색 칸을 누르면 옮긴다. 판정은 rooms.js 하나(미리보기 = 실제 놓기).
+  const [roomSel, setRoomSel] = useState<{ from: number | 'pouch'; id: string; r: number } | null>(null);
+  const roomPick = useRef<((hit: any) => void) | null>(null);
+  const inRoom = Boolean(building && roomOpen === building.id);
+  const roomNow: any[] = inRoom ? roomItems(building) : [];
+  const FUR = FURNITURE as Record<string, any>;
+  useEffect(() => {
+    if (!inRoom) setRoomSel(null);
+  }, [inRoom]);
+  useEffect(() => {
+    const api = island.current;
+    if (!api || !inRoom) return;
+    if (!roomSel) { api.setRoomCells([]); return; }
+    const skip = roomSel.from === 'pouch' ? -1 : roomSel.from;
+    const strong = roomSel.from === 'pouch' ? [] : footprint(roomNow[roomSel.from]);
+    api.setRoomCells(placeableCells(roomNow, roomSel.id, roomSel.r, skip), strong);
+  }, [roomSel, inRoom, village]);
+  const placeAt = (cx: number, cz: number) => {
+    if (!building || !roomSel) return;
+    const v = loadVillage();
+    const res = placeFurniture(v, building.id, { id: roomSel.id, cx, cz, r: roomSel.r }, roomSel.from);
+    if (!res.ok) { setNote(res.why || ''); return; }
+    commit(v);
+    setNote(`${FUR[roomSel.id].ko}${josa(FUR[roomSel.id].ko, '을', '를')} 놓았어요.`);
+    setRoomSel(null);
+  };
+  roomPick.current = (hit: any) => {
+    if (!inRoom) return;
+    if ('index' in hit) {
+      const it = roomNow[hit.index];
+      if (it) setRoomSel(roomSel?.from === hit.index ? null : { from: hit.index, id: it.id, r: it.r || 0 });
+      return;
+    }
+    if (roomSel) { placeAt(hit.cx, hit.cz); return; }
+    const i = itemAt(roomNow, hit.cx, hit.cz);
+    if (i >= 0) setRoomSel({ from: i, id: roomNow[i].id, r: roomNow[i].r || 0 });
+  };
+  const rotateSel = () => {
+    if (!building || !roomSel) return;
+    const r = (roomSel.r + 1) % 4;
+    if (roomSel.from !== 'pouch') {
+      // 제자리에서 돌려 본다 — 안 되면(벽 · 문 칸 · 겹침) 돌린 모양으로 옮길 칸을 고르게 둔다
+      const it = roomNow[roomSel.from];
+      const v = loadVillage();
+      if (placeFurniture(v, building.id, { id: it.id, cx: it.cx, cz: it.cz, r }, roomSel.from).ok) { commit(v); setRoomSel({ ...roomSel, r }); return; }
+      setNote('여기서는 그렇게 못 돌려요. 크림색 칸을 골라 옮겨 주세요.');
+    }
+    setRoomSel({ ...roomSel, r });
+  };
+  const storeSel = () => {
+    if (!building || !roomSel || roomSel.from === 'pouch') return;
+    const v = loadVillage();
+    const res = storeFurniture(v, building.id, roomSel.from);
+    if (!res.ok) { setNote(res.why || ''); return; }
+    commit(v);
+    setNote(`${FUR[roomSel.id].ko}${josa(FUR[roomSel.id].ko, '은', '는')} 가구 주머니에 넣었어요.`);
+    setRoomSel(null);
+  };
+  const yard = building ? village && yardPropsFor(village).find((y: any) => y.sq === building.sq) : null;
+
 
   // The tinted squares answer "what would this do?" before anything is decided.
   useEffect(() => {
@@ -765,10 +850,92 @@ export default function VillageView({ open, onClose, lang, summary, kept = [], d
           </div>
           <p>{BUILDINGS[building.kind as keyof typeof BUILDINGS].effect}{influenceBonus(village, building) > 0 && ` · 이웃 영향 +${influenceBonus(village, building)}`}</p>
           {!building.ready && <p>🔨 다음 판이 끝나면 문을 엽니다.</p>}
+          {building.ready && (
+            <p>
+              <button
+                type="button"
+                className="village-link"
+                id="door-view"
+                onClick={() => {
+                  const api = island.current;
+                  if (!api) return;
+                  if (roomOpen != null) { api.room(null); setRoomOpen(null); }
+                  if (door) { api.doorView(null); setDoor(null); } else { api.doorView(building.sq); setDoor(building.sq); }
+                }}
+              >
+                {door ? '↩ 섬 전체로' : '🚪 문간 보기'}
+              </button>
+              {roomable && (
+                <button
+                  type="button"
+                  className="village-link"
+                  id="room-view"
+                  onClick={() => {
+                    const api = island.current;
+                    if (!api) return;
+                    if (door) { api.doorView(null); setDoor(null); }
+                    if (roomOpen != null) { api.room(null); setRoomOpen(null); } else setRoomOpen(api.room(building.id));
+                  }}
+                >
+                  {roomOpen != null ? '↩ 방 닫기' : '🛋 안 보기'}
+                </button>
+              )}
+              {yard && <small> 마당: {yard.ko}</small>}
+            </p>
+          )}
           <p>
             {building.tenant ? `주민: ${RARITY_KO[tenantRarity(building.tenant)]} ${ANIMAL_KO[tenantAnimal(building.tenant)]}` : '아직 주민이 없어요. 카드를 고르면 영향권이 보입니다.'}
             {building.tenant && <button type="button" className="village-link" onClick={() => { const v = loadVillage(); moveOut(v, building.id); commit(v); setTrying(null); }}>내보내기</button>}
           </p>
+          {inRoom && (
+            <div className="room-tools" id="room-tools">
+              <p>
+                <b>🛋 방 꾸미기</b>{' '}
+                <small>{roomSel ? `${FUR[roomSel.id].ko} — 크림색 칸을 누르면 그리로 옮겨요` : '가구를 누르면 옮기고 돌릴 수 있어요'}</small>
+              </p>
+              <p className="room-list">
+                {roomNow.map((it: any, i: number) => (
+                  <button key={`r${i}`} type="button" className={`village-link${roomSel?.from === i ? ' on' : ''}`} data-room-item={i} onClick={() => setRoomSel(roomSel?.from === i ? null : { from: i, id: it.id, r: it.r || 0 })}>
+                    {FUR[it.id].ko}
+                  </button>
+                ))}
+                {Object.entries(sanitizeFurniture(village?.furniture)).map(([id, n]) => (
+                  <button key={`p${id}`} type="button" className={`village-link${roomSel?.from === 'pouch' && roomSel.id === id ? ' on' : ''}`} data-room-pouch={id} onClick={() => setRoomSel({ from: 'pouch', id, r: 0 })}>
+                    📦 {FUR[id].ko} ×{n as number}
+                  </button>
+                ))}
+              </p>
+              <p className="room-craft" id="room-craft">
+                <small>🔨 공방에서 만들기{village?.workshop ? ` · 부품 ${village.workshop.parts}` : ''}</small>{' '}
+                {!village?.workshop && <small>— 공방을 받으면 이 방의 가구를 만들 수 있어요.</small>}
+                {village?.workshop && craftableFor(building.kind).map((id: string) => {
+                  const cost = furnitureCost(id)!;
+                  const reserve = shelfReserve(village)?.cost ?? 0;
+                  const short = village.workshop.parts < cost.parts ? `부품 ${cost.parts}` : village.coins < cost.coins || (cost.coins > 0 && village.coins - cost.coins < reserve) ? `🌰 ${cost.coins}` : '';
+                  return (
+                    <button key={`c${id}`} type="button" className={`village-link${short ? ' off' : ''}`} data-room-craft={id} disabled={Boolean(short)} title={short ? `${short} 모자라요` : ''} onClick={() => {
+                      const v = loadVillage();
+                      const why = craftFurniture(v, id, { reserve: shelfReserve(v)?.cost ?? 0 });
+                      if (why) { setNote(why === 'reserve' ? '다음 건물 몫 도토리는 남겨 둬요.' : '아직 만들 수 없어요.'); return; }
+                      commit(v);
+                      sfx.play('clap');
+                      setNote(`${FUR[id].ko}${josa(FUR[id].ko, '을', '를')} 만들었어요. 주머니에서 골라 놓아 보세요.`);
+                      setRoomSel({ from: 'pouch', id, r: 0 });
+                    }}>
+                      {FUR[id].ko} <small>(부품 {cost.parts}{cost.coins ? ` · 🌰 ${cost.coins}` : ''})</small>
+                    </button>
+                  );
+                })}
+              </p>
+              {roomSel && (
+                <p>
+                  <button type="button" className="village-link" id="room-rotate" onClick={rotateSel}>↻ 돌리기</button>{' '}
+                  {roomSel.from !== 'pouch' && !FUR[roomSel.id].fixed && <button type="button" className="village-link" id="room-store" onClick={storeSel}>📦 치우기</button>}{' '}
+                  <button type="button" className="village-link" onClick={() => setRoomSel(null)}>그만</button>
+                </p>
+              )}
+            </div>
+          )}
           {owned.length === 0 && <p>대국에서 말을 잡으면 주민 카드가 생깁니다.</p>}
           <div className="village-residents">
             {owned.map((id) => {
