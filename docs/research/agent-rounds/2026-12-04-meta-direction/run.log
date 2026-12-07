@@ -1,0 +1,9 @@
+
+> wizard-chess-3d@1.0.0 round
+> node tools/agents/run-round.mjs docs/research/agent-rounds/2026-12-04-meta-direction
+
+라운드 docs/research/agent-rounds/2026-12-04-meta-direction — agy · grok · codex (제한 45분)
+✅ codex    236초 · 시도 1 · 5992자 · 인용 35(틀림 0)
+✅ grok     253초 · 시도 1 · 3083자 · 인용 7(틀림 0)
+✅ agy      284초 · 시도 1 · 8645자 · 인용 0(틀림 0)
+답은 자료다. 인용이 맞아도 주장이 참이라는 뜻은 아니다 — 내용은 통합자가 줄을 열어 대조한다.
