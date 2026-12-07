@@ -1,0 +1,60 @@
+{
+ "runs": 60,
+ "mode": "workshop",
+ "profiles": [
+  {
+   "label": "strong",
+   "done": {
+    "median": 19,
+    "p90": 21,
+    "unfinished": 0
+   },
+   "guestShare": 0.097,
+   "guestPerGame": 3.89,
+   "at20": {
+    "parts": 36,
+    "crafted": 8,
+    "score": 225,
+    "shelf": 4,
+    "props": 14,
+    "guestKinds": 3
+   }
+  },
+  {
+   "label": "even",
+   "done": {
+    "median": 21,
+    "p90": 24,
+    "unfinished": 0
+   },
+   "guestShare": 0.106,
+   "guestPerGame": 3.82,
+   "at20": {
+    "parts": 36,
+    "crafted": 8,
+    "score": 205,
+    "shelf": 4,
+    "props": 13,
+    "guestKinds": 3
+   }
+  },
+  {
+   "label": "weak",
+   "done": {
+    "median": 22,
+    "p90": 26,
+    "unfinished": 0
+   },
+   "guestShare": 0.114,
+   "guestPerGame": 3.82,
+   "at20": {
+    "parts": 36,
+    "crafted": 8,
+    "score": 195,
+    "shelf": 4,
+    "props": 13,
+    "guestKinds": 3
+   }
+  }
+ ]
+}

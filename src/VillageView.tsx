@@ -19,7 +19,8 @@ import { CRAFT_COINS, CRAFT_PARTS, GRAIN_BUY_PRICE, PARTS_MAX, PARTS_PER_DAY, WO
 import { buildingCost, newVillage, squareFree, squareTaken } from './village/economy.js';
 import { helpSquares, propSpots } from './village/placeHints.js';
 import { yardPropsFor } from './village/yard.js';
-import { FURNITURE, ROOMS, footprint, itemAt, placeFurniture, placeableCells, roomItems, sanitizeFurniture, storeFurniture, craftFurniture, craftableFor, furnitureCost } from './village/rooms.js';
+import { FURNITURE, ROOMS, footprint, itemAt, placeFurniture, placeableCells, roomItems, sanitizeFurniture, storeFurniture, craftFurniture, craftableFor, furnitureCost, FAVORITE, favoriteIn, roomPoints } from './village/rooms.js';
+import { JOBS } from './village/workers.js';
 import { ISLANDS_TOTAL, LAST_THEME, MIDDLE_THEMES, THEMES, boostedAnimals, finishArch, islandIndex, nextChoices } from './village/archipelago.js';
 import './village/archipelago.css';
 import './village/village.css';
@@ -891,12 +892,13 @@ export default function VillageView({ open, onClose, lang, summary, kept = [], d
             <div className="room-tools" id="room-tools">
               <p>
                 <b>🛋 방 꾸미기</b>{' '}
+                <small id="room-points">⭐ 어울림 +{roomPoints(building.kind, roomNow)}</small>{' '}
                 <small>{roomSel ? `${FUR[roomSel.id].ko} — 크림색 칸을 누르면 그리로 옮겨요` : '가구를 누르면 옮기고 돌릴 수 있어요'}</small>
               </p>
               <p className="room-list">
                 {roomNow.map((it: any, i: number) => (
                   <button key={`r${i}`} type="button" className={`village-link${roomSel?.from === i ? ' on' : ''}`} data-room-item={i} onClick={() => setRoomSel(roomSel?.from === i ? null : { from: i, id: it.id, r: it.r || 0 })}>
-                    {FUR[it.id].ko}
+                    {FUR[it.id].ko}{FUR[it.id].room !== building.kind ? ' (다른 방)' : ''}
                   </button>
                 ))}
                 {Object.entries(sanitizeFurniture(village?.furniture)).map(([id, n]) => (
@@ -905,9 +907,21 @@ export default function VillageView({ open, onClose, lang, summary, kept = [], d
                   </button>
                 ))}
               </p>
+              {building.tenant && (() => {
+                const job = (JOBS as any)[tenantAnimal(building.tenant)];
+                const fav = job && (FAVORITE as any)[job.id];
+                if (!fav) return null;
+                const here = favoriteIn(roomNow, job.id) >= 0;
+                return (
+                  <p id="room-favorite">
+                    <small>💛 {ANIMAL_KO[tenantAnimal(building.tenant)]}({job.ko})의 단골 가구: {FUR[fav].ko} — {here ? '방에 있어서 가끔 신나 해요' : '이 방에 두면 좋아해요(어느 방 가구든 놓을 수 있어요)'}</small>
+                  </p>
+                );
+              })()}
               <p className="room-craft" id="room-craft">
                 <small>🔨 공방에서 만들기{village?.workshop ? ` · 부품 ${village.workshop.parts}` : ''}</small>{' '}
                 {!village?.workshop && <small>— 공방을 받으면 이 방의 가구를 만들 수 있어요.</small>}
+                <small> 이 방 목록의 가구는 꾸밈 점수(흔함 +5 · 고급 +10, 처음 가구 몫 빼고)를 받아요. 다른 방 가구는 점수 없이 꾸밈만.</small>{' '}
                 {village?.workshop && craftableFor(building.kind).map((id: string) => {
                   const cost = furnitureCost(id)!;
                   const reserve = shelfReserve(village)?.cost ?? 0;

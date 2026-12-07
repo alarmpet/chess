@@ -13,7 +13,8 @@ import { ZONES, zoneOf } from './zones.js';
 import { UPGRADE_PARTS, upgradePartsFor } from './upgrades.js';
 import { deliveryRoute } from './routes.js';
 import { YARD_PROPS, YARD_SPOT, DOOR_LOOK_AHEAD, doorViewAzimuth, yardPropsFor } from './yard.js';
-import { FURNITURE, ROOMS, ROOM_CELL, ROOM_FLOOR, ROOM_N, cellXZ, itemPose, roomItems, workSpot } from './rooms.js';
+import { FURNITURE, ROOMS, ROOM_CELL, ROOM_FLOOR, ROOM_N, buildCrew, cellXZ, favoriteIn, itemPose, roomItems, workSpot } from './rooms.js';
+import { JOBS } from './workers.js';
 import { BUILD_SECONDS, DUST_COUNT, DUST_END, dustPuff, revealCount, revealOrder } from './buildReveal.js';
 import { sfx } from '../audio/sfx.js';
 
@@ -1209,11 +1210,12 @@ export function createIsland(host: HTMLElement, events: IslandEvents) {
     roomCellsAt = { x, z };
     staticSpots.push([x, z, 0.9]);
     // 입주자는 일터(화덕) 앞에서 일한다 — 걷기를 멈추고 그 자리에 선다(연출만, 생산은 그대로)
-    const spot = workSpot(items);
+    const spot = workSpot(items, night ? 'rest' : 'work');
     const key = `b${b.id}:${b.tenant}`;
-    roomWorker = b.tenant ? { key, x: x + spot.x, z: z + spot.z, yaw: spot.yaw, clip: spot.clip } : null;
+    const job = b.tenant ? (JOBS as any)[tenantAnimal(b.tenant)]?.id : null;
+    roomWorker = b.tenant ? { key, x: x + spot.x, z: z + spot.z, yaw: spot.yaw, clip: spot.clip, fav: Boolean(job && favoriteIn(items, job) >= 0) } : null;
   }
-  let roomWorker: { key: string; x: number; z: number; yaw: number; clip: string } | null = null;
+  let roomWorker: { key: string; x: number; z: number; yaw: number; clip: string; fav: boolean } | null = null;
   let roomAnimateNext = false;
   openRoom = (id: number | null) => {
     if (id === roomId) return;
@@ -1891,15 +1893,80 @@ export function createIsland(host: HTMLElement, events: IslandEvents) {
       actorKeys.add(key);
       addActor(key, w.url, w.slot, w.animal, w.home, w.height, w.route);
     }
+    // R4 일꾼의 하루: 짓는 중인 건물마다 입주자 하나가 가서 망치질한다(코뿔소 먼저, 배달부 빼고). 짓기 시간은 그대로 — 연출만.
+    crew.clear();
+    const hands = [...wanted.entries()].filter(([k]) => k.startsWith('b') && k !== courierKey).map(([key, w]) => ({ key, animal: w.animal }));
+    for (const c of buildCrew(v, hands)) {
+      const b = v.built.find((x: any) => x.id === c.buildingId);
+      const [bx, bz] = squareXZ(b.sq);
+      crew.set(c.key, { x: bx + 0.22, z: bz + 0.5, yaw: Math.PI + 0.35, bx, bz });
+    }
   }
+  const crew = new Map<string, { x: number; z: number; yaw: number; bx: number; bz: number }>();
+  // 망치: 손잡이 + 머리. 짓는 일꾼이 쥔다(주민 몸에 붙인다)
+  function makeHammer() {
+    const g = new THREE.Group();
+    g.add(mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.16, 6), 0x8a5a32, 0, 0, 0));
+    g.add(mesh(new THREE.BoxGeometry(0.07, 0.035, 0.035), 0x6f7378, 0, 0.08, 0));
+    g.position.set(0.16, 0.3, 0.12);
+    g.rotation.z = -0.6;
+    g.scale.setScalar(1.8);   // 1 배는 마을 줌에서 보이지 않았다(12-04 캡처)
+    return g;
+  }
+  // 단골 가구 하트: 하나를 돌려 쓴다(방 주민이 단골 가구 앞에서 환호할 때 머리 위로 떠오른다)
+  // 공 하나는 「빨간 공」으로 읽혔다(12-04 캡처) — 공 둘 + 거꾸로 선 원뿔로 하트 모양을 만든다
+  const heart = mesh(mergeGeometries([
+    new THREE.SphereGeometry(0.03, 10, 8).translate(-0.024, 0.012, 0),
+    new THREE.SphereGeometry(0.03, 10, 8).translate(0.024, 0.012, 0),
+    new THREE.ConeGeometry(0.05, 0.07, 12).rotateZ(Math.PI).translate(0, -0.03, 0)
+  ])!, 0xff5a7a, 0, 0, 0);
+  heart.scale.set(1, 1, 0.5);
+  (heart.material as THREE.MeshStandardMaterial).emissive.setHex(0x8a1a30);
+  heart.visible = false;
+  island.add(heart);
+  let heartStart = -1;
 
   function stepActor(a: any, dt: number, now: number) {
     if (roomWorker && a.key === roomWorker.key) {
       // 방이 열린 건물의 입주자: 일터 앞에 서서 일한다(무릎 꿇고 반죽 · 불 보기)
-      if (a.inRoom !== roomWorker.clip) { a.inRoom = roomWorker.clip; a.path = []; a.play(roomWorker.clip); }
+      if (a.inRoom !== roomWorker.clip && !(a.cheerUntil > now)) { a.inRoom = roomWorker.clip; a.path = []; a.play(roomWorker.clip); }
       a.root.position.set(roomWorker.x, TILE_TOP + ROOM_FLOOR, roomWorker.z);
       a.root.rotation.y = roomWorker.yaw;
+      // 단골 가구가 이 방에 있으면 몇 초마다 환호하고 하트가 떠오른다(점수는 없다 — 대표 결정 전)
+      if (roomWorker.fav && now >= (a.favNext || 0)) {
+        a.favNext = now + 5.5;
+        a.cheerUntil = now + 1.6;
+        a.inRoom = 'Cheer';
+        a.play('Cheer');
+        heartStart = now;
+        heart.position.set(roomWorker.x, TILE_TOP + ROOM_FLOOR + 0.7, roomWorker.z);
+      }
       return;
+    }
+    const job = crew.get(a.key);
+    if (job) {
+      // 짓는 일꾼: 짓는 칸 앞까지 걸어가 망치질(무릎 클립), 가끔 흙먼지
+      if (!a.hammer) { a.hammer = makeHammer(); a.root.add(a.hammer); }
+      const d = Math.hypot(job.x - a.root.position.x, job.z - a.root.position.z);
+      if (d > 0.05) {
+        if (!a.path.length || a.building !== job) { a.building = job; a.target = null; a.path = [[job.x, job.z]]; a.play('Walk'); }
+      } else if (a.building !== 'at') {
+        a.building = 'at';
+        a.path = [];
+        a.root.rotation.y = job.yaw;
+        a.play('Kneel');
+        a.knockNext = now;
+      }
+      if (a.building === 'at') {
+        if (now >= a.knockNext) { a.knockNext = now + 1.4; if (!stillMotion()) dusts.push({ x: job.bx, z: job.bz + 0.35, start: now }); }
+        return;
+      }
+    } else if (a.hammer) {
+      a.root.remove(a.hammer);
+      a.hammer = null;
+      a.building = null;
+      a.play('Idle');
+      a.wait = 0.5;
     }
     if (a.inRoom) {
       a.inRoom = false;
@@ -1954,6 +2021,8 @@ export function createIsland(host: HTMLElement, events: IslandEvents) {
       a.play('Walk');
       return;
     }
+    // 밤(발전소가 있는 섬)에는 주민이 집 앞에서 앉아 쉰다 — 가끔만 거닌다
+    if (night && a.key.startsWith('b') && Math.random() < 0.75) { a.play('Sit'); a.wait = 6 + Math.random() * 6; return; }
     const homeF = FILES.indexOf(a.home[0]);
     const homeR = Number(a.home[1]);
     const near = neighbours(a.at).filter((sq) => freeSquare(sq) && Math.abs(FILES.indexOf(sq[0]) - homeF) + Math.abs(Number(sq[1]) - homeR) <= 3);
@@ -2345,6 +2414,10 @@ export function createIsland(host: HTMLElement, events: IslandEvents) {
     /** 짓기 진행을 p(0~1)에 멈춘다. null 이면 시계대로(끝나면 평소 모델). */
     debugBuild: (p: number | null) => { buildOverride = p; return builds.length; },
     /** 방 확인용: 열린 방 · 걷히는 중인가 · 방 안 모델 수 · 일하는 주민 열쇠. */
+    debugHeart: () => heart.visible,
+    /** 밤 확인용: 장면만 밤으로(저장 · 발전소 조건은 그대로) — 화면의 setNight 와 같은 일. */
+    debugNight: (on: boolean) => { const changed = night !== on; night = on; applyPalette(on ? 'night' : 'day'); if (changed && roomId != null && lastDrawn) draw(lastDrawn); return night; },
+    debugCrew: () => [...crew.entries()].map(([k, j]) => { const a = actors.find((x) => x.key === k); return { key: k, at: a?.building === 'at', hammer: Boolean(a?.hammer), d: a ? +Math.hypot(j.x - a.root.position.x, j.z - a.root.position.z).toFixed(3) : null, path: a?.path.length ?? null, wait: a ? +a.wait.toFixed(2) : null, loaded: Boolean(a) }; }),
     debugRoom: () => { const r = marks.children.find((o) => o.name === 'room'); return { id: roomId, lifting: Boolean(roomLift), parts: r ? r.children.length : 0, worker: roomWorker?.key ?? null }; },
     /** 마당 소품 확인용: 저장을 건드리지 않고 이 마을로 다시 그린다(입주자를 바꿔 보기) · 주민을 숨긴다(직업 맞히기 대리 시험). */
     debugDraw: (v: any) => { draw(v); syncActors(v); return true; },
@@ -2403,6 +2476,12 @@ export function createIsland(host: HTMLElement, events: IslandEvents) {
     mixers.forEach((m) => m.update(dt));
     for (const a of actors) stepActor(a, dt, t);
     stepRoomLift(t);
+    if (heartStart >= 0) {
+      const k = (t - heartStart) / 1.4;
+      heart.visible = k < 1;
+      if (k >= 1) heartStart = -1;
+      else { heart.scale.setScalar(0.6 + 0.6 * Math.sin(Math.min(1, k * 3) * Math.PI / 2)); heart.position.y += dt * 0.25; heart.quaternion.copy(camera.quaternion); }   // 늘 화면을 본다
+    }
     for (const s of spinners) s.rotation.z -= dt * 0.8;
     for (const s of twirlers) s.rotation.y += dt * 1.4;
     if (confetti.visible) {
@@ -2631,7 +2710,9 @@ export function createIsland(host: HTMLElement, events: IslandEvents) {
       zoomTo(zoomGoal * (dir > 0 ? 0.8 : 1.25));
     },
     setNight(on: boolean) {
+      const changed = night !== on;
       night = on;
+      if (changed && roomId != null && lastDrawn) draw(lastDrawn);   // 방 주민: 밤이면 쉼 가구로
       applyPalette(on ? 'night' : 'day');
     },
     /** A small picture of the island for the album. */

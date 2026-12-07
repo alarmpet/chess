@@ -741,7 +741,9 @@ export const SCORE_LEVELS = [0, 40, 90, 160, 260];       // shelf level 1..5
 export function decorScore(v) {
   const props = (v.decor || []).filter((d) => PROPS[d.kind]).reduce((n, d) => n + DECOR_POINTS[PROPS[d.kind].tier], 0);
   const built = (v.built || []).filter((b) => b.ready).reduce((n, b) => n + BUILDING_POINTS + 5 * (b.level || 0), 0);
-  return props + built;
+  // 어울림 가구(12-04 대표 「어울림만 점수」): 방 가구의 점수는 rooms.js 가 셈해 room.points 에 둔다. 한 방 120 까지(손댄 저장 막이)
+  const rooms = (v.built || []).filter((b) => b.ready).reduce((n, b) => n + Math.min(120, Math.max(0, Number(b.room?.points) || 0)), 0);
+  return props + built + rooms;
 }
 export function scoreLevel(score) {
   let lv = 1;

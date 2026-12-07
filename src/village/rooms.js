@@ -7,6 +7,7 @@
 // R3: 여섯 건물 방 · 가구 만들기(공방의 부품 + 도토리, 소품과 같은 값 표 workshop.js CRAFT_PARTS · CRAFT_COINS). 새 화폐는 없다.
 // 첫 화면 번들(400KB)에 들지 않게 economy.js 는 이 파일을 부르지 않는다 — 섬 화면 쪽만 부른다.
 import { CRAFT_COINS, CRAFT_PARTS } from './workshop.js';
+import { DECOR_POINTS } from './economy.js';
 
 export const ROOM_N = 4;
 export const ROOM_CELL = 0.2;
@@ -162,9 +163,23 @@ export function roomProblems(items) {
 }
 
 /** 이 방의 가구들(저장에 없으면 처음 배치의 사본). */
+/**
+ * 어울림 점수(대표 12-04 「어울림만 점수」): 그 건물 목록의 가구(고정 가구 빼고)만 꾸밈 점수를 받는다 — 소품과 같은 등급 점수
+ * (economy.js DECOR_POINTS: 흔함 5 · 고급 10). 다른 방 가구는 0. 처음 배치의 몫은 빼서, 방을 열기만 해서는 점수가 오르지 않는다.
+ * 저장의 `room.points` 에 남기고 economy.js decorScore 가 더한다(첫 화면 번들이 가구 목록을 몰라도 되게).
+ */
+export function roomPoints(kind, items) {
+  const sum = (list) => list.reduce((n, it) => {
+    const f = FURNITURE[it.id];
+    return n + (f && f.room === kind && !f.fixed ? DECOR_POINTS[f.tier] || 0 : 0);
+  }, 0);
+  return Math.max(0, sum(items) - sum(DEFAULT_ROOM[kind] || []));
+}
+const score = (b) => { if (b.room) b.room.points = roomPoints(b.kind, b.room.items); };
+
 export function roomItems(b) {
   // 저장은 첫 화면 쪽(economy.js)이 정리하지 않는다 — 읽을 때마다 여기서 정리해 그 자리에 둔다(틀린 자리 · 모르는 가구는 버린다, 같은 결과를 다시 내는 정리)
-  if (b?.room) b.room = sanitizeRoom(b.room) || { items: [] };
+  if (b?.room) { b.room = sanitizeRoom(b.room) || { items: [] }; score(b); }
   if (b?.room && Array.isArray(b.room.items)) return b.room.items;
   return (DEFAULT_ROOM[b?.kind] || []).map((i) => ({ ...i }));
 }
@@ -214,6 +229,7 @@ export function placeFurniture(v, buildingId, { id, cx, cz, r = 0 }, from = 'pou
     if (!v.furniture[pick]) delete v.furniture[pick];
     items.push(next);
   } else items[skip] = next;
+  score(b);
   return { ok: true };
 }
 
@@ -234,6 +250,7 @@ export function storeFurniture(v, buildingId, index) {
   items.splice(index, 1);
   v.furniture = sanitizeFurniture(v.furniture);
   v.furniture[it.id] = (v.furniture[it.id] || 0) + 1;
+  score(b);
   return { ok: true };
 }
 
@@ -259,13 +276,17 @@ export function sanitizeFurniture(raw) {
 
 /**
  * 주민이 방에서 있을 자리: 일터 가구(work) 앞에서 일하고(무릎), 없으면 쉼 가구(rest) 앞에서 쉰다(앉기). 둘 다 없으면 방 가운데.
+ * mode 'rest'(밤)면 쉼 가구가 먼저다.
  * 「앞」은 돌린 방향을 따른다. 그 칸이 방 밖이면 가구 가운데 옆에 선다.
  * @returns {{ x: number, z: number, yaw: number, clip: string }}
  */
-export function workSpot(items) {
-  const it = items.find((i) => FURNITURE[i.id]?.work) || items.find((i) => FURNITURE[i.id]?.rest);
+export function workSpot(items, mode = 'work') {
+  // R4 일꾼의 하루: 밤에는 쉼 가구가 먼저(없으면 일터), 낮에는 일터가 먼저(없으면 쉼 가구)
+  const work = items.find((i) => FURNITURE[i.id]?.work);
+  const rest = items.find((i) => FURNITURE[i.id]?.rest);
+  const it = mode === 'rest' ? rest || work : work || rest;
   if (!it) return { x: 0, z: 0, yaw: Math.PI, clip: 'Idle' };
-  const clip = FURNITURE[it.id].clip || (FURNITURE[it.id].work ? 'Kneel' : 'Sit');
+  const clip = it === rest ? 'Sit' : FURNITURE[it.id].clip || (FURNITURE[it.id].work ? 'Kneel' : 'Sit');
   const [w, d] = sizeOf(it);
   const r = rot(it.r);
   const [mx, mz] = cellXZ(it.cx, it.cz, w, d);
@@ -307,4 +328,37 @@ export function craftFurniture(v, id, { reserve = 0 } = {}) {
   v.furniture = sanitizeFurniture(v.furniture);
   v.furniture[id] = (v.furniture[id] || 0) + 1;
   return null;
+}
+
+// ── R4 일꾼의 하루: 단골 가구 · 짓는 일꾼(연출만 — 생산 · 짓기 시간은 그대로)
+
+/** 직업(workers.js JOBS 의 id)마다 좋아하는 가구 하나. 그 가구가 입주한 방에 있으면 주민이 가끔 그 앞에서 환호한다. */
+export const FAVORITE = {
+  farmer: 'fruit-crate',     // 농부(미어캣): 과일 상자
+  courier: 'basket-pile',    // 배달부(캥거루): 바구니 더미
+  gardener: 'coral-pot',     // 정원사(판다): 산호 화분
+  builder: 'tool-rack',      // 건축가(코뿔소): 공구 걸이
+  foreman: 'gauge-panel',    // 반장(호랑이): 계기판
+  mayor: 'shell-lamp'        // 촌장(사자): 조개 등
+};
+
+/** 이 방에서 그 직업의 단골 가구가 놓인 번호(없으면 -1). */
+export function favoriteIn(items, job) {
+  const id = FAVORITE[job];
+  return id ? items.findIndex((i) => i.id === id) : -1;
+}
+
+/**
+ * 짓는 중인 건물마다 망치질할 일꾼: 문 연 건물의 입주자 중 건축가(코뿔소)가 먼저, 없으면 등급이 낮은 차례로. 한 일꾼은 한 곳만.
+ * builders = [{ key, animal }](섬 화면의 주민 목록), 돌려주는 것은 [{ buildingId, key }].
+ */
+export function buildCrew(v, builders) {
+  const out = [];
+  const free = [...builders].sort((a, b) => (b.animal === 'rhino') - (a.animal === 'rhino'));
+  for (const b of (v.built || []).filter((x) => !x.ready)) {
+    const who = free.shift();
+    if (!who) break;
+    out.push({ buildingId: b.id, key: who.key });
+  }
+  return out;
 }

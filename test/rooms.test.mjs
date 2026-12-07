@@ -203,3 +203,59 @@ test('옮기기 미리보기 = 실제 옮기기 (무작위 방 200개 · 방 안
   }
   assert.ok(checked > 10000, String(checked));
 });
+
+// ── R4: 일꾼의 하루
+import { FAVORITE, buildCrew, favoriteIn } from '../src/village/rooms.js';
+import { JOBS } from '../src/village/workers.js';
+
+test('밤에는 쉼 가구 앞에서 앉는다 · 낮에는 일터', () => {
+  const items = [...DEFAULT_ROOM.bakery.filter((i) => i.id !== 'cafe-table' && i.id !== 'flour'), { id: 'cushion', cx: 3, cz: 2, r: 0 }];
+  assert.equal(workSpot(items).clip, 'Kneel');
+  assert.equal(workSpot(items, 'rest').clip, 'Kneel', '쉼 가구가 없으면 밤에도 일터');
+  const bed = [...DEFAULT_ROOM.shelter];
+  assert.equal(workSpot(bed, 'rest').clip, 'Sit');
+  const both = [{ id: 'oven', cx: 0, cz: 0, r: 0 }, { id: 'straw-bed', cx: 2, cz: 0, r: 0 }];
+  assert.equal(workSpot(both).clip, 'Kneel');
+  assert.equal(workSpot(both, 'rest').clip, 'Sit');
+  assert.ok(workSpot(both, 'rest').x > 0, '침대 앞(오른쪽)');
+});
+
+test('단골 가구: 여섯 직업마다 있는 가구, 방에 있으면 찾는다', () => {
+  for (const j of Object.values(JOBS)) assert.ok(FURNITURE[FAVORITE[j.id]], j.id);
+  assert.equal(new Set(Object.values(FAVORITE)).size, 6);
+  assert.equal(favoriteIn(DEFAULT_ROOM.shelter, 'mayor'), 1);
+  assert.equal(favoriteIn(DEFAULT_ROOM.bakery, 'mayor'), -1);
+});
+
+test('짓는 일꾼: 짓는 건물마다 한 명, 코뿔소 먼저, 한 명은 한 곳만', () => {
+  const v = newVillage();
+  v.built.push({ id: 1, kind: 'bakery', sq: 'd4', ready: false }, { id: 2, kind: 'market', sq: 'f4', ready: false }, { id: 3, kind: 'mill', sq: 'b4', ready: true });
+  const crew = buildCrew(v, [{ key: 'a', animal: 'panda' }, { key: 'b', animal: 'rhino' }]);
+  assert.deepEqual(crew, [{ buildingId: 1, key: 'b' }, { buildingId: 2, key: 'a' }]);
+  assert.deepEqual(buildCrew(v, [{ key: 'a', animal: 'panda' }]), [{ buildingId: 1, key: 'a' }]);
+  assert.deepEqual(buildCrew(v, []), []);
+});
+
+// ── 어울림 점수(대표 12-04 「어울림만 점수」)
+import { roomPoints } from '../src/village/rooms.js';
+import { decorScore } from '../src/village/economy.js';
+
+test('어울림 점수: 그 방 가구만 소품 등급 점수, 다른 방 가구 0, 처음 배치 몫은 뺀다', () => {
+  assert.equal(roomPoints('bakery', DEFAULT_ROOM.bakery), 0, '처음 방은 0');
+  assert.equal(roomPoints('bakery', [...DEFAULT_ROOM.bakery, { id: 'flour', cx: 3, cz: 3, r: 0 }]), 5);
+  assert.equal(roomPoints('bakery', [...DEFAULT_ROOM.bakery, { id: 'cushion', cx: 3, cz: 3, r: 0 }]), 0, '쉼터 가구는 빵집에서 0');
+  assert.equal(roomPoints('bakery', [{ id: 'oven', cx: 0, cz: 0, r: 0 }]), 0, '처음 가구를 치워도 음수는 없다');
+  const v = bakeryVillage();
+  v.workshop = { sq: 'e2', work: 0, parts: 20, made: 0, crafted: 0 };
+  const before = decorScore(v);
+  craftFurniture(v, 'flour');
+  assert.equal(placeFurniture(v, 7, { id: 'flour', cx: 3, cz: 3, r: 0 }).ok, true);
+  assert.equal(decorScore(v), before + 5);
+  craftFurniture(v, 'cushion');
+  assert.equal(placeFurniture(v, 7, { id: 'cushion', cx: 1, cz: 1, r: 0 }).ok, false, '화덕 자리');
+  const i = v.built[0].room.items.findIndex((it) => it.id === 'flour');
+  assert.equal(storeFurniture(v, 7, i).ok, true);
+  assert.equal(decorScore(v), before, '치우면 점수도 빠진다');
+  v.built[0].room.points = 99999;
+  assert.equal(decorScore(v), before + 120, '손댄 저장은 한 방 120 까지');
+});
