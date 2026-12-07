@@ -20,7 +20,8 @@ import { buildingCost, newVillage, squareFree, squareTaken } from './village/eco
 import { helpSquares, propSpots } from './village/placeHints.js';
 import { yardPropsFor } from './village/yard.js';
 import { FURNITURE, ROOMS, footprint, itemAt, placeFurniture, placeableCells, roomItems, sanitizeFurniture, storeFurniture, craftFurniture, craftableFor, furnitureCost, FAVORITE, favoriteIn, roomPoints } from './village/rooms.js';
-import { JOBS } from './village/workers.js';
+import { JOBS, LANDMARKS } from './village/workers.js';
+import { LANDMARK_STAGES, MODELS as LANDMARK_MODELS, STAGE_KO as LANDMARK_STAGE_KO, landmarkBlocked, landmarkCost, startLandmark } from './village/landmarks.js';
 import { ISLANDS_TOTAL, LAST_THEME, MIDDLE_THEMES, THEMES, boostedAnimals, finishArch, islandIndex, nextChoices } from './village/archipelago.js';
 import './village/archipelago.css';
 import './village/village.css';
@@ -190,6 +191,14 @@ export default function VillageView({ open, onClose, lang, summary, kept = [], d
           setNote(`${PROPS[prop as keyof typeof PROPS].ko}${josa(PROPS[prop as keyof typeof PROPS].ko, '을', '를')} 놓았어요.`);
           return;
         }
+        if (kind.startsWith('landmark:')) {
+          const animal = kind.slice(9);
+          if (!startLandmark(v, animal, sq, (s: string) => squareFree(v, s))) { setNote('여기에는 지을 수 없습니다.'); return; }
+          commit(v);
+          setPicking(null);
+          setNote(`${LANDMARKS[animal as keyof typeof LANDMARKS].ko} 자리를 정했어요. 판이 끝날 때마다 한 층씩 올라갑니다.`);
+          return;
+        }
         if (startBuild(v, kind, sq)) {
           commit(v);
           setPicking(null);
@@ -233,6 +242,11 @@ export default function VillageView({ open, onClose, lang, summary, kept = [], d
     (window as any).wcIsland = api;     // 확인 스크립트용
     if (dive) api.enter();
     api.draw(village);
+    // 명소(12-07): 이번에 보여 준 단계를 저장에 적는다 — 다음 열림이 「지난 높이 → 새 높이」를 안다. 다시 그리지 않게 조용히 저장만.
+    if (village.landmark && village.landmark.seen !== village.landmark.stage) {
+      const v = loadVillage();
+      if (v.landmark) { v.landmark.seen = v.landmark.stage; saveVillage(v); }
+    }
     // 방금 선 기념물이 있으면 그 칸으로 다가가 잡은 칸을 밝힌다(도착 연출이 끝난 뒤).
     const fresh = kept.length ? (village.keep || []).find((k: any) => k.id === kept[kept.length - 1].id) : null;
     if (fresh) {
@@ -378,7 +392,7 @@ export default function VillageView({ open, onClose, lang, summary, kept = [], d
       const free: string[] = [];
       for (const f of FILES) for (let r = 1; r <= 8; r++) if (squareFree(village, `${f}${r}`)) free.push(`${f}${r}`);
       // 자리 읽기(12-04): 금색 칸 = 건물이면 이웃 일꾼이 생산을 돕는 칸, 소품이면 길 옆 · 문 앞. 노란 칸에도 그대로 놓을 수 있다
-      const good = picking.startsWith('prop:') ? propSpots(village) : helpSquares(village, picking).map((h: any) => h.sq);
+      const good = picking.startsWith('prop:') ? propSpots(village) : picking.startsWith('landmark:') ? [] : helpSquares(village, picking).map((h: any) => h.sq);
       api.setOverlay(free, good, null, true);
       return;
     }
@@ -1004,8 +1018,22 @@ export default function VillageView({ open, onClose, lang, summary, kept = [], d
         </button>
       )}
 
-      {!building && !done && !viewing && (
-        <div className="village-build" id="village-build">
+      {/* 명소 진행 줄은 섬을 다 지은 뒤에도 보인다 — 명소 값(150)은 보통 여덟 채를 다 지은 뒤에야 모인다(12-07 이어받기, 봇 시뮬) */}
+      {!building && !viewing && village?.landmark && (
+        <div className="village-landmark" id="village-landmark" data-stage={village.landmark.stage}>
+          {(() => {
+            const m = village.landmark;
+            const name = LANDMARKS[m.animal as keyof typeof LANDMARKS]?.ko || '명소';
+            if (m.stage >= LANDMARK_STAGES) return `🗼 ${name} 완성! · 꾸밈 점수 +${m.stage * 20}`;
+            const now = m.stage > 0 ? `${LANDMARK_STAGE_KO[m.stage]}까지 올림 (${m.stage}/${LANDMARK_STAGES})` : '자리를 정함 (0/3)';
+            return `🗼 ${name} — ${now} · 다음 판이 끝나면 ${LANDMARK_STAGE_KO[m.stage + 1]}`;
+          })()}
+        </div>
+      )}
+
+      {/* 섬을 다 지은 뒤에는 짓기 목록이 비므로 명소 단추만 남는다 */}
+      {!building && !viewing && (!done || (village && !village.landmark)) && (
+        <div className={`village-build${done ? ' after-done' : ''}`} id="village-build">
           {Object.entries(BUILDINGS).filter(([id]) => !village?.built.some((b: any) => b.kind === id)).map(([id, b]) => {
             const blocked = village ? buildBlocked(village, id, '') : 'busy';
             return (
@@ -1021,6 +1049,26 @@ export default function VillageView({ open, onClose, lang, summary, kept = [], d
                 <img className="b-thumb" src={`./packs/legend/ui/town/${id}.webp`} alt="" />
                 <span>{lang === 'en' ? b.en : b.ko}</span>
                 <small>🌰 {village ? buildingCost(village, id) : b.cost}{b.minRarity > 0 ? ` · ${RARITY_KO[b.minRarity]}` : ''}</small>
+              </button>
+            );
+          })}
+          {village && !village.landmark && Object.keys(LANDMARK_MODELS).map((animal) => {
+            const blocked = landmarkBlocked(village, animal);
+            const pick = `landmark:${animal}`;
+            const name = LANDMARKS[animal as keyof typeof LANDMARKS].ko;
+            return (
+              <button
+                key={pick}
+                type="button"
+                data-kind={pick}
+                className={`village-build-btn landmark${picking === pick ? ' active' : ''}`}
+                disabled={Boolean(blocked)}
+                title={blocked === 'builder' ? `장인(${RARITY_KO[3]}) ${ANIMAL_KO[animal as keyof typeof ANIMAL_KO] || animal}가 섬에 살면 지을 수 있어요` : '판이 끝날 때마다 한 층씩 올라가요(3판)'}
+                onClick={() => { setPicking(picking === pick ? null : pick); setNote(picking === pick ? '' : `${name}${josa(name, '을', '를')} 세울 칸을 누르세요. 세 판에 걸쳐 올라갑니다.`); }}
+              >
+                <span className="b-thumb landmark-icon" aria-hidden="true">🗼</span>
+                <span>{name}</span>
+                <small>🌰 {landmarkCost(village)} · {blocked === 'builder' ? `장인 ${ANIMAL_KO[animal as keyof typeof ANIMAL_KO] || animal} 필요` : '3판'}</small>
               </button>
             );
           })}

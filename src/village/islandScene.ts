@@ -15,7 +15,8 @@ import { deliveryRoute } from './routes.js';
 import { YARD_PROPS, YARD_SPOT, DOOR_LOOK_AHEAD, doorViewAzimuth, yardPropsFor } from './yard.js';
 import { FURNITURE, ROOMS, ROOM_CELL, ROOM_FLOOR, ROOM_N, buildCrew, cellXZ, favoriteIn, itemPose, roomItems, workSpot } from './rooms.js';
 import { JOBS } from './workers.js';
-import { BUILD_SECONDS, DUST_COUNT, DUST_END, dustPuff, revealCount, revealOrder } from './buildReveal.js';
+import { BUILD_SECONDS, DUST_COUNT, DUST_END, dustPuff, heightCount, revealCount, revealOrder } from './buildReveal.js';
+import { MODELS as LANDMARK_MODELS, landmarkProgress } from './landmarks.js';
 import { sfx } from '../audio/sfx.js';
 
 const FILES = 'abcdefgh';
@@ -774,8 +775,82 @@ export function createIsland(host: HTMLElement, events: IslandEvents) {
     dustMesh.visible = n > 0;
     if (n) dustMesh.instanceMatrix.needsUpdate = true;
   }
+  // 명소(12-07 4단계): 판마다 한 단계씩 — 짓기 연출의 「아래에서 위로」를 단계의 높이(landmarks.js STAGE_CUTS)에서 멈춘다. 단계가 오른 뒤 섬을 열면
+  // 지난 단계에서 새 단계까지만 이어서 올라간다(BUILD_SECONDS). 처음 보는 명소는 그 단계로 바로 선다.
+  const landmarkGrows: { geo: THREE.BufferGeometry; from: number; to: number; start: number }[] = [];
+  let landmarkSeen: { key: string; stage: number } | null = null;
+  function stepLandmark(t: number) {
+    for (let i = landmarkGrows.length - 1; i >= 0; i--) {
+      const g = landmarkGrows[i];
+      const k = buildOverride ?? Math.min(1, (t - g.start) / BUILD_SECONDS);
+      // 지난 높이 → 새 높이를 삼각형 단위로 고르게(처음 짓기의 가속은 쓰지 않는다 — 단계 하나가 짧은 오르기다)
+      g.geo.setDrawRange(0, Math.round((g.from + (g.to - g.from) * k) / 3) * 3);
+      if (k >= 1 && buildOverride === null) landmarkGrows.splice(i, 1);
+    }
+  }
+  function placeLandmark(v: any) {
+    const m = v.landmark;
+    const file = m ? LANDMARK_MODELS[m.animal as keyof typeof LANDMARK_MODELS] : null;
+    if (!m || !file) { landmarkSeen = null; return; }
+    const key = `${m.animal}@${m.sq}`;
+    // 이 장면이 본 단계가 먼저, 없으면 저장의 seen(지난 열림에서 본 단계) — 장면은 열 때마다 새로 만들어진다(12-07 이어받기)
+    const prev = landmarkSeen && landmarkSeen.key === key ? Math.min(landmarkSeen.stage, m.stage) : Math.min(Number.isFinite(m.seen) ? m.seen : m.stage, m.stage);
+    landmarkSeen = { key, stage: m.stage };
+    const [x, z] = squareXZ(m.sq);
+    const at = new THREE.Group();
+    at.position.set(x, TILE_TOP, z);
+    marks.add(at);
+    staticSpots.push([x, z, 1.15]);
+    // 짓는 동안: 네 귀퉁이 나무 말뚝(인스턴스 하나 = 1콜). 다 지으면 치운다
+    if (m.stage < 3) {
+      const stakeMat = new THREE.MeshStandardMaterial({ color: 0x8a5a32, roughness: 0.9, metalness: 0 });
+      stakeMat.userData = NO_OUTLINE;
+      const stake = new THREE.InstancedMesh(new THREE.BoxGeometry(0.045, 1, 0.045), stakeMat, 4);
+      const h = 0.22 + 0.5 * landmarkProgress(m.stage);
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz], i) => {
+        dummy.position.set(sx * 0.4, h / 2, sz * 0.4);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.set(1, h, 1);
+        dummy.updateMatrix();
+        stake.setMatrixAt(i, dummy.matrix);
+      });
+      at.add(stake);
+    }
+    if (m.stage <= 0) return;
+    const grow = m.stage > prev && !stillMotion();
+    if (grow) {
+      sfx.play('build');
+      dusts.push({ x, z, start: clock.elapsedTime });
+    }
+    loadGltf(`./packs/legend/isle/${file}.glb`).then((gltf: any) => {
+      const model = gltf.scene.clone(true);
+      const box = new THREE.Box3().setFromObject(model);
+      const size = box.getSize(new THREE.Vector3());
+      const s = 0.92 / Math.max(size.x, size.z);
+      model.scale.setScalar(s);
+      model.position.y = -box.min.y * s;
+      model.traverse((o: any) => {
+        if (!o.isMesh) return;
+        const geo = o.geometry.clone();   // 같은 GLB 를 쓰는 다른 곳의 기하는 건드리지 않는다
+        const order = revealOrder(geo.attributes.position.array, geo.index ? geo.index.array : null);
+        geo.setIndex(new THREE.BufferAttribute(order, 1));
+        const pos = geo.attributes.position.array;
+        const to = heightCount(pos, order, landmarkProgress(m.stage));
+        const from = grow ? heightCount(pos, order, landmarkProgress(prev)) : to;
+        geo.setDrawRange(0, from);
+        o.geometry = geo;
+        if (from !== to) landmarkGrows.push({ geo, from, to, start: clock.elapsedTime });
+        o.material = o.material.clone();
+        o.material.metalness = 0;
+        o.material.roughness = 0.9;
+        o.material.userData = NO_OUTLINE;
+      });
+      at.add(model);
+    }).catch(() => { /* 모델이 없으면 말뚝만 남는다 */ });
+  }
   function stepBuilds(t: number) {
     stepDust(t);
+    stepLandmark(t);
     for (let i = builds.length - 1; i >= 0; i--) {
       const b = builds[i];
       const p = buildOverride ?? (t - b.start) / BUILD_SECONDS;
@@ -1492,7 +1567,7 @@ export function createIsland(host: HTMLElement, events: IslandEvents) {
   function drawGround(v: any) {
     ground.clear();
     const tiles = villageTiles(v.map) as Record<string, number>;
-    const occupied = new Set([...v.built.map((b: any) => b.sq), ...v.decor.map((d: any) => d.sq), ...(v.keep || []).map((k: any) => k.sq), ...(v.workshop ? [v.workshop.sq] : [])]);
+    const occupied = new Set([...v.built.map((b: any) => b.sq), ...v.decor.map((d: any) => d.sq), ...(v.keep || []).map((k: any) => k.sq), ...(v.workshop ? [v.workshop.sq] : []), ...(v.landmark ? [v.landmark.sq] : [])]);
     if (SLICE) for (const s of SLICE_SQ) occupied.add(s);   // 한 귀퉁이 시험: 흩어진 풀잎 · 자갈 · 꽃 카드 대신 키트의 덤불 · 꽃 무리만
     const pebbleGeo = new THREE.SphereGeometry(1, 8, 6);
     const pebbleMat = toon(0xffffff, 0.9);
@@ -1674,7 +1749,7 @@ export function createIsland(host: HTMLElement, events: IslandEvents) {
     routeSquares = new Set(route ? route.squares : []);
     courierLoop = route ? route.squares : [];
     drawGround(v);
-    const occupied = new Set([...v.built.map((b: any) => b.sq), ...v.decor.map((d: any) => d.sq), ...(v.keep || []).map((k: any) => k.sq), ...(v.workshop ? [v.workshop.sq] : [])]);
+    const occupied = new Set([...v.built.map((b: any) => b.sq), ...v.decor.map((d: any) => d.sq), ...(v.keep || []).map((k: any) => k.sq), ...(v.workshop ? [v.workshop.sq] : []), ...(v.landmark ? [v.landmark.sq] : [])]);
     if (SLICE) for (const s of SLICE_SQ) occupied.add(s);   // 한 귀퉁이 시험: 그 네 칸은 시험 키트만 그린다
     const LEAVES: Record<string, number> = { w: 0x7fb648, b: 0x6aa84f };
     const treeSpecs: TreeSpec[] = v.map.trees.slice(-TREE_MAX).filter((tree: any) => !(SLICE && SLICE_SQ.includes(tree.sq))).map((tree: any) => {
@@ -1706,6 +1781,8 @@ export function createIsland(host: HTMLElement, events: IslandEvents) {
     }
     drawUpgradeParts(v.built);
     drawYardProps(v);
+    landmarkGrows.length = 0;
+    placeLandmark(v);
     if (v.workshop) {
       placeWorkshop(v.workshop);
       const [wx, wz] = squareXZ(v.workshop.sq);
@@ -2415,6 +2492,8 @@ export function createIsland(host: HTMLElement, events: IslandEvents) {
     debugBuild: (p: number | null) => { buildOverride = p; return builds.length; },
     /** 방 확인용: 열린 방 · 걷히는 중인가 · 방 안 모델 수 · 일하는 주민 열쇠. */
     debugHeart: () => heart.visible,
+    /** 명소 확인용: 이 장면이 기억한 단계 · 지금 오르는 연출 수(12-07 4단계). */
+    debugLandmark: () => ({ seen: landmarkSeen, grows: landmarkGrows.length }),
     /** 밤 확인용: 장면만 밤으로(저장 · 발전소 조건은 그대로) — 화면의 setNight 와 같은 일. */
     debugNight: (on: boolean) => { const changed = night !== on; night = on; applyPalette(on ? 'night' : 'day'); if (changed && roomId != null && lastDrawn) draw(lastDrawn); return night; },
     debugCrew: () => [...crew.entries()].map(([k, j]) => { const a = actors.find((x) => x.key === k); return { key: k, at: a?.building === 'at', hammer: Boolean(a?.hammer), d: a ? +Math.hypot(j.x - a.root.position.x, j.z - a.root.position.z).toFixed(3) : null, path: a?.path.length ?? null, wait: a ? +a.wait.toFixed(2) : null, loaded: Boolean(a) }; }),

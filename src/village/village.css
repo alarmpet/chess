@@ -65,6 +65,8 @@
 .village-card.quiet { padding: 0; background: none; box-shadow: none; }
 .village-card-open { padding: 6px 12px; border: 0; border-radius: 999px; background: rgba(255, 252, 244, 0.94); color: #4a3b2a; font: inherit; font-size: 13px; font-weight: 700; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14); cursor: pointer; }
 .village-build { position: absolute; left: 0; right: 0; bottom: 14px; display: flex; gap: 8px; padding: 0 12px 4px; overflow-x: auto; }
+/* 섬을 다 지은 뒤 명소 단추만 남을 때: 「섬 완성!」 알림(bottom 24px) 위로 올린다(12-07) */
+.village-build.after-done { bottom: 84px; justify-content: center; }
 .village-build::before, .village-build::after { content: ''; margin: auto; }
 .village-quest { font-weight: 800; color: #a0522d; }
 .village-panel { position: absolute; left: 12px; right: 12px; bottom: 12px; max-width: 640px; margin: 0 auto; padding: 10px 14px; border-radius: 16px; background: rgba(255, 252, 244, 0.96); color: #4a3b2a; font-size: 14px; line-height: 1.45; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22); }
@@ -99,6 +101,10 @@
 .village-build-btn .b-thumb { width: 42px; height: 42px; object-fit: contain; display: block; }
 .village-build-btn.active { border-color: #f5a623; background: linear-gradient(180deg, #fff8e2, #ffe7aa); transform: translateY(-2px); }
 .village-build-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+/* 명소(12-07 4단계): 그림 대신 아이콘 · 금빛 테두리. 진행 줄은 짓기 목록 위 */
+.village-build-btn.landmark { border-color: #f4c542; }
+.village-build-btn .landmark-icon { display: grid; place-items: center; font-size: 30px; line-height: 1; }
+.village-landmark { position: absolute; left: 50%; transform: translateX(-50%); bottom: 112px; white-space: nowrap; max-width: calc(100% - 24px); overflow: hidden; text-overflow: ellipsis; padding: 5px 12px; border-radius: 999px; background: rgba(255, 248, 226, 0.94); color: #5a3a00; font-weight: 800; font-size: 12.5px; box-shadow: 0 3px 10px rgba(8, 30, 44, 0.2); }
 .village-collect { background: linear-gradient(180deg, #ffe7a3, #f6c453) !important; color: #5a3a00 !important; font-weight: 700; animation: collect-bob 1.6s ease-in-out infinite; }
 @keyframes collect-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
 @media (prefers-reduced-motion: reduce) { .village-collect { animation: none; } }

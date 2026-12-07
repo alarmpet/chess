@@ -6,6 +6,8 @@
 //   decor = 산 소품·라이벌 방문 선물 소품을 빈 칸에 놓고, 판마다 섬에 들러 손님 선물을 모아 받는다(DR-3)
 //   workshop = decor + 공방(WS-1, 2026-11-16): 받을 수 있으면 받고, 다음 건물 몫을 남긴 도토리로 부품이 되는 만큼 소품을 만든다(곡물은 사지 않는다)
 //   rooms = workshop + 건물 안 가구(건물 안 꾸미기 R3, 2026-12-04): 문 연 건물의 방 가구를 싼 것부터 소품보다 먼저 만들어 그 방 빈 칸에 놓는다
+//   + landmark(어느 모드에든 덧붙임, 2026-12-07 4단계): 장인 코뿔소 카드가 생기면 문 연 건물에 들이고(봇은 보통 낮은 등급부터 들인다),
+//     다음 건물 몫을 남기고도 값이 되면 빈 칸에 등대를 시작한다 — 장인 · 시작 · 완성 판 수를 잰다
 // 매대 정책은 spare(다음 건물 값을 남기고 남는 도토리로만 산다 — shelfReserve 와 같은 뜻).
 // 잴 것: 8채 완성 판 수(중앙값·p90), 도토리 수입 중 손님 선물 몫, 20판째 꾸밈 점수·매대 레벨·놓인 소품, 손님 도감 종류 수.
 import { writeFileSync } from 'node:fs';
@@ -14,12 +16,19 @@ import { awardCard, consolationCard, convertOverflow, mergeCard, mergeList, newC
 import {
   BUILDINGS, KIND_ORDER, PROPS, PROP_PRICE, buildBlocked, buyProp, collectGifts, decorScore, moveIn, newVillage, placeProp,
   reconcileTenants, settleGame, shelfLevel, startBuild, tenantBlocked, tenantRarity, tickVillage
-, squareTaken } from '../src/village/economy.js';
+, squareTaken, squareFree, moveOut } from '../src/village/economy.js';
 import { claimWorkshop, craftCost, craftProp, workshopOffered } from '../src/village/workshop.js';
+import { landmarkBuilders, landmarkCost, startLandmark, landmarkDone } from '../src/village/landmarks.js';
 import { ROOMS, craftFurniture, craftableFor, furnitureCost, placeFurniture, placeableCells, roomItems } from '../src/village/rooms.js';
 
 const args = process.argv.slice(2);
 const RUNS = Number(args.find((a) => /^\d+$/.test(a)) || 60);
+const LANDMARK = args.includes('landmark');
+// 12-07 원인 가르기: --lm-reserve none(다음 건물 몫을 남기지 않는다) · --lm-cost N(값을 바꿔 본다, 시뮬 안에서만)
+const LM_RESERVE = !args.includes('none');
+const LM_SAVE = args.includes('save');   // 장인이 집에 있으면 매대에서 명소 값을 남기고 산다(사람이 「등대를 짓자」고 마음먹은 경우)
+const costAt = args.indexOf('--lm-cost');
+const LM_COST = costAt >= 0 ? Number(args[costAt + 1]) : null;
 const MODE = args.includes('rooms') ? 'rooms' : args.includes('workshop') ? 'workshop' : args.includes('decor') ? 'decor' : 'base';
 const jsonAt = args.indexOf('--json');
 const GAMES = 45;
@@ -95,8 +104,31 @@ function run(mine, theirs) {
   const v = newVillage();
   const col = newCollection();
   let play = 0, guest = 0, at20 = null, done = null, crafted = 0, furn = 0, firstFurn = null, at45 = null;
+  let heroAt = null, lmStart = null, lmDone = null;
+  const blocked = {};
   for (let g = 1; g <= GAMES; g++) {
     tidy(v, col);
+    if (LANDMARK) {
+      const hero = 'rhino_3';
+      if ((col.cards[hero] || 0) > 0 && !heroAt) heroAt = g;
+      if ((col.cards[hero] || 0) > 0 && !v.built.some((b) => b.tenant === hero)) {
+        const home = v.built.find((b) => b.ready);
+        if (home) { moveOut(v, home.id); moveIn(v, col, home.id, hero); }
+      }
+      if (!v.landmark) {
+        // 시작 못 한 판마다 까닭 하나를 센다: 장인 카드 없음 · 장인이 집에 못 듦 · 도토리(값) · 도토리(다음 건물 몫) · 빈 칸 없음
+        const cost = LM_COST ?? landmarkCost(v);
+        const why = !(col.cards[hero] > 0) ? 'noCard' : !landmarkBuilders(v).includes('rhino') ? 'notHome' : v.coins < cost ? 'coins' : LM_RESERVE && v.coins - cost < nextCost(v) ? 'reserve' : null;
+        if (why) blocked[why] = (blocked[why] || 0) + 1;
+        else {
+          const sq = FREE.find((x) => !SQUARES.includes(x) && squareFree(v, x));
+          const saved = v.coins;
+          if (LM_COST !== null) v.coins += landmarkCost(v) - LM_COST;   // 시뮬 안에서만 값을 바꾼다(규칙 파일은 그대로)
+          if (sq && startLandmark(v, 'rhino', sq, (x) => squareFree(v, x))) lmStart = g;
+          else { v.coins = saved; blocked.noSquare = (blocked.noSquare || 0) + 1; }
+        }
+      }
+    }
     if (MODE === 'rooms') {
       if (workshopOffered(v)) claimWorkshop(v, (sq) => squareTaken(v, sq) || SQUARES.includes(sq));
       // 방 가구 먼저: 판마다 방 하나에 하나씩 돌아가며(가구가 적은 방부터), 그 방에 놓을 칸이 있는 가구 중 싼 것을 만들어 바로 놓는다.
@@ -119,7 +151,7 @@ function run(mine, theirs) {
         while (!craftProp(v, kind, { reserve: nextCost(v) })) crafted += 1;
       }
     }
-    shop(v, nextCost(v));
+    shop(v, nextCost(v) + (LANDMARK && LM_SAVE && !v.landmark && landmarkBuilders(v).includes('rhino') ? (LM_COST ?? landmarkCost(v)) : 0));
     if (MODE !== 'base') placeAll(v);
     const { moves, result } = playGame(mine, theirs, col);
     const before = v.coins;
@@ -131,9 +163,10 @@ function run(mine, theirs) {
     if (g === 20) at20 = { parts: v.workshop?.made ?? 0, crafted, grainLeft: v.grain, score: decorScore(v), shelf: shelfLevel(v), props: v.decor.filter((d) => PROPS[d.kind]).length, kinds: Object.keys(v.guestBook || {}).length, furn };
     if (g === GAMES) at45 = { furn, rooms: v.built.filter((b) => b.ready && ROOMS[b.kind]).map((b) => roomItems(b).length), pouch: Object.values(v.furniture || {}).reduce((a, n) => a + n, 0) };
     if (process.env.ROOMS_DEBUG && g === GAMES) console.log(JSON.stringify({ rooms: v.built.map((b) => [b.kind, b.ready, roomItems(b).length]), pouch: v.furniture, furn }));
+    if (LANDMARK && !lmDone && landmarkDone(v)) lmDone = g;
     if (!done && KIND_ORDER.every((k) => v.built.some((b) => b.kind === k && b.ready))) done = g;
   }
-  return { done: done ?? GAMES + 1, guestShare: play + guest ? guest / (play + guest) : 0, guestPerGame: guest / GAMES, at20, firstFurn: firstFurn ?? GAMES + 1, at45 };
+  return { blocked, heroAt: heroAt ?? GAMES + 1, lmStart: lmStart ?? GAMES + 1, lmDone: lmDone ?? GAMES + 1, done: done ?? GAMES + 1, guestShare: play + guest ? guest / (play + guest) : 0, guestPerGame: guest / GAMES, at20, firstFurn: firstFurn ?? GAMES + 1, at45 };
 }
 
 const median = (xs) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
@@ -149,6 +182,15 @@ for (const [label, mine, theirs] of [['strong', 0.8, 0.3], ['even', 0.5, 0.5], [
   };
   out.profiles.push(prof);
   console.log(`${label} (${mine} vs ${theirs}, ${RUNS}회, ${MODE}): 8채 완성 중앙값 ${prof.done.median}판 · p90 ${prof.done.p90}${prof.done.unfinished ? ` · 못 끝냄 ${prof.done.unfinished}` : ''} · 손님 몫 ${(100 * prof.guestShare).toFixed(1)}% · 판당 손님 도토리 ${prof.guestPerGame} · 20판째 부품 ${prof.at20.parts} 만든 소품 ${prof.at20.crafted} 점수 ${prof.at20.score} 매대 Lv${prof.at20.shelf} 소품 ${prof.at20.props} 손님 종류 ${prof.at20.guestKinds}`);
+  if (LANDMARK) {
+    const m = (k) => median(rows.map((r) => r[k]));
+    prof.landmark = { heroAt: m('heroAt'), start: m('lmStart'), done: m('lmDone'), doneP90: p90(rows.map((r) => r.lmDone)), none: rows.filter((r) => r.lmDone > GAMES).length, noHero: rows.filter((r) => r.heroAt > GAMES).length };
+    const tally = {};
+    for (const r of rows) for (const [k, n] of Object.entries(r.blocked)) tally[k] = (tally[k] || 0) + n;
+    prof.landmark.blockedGames = tally;
+    console.log(`  명소 못 시작한 판(${RUNS}회 합): ${Object.entries(tally).map(([k, n]) => `${k} ${n}`).join(' · ')}`);
+    console.log(`  명소(등대): 장인 코뿔소 카드 중앙값 ${prof.landmark.heroAt}판 · 시작 ${prof.landmark.start}판 · 완성 ${prof.landmark.done}판(p90 ${prof.landmark.doneP90}) · 45판 안에 못 지음 ${prof.landmark.none}회(장인 없음 ${prof.landmark.noHero}회)`);
+  }
   if (MODE === 'rooms') {
     prof.rooms = { firstFurniture: median(rows.map((r) => r.firstFurn)), firstP90: p90(rows.map((r) => r.firstFurn)), none: rows.filter((r) => r.firstFurn > GAMES).length, at20: median(a20.map((x) => x.furn)), at45: median(rows.map((r) => r.at45.furn)), itemsPerRoom45: median(rows.flatMap((r) => r.at45.rooms)), pouch45: median(rows.map((r) => r.at45.pouch)) };
     console.log(`  가구: 첫 가구 중앙값 ${prof.rooms.firstFurniture}판 · p90 ${prof.rooms.firstP90} · 45판 안에 못 만듦 ${prof.rooms.none}회 · 20판째 만든 가구 ${prof.rooms.at20} · 45판째 ${prof.rooms.at45} · 45판째 방 하나 가구 수 중앙값 ${prof.rooms.itemsPerRoom45}(처음 4~5) · 주머니에 남은 것 ${prof.rooms.pouch45}`);

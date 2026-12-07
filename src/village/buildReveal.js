@@ -51,3 +51,25 @@ export function dustPuff(p, i, n = DUST_COUNT) {
   const s = (0.13 + 0.13 * k) * (1 - k * k * k);
   return { x: Math.cos(a) * r, y: 0.06 + 0.22 * k * (1 + (i % 2) * 0.4), z: Math.sin(a) * r, s };
 }
+
+/**
+ * 높이로 멈추기(2026-12-07 명소 4단계): `revealOrder` 로 다시 놓은 인덱스에서, 무게중심 높이가 모델 높이의 `frac` 이하인
+ * 삼각형 수(인덱스 단위). 삼각형 수로 멈추면 돌 기초처럼 잘게 나뉜 아래쪽이 몫을 다 먹어 ⅓ 에서 탑이 거의 다 보였다(12-07 첫 그림).
+ */
+export function heightCount(positions, order, frac) {
+  if (!(frac > 0)) return 0;
+  const tri = order.length / 3;
+  const ys = new Float32Array(tri);
+  let lo = Infinity, hi = -Infinity;
+  for (let t = 0; t < tri; t++) {
+    const y = (positions[order[t * 3] * 3 + 1] + positions[order[t * 3 + 1] * 3 + 1] + positions[order[t * 3 + 2] * 3 + 1]) / 3;
+    ys[t] = y;
+    if (y < lo) lo = y;
+    if (y > hi) hi = y;
+  }
+  if (frac >= 1) return order.length;
+  const cut = lo + (hi - lo) * frac;
+  let n = 0;
+  while (n < tri && ys[n] <= cut) n++;
+  return n * 3;
+}

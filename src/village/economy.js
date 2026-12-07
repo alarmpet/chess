@@ -6,6 +6,7 @@ import { seededRoll } from '../cards/economy.js';
 
 import { PARTS_MAX, WORK_MAX, WORK_PER_GAME, addWork, produceParts, sanitizeWorkshop } from './workshop.js';
 import { advanceArch, archCost, boostedAnimals, emptyArch, giveSpecialties, islandIndex, nextChoices, sanitizeArch } from './archipelago.js';
+import { growLandmark, landmarkPoints, sanitizeLandmark } from './landmarks.js';
 
 export const VILLAGE_KEY = 'wildcrown.village.v1';
 export const COINS = { win: 30, draw: 20, loss: 15 };
@@ -134,7 +135,8 @@ const blank = () => ({
   arch: emptyArch(),    // 군도(AR-1): 지금 섬과 끝낸 섬들 — src/village/archipelago.js
   pending: [],          // DR-3: guests' gifts waiting on the island until 「모아 받기」
   guestBook: {},        // DR-3: guest kind → visits so far
-  keep: []              // 기념물(11-30): 잡은 칸에 선 꽃밭·이정표·등불… — src/village/keepsakes.js
+  keep: [],             // 기념물(11-30): 잡은 칸에 선 꽃밭·이정표·등불… — src/village/keepsakes.js
+  landmark: null        // 명소(12-07 4단계): { animal, sq, stage 0~3, since } — src/village/landmarks.js
 });
 
 export const newVillage = blank;
@@ -159,6 +161,7 @@ export function sanitizeVillage(raw) {
   out.keep = sanitizeKeep(out.keep);
   out.workshop = sanitizeWorkshop(out.workshop);
   out.arch = sanitizeArch(out.arch);
+  out.landmark = sanitizeLandmark(out.landmark);
   // 건물 안 꾸미기(12-04 R2)의 방 배치 `built[].room` · 가구 주머니 `furniture` 는 그대로 둔다 — 정리는 읽을 때 rooms.js 가 한다
   // (rooms.js 를 여기서 부르면 첫 화면 번들에 가구 목록이 들어가 400KB 를 넘었다, 12-04).
   return out;
@@ -331,11 +334,13 @@ export function settleGame(v, { moves, color, result, rivalId = null, gameId = n
   const harvested = harvest(v, mvp, added.trees.length, dew);
   const opened = v.built.filter((b) => !b.ready).map((b) => b.kind);
   for (const b of v.built) b.ready = true;
+  // 명소(12-07 4단계): 판이 끝날 때마다 한 단계 — 자리 → 기초 → 탑 → 꼭대기
+  const landmark = growLandmark(v);
   v.quest = nextQuest(v);
   const guests = guestsVisit(v);
   const shelfUp = growShelf(v);
   stockShelf(v);
-  return { coins, mvp, hearts: MVP_HEARTS, added, harvest: harvested, opened, quest, dew, shelfUp, guests, work, parts: harvested.parts || 0, gifts };
+  return { coins, mvp, hearts: MVP_HEARTS, added, harvest: harvested, opened, quest, dew, shelfUp, guests, work, parts: harvested.parts || 0, gifts, landmark };
 }
 
 /** 계약전 한 판의 도토리(SC-2). 마을은 자라지 않는다 — 판 수·하트·나무는 일반 판만 올린다. 같은 판은 한 번만 준다. */
@@ -369,11 +374,12 @@ export function settleContractWork(v, { gameId, color = 'w', reason = '', moves 
   const steps = addSteps(v.map, moves, color === 'b' ? 'b' : 'w');
   const opened = v.built.filter((b) => !b.ready).map((b) => b.kind);
   for (const b of v.built) b.ready = true;
+  const landmark = growLandmark(v);
   const harvested = harvest(v, `${color === 'b' ? 'b' : 'w'}_e1`, 0, false);
-  return { games: v.games, opened, harvest: harvested, steps };
+  return { games: v.games, opened, harvest: harvested, steps, landmark };
 }
 
-const taken = (v, sq) => v.built.some((b) => b.sq === sq) || v.decor.some((d) => d.sq === sq) || v.workshop?.sq === sq || (v.keep || []).some((k) => k.sq === sq);
+const taken = (v, sq) => v.built.some((b) => b.sq === sq) || v.decor.some((d) => d.sq === sq) || v.workshop?.sq === sq || (v.keep || []).some((k) => k.sq === sq) || v.landmark?.sq === sq;
 /** 건물 · 소품을 놓을 수 있는 빈 칸인가 — startBuild · placeProp 과 같은 판정(놓을 칸 미리보기가 이것을 쓴다, 12-04 D1). */
 export const squareFree = (v, sq) => !taken(v, sq);
 /** 이 칸이 차 있는가(건물·소품·공방). 공방 자리를 고를 때 쓴다. */
@@ -450,6 +456,8 @@ export function startNewIsland(v, theme = nextChoices(v.arch)[0]) {
   // 주머니를 읽을 때 rooms.js sanitizeFurniture 가 버린다 — 이 파일은 첫 화면 번들이라 가구 목록을 부르지 않는다.
   for (const b of v.built) for (const it of b.room?.items || []) if (it && typeof it.id === 'string') { v.furniture = v.furniture || {}; v.furniture[it.id] = (v.furniture[it.id] || 0) + 1; }
   v.built = [];
+  // 명소는 다음 섬으로 따라간다(12-07 대표 「다음 섬으로 따라감」): 시작할 돈은 보통 섬을 다 지은 뒤에야 모여서, 비우면
+  // 짓던 명소와 낸 도토리가 바로 사라졌다(봇 시뮬, docs/qa/2026-12-07-landmark). 같은 칸 · 같은 단계로 새 섬에 선다 — 새 섬은 비어 있어 칸이 막히지 않는다.
   // Bought props travel to the new island in the stash; the old buildings left standing as decoration do not.
   for (const d of v.decor) if (PROPS[d.kind]) v.stash[d.kind] = (v.stash[d.kind] || 0) + 1;
   v.decor = [];
@@ -743,7 +751,7 @@ export function decorScore(v) {
   const built = (v.built || []).filter((b) => b.ready).reduce((n, b) => n + BUILDING_POINTS + 5 * (b.level || 0), 0);
   // 어울림 가구(12-04 대표 「어울림만 점수」): 방 가구의 점수는 rooms.js 가 셈해 room.points 에 둔다. 한 방 120 까지(손댄 저장 막이)
   const rooms = (v.built || []).filter((b) => b.ready).reduce((n, b) => n + Math.min(120, Math.max(0, Number(b.room?.points) || 0)), 0);
-  return props + built + rooms;
+  return props + built + rooms + landmarkPoints(v);
 }
 export function scoreLevel(score) {
   let lv = 1;
