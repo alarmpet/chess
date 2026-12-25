@@ -64,7 +64,8 @@ for (const [name, me] of Object.entries(PROFILES)) {
     if (islandDone(v)) firsts.island ??= g;
     // 다음 건물: 돈이 되면 하나(게임처럼 한 번에 하나).
     const next = KIND_ORDER.find((k) => !v.built.some((b) => b.kind === k));
-    if (next && v.coins >= BUILDINGS[next].cost) startBuild(v, next, SQUARES.find((sq) => !v.built.some((b) => b.sq === sq) && sq !== 'g7'));
+    // 별가루(ME-1)는 재지 않는다 — 주민처럼 늘 있다고 본다(하한). 별가루로 늦어지는 것은 island_sim 이 잰다
+    if (next && v.coins >= BUILDINGS[next].cost) startBuild(v, next, SQUARES.find((sq) => !v.built.some((b) => b.sq === sq) && sq !== 'g7'), { dust: Infinity });
   }
   // 라이벌 승률(같은 프로필 대 라이벌 설정, 엔진과 같은 수준 고르기).
   const rivals = {};

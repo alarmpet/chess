@@ -12,18 +12,21 @@
 // 잴 것: 8채 완성 판 수(중앙값·p90), 도토리 수입 중 손님 선물 몫, 20판째 꾸밈 점수·매대 레벨·놓인 소품, 손님 도감 종류 수.
 import { writeFileSync } from 'node:fs';
 import { Chess } from 'chess.js';
-import { awardCard, consolationCard, convertOverflow, mergeCard, mergeList, newCollection } from '../src/cards/economy.js';
+import { awardCard, consolationCard, mergeCard, mergeList, newCollection, settleStardust, stardustDeeds } from '../src/cards/economy.js';
 import {
   BUILDINGS, KIND_ORDER, PROPS, PROP_PRICE, buildBlocked, buyProp, collectGifts, decorScore, moveIn, newVillage, placeProp,
   reconcileTenants, settleGame, shelfLevel, startBuild, tenantBlocked, tenantRarity, tickVillage
 , squareTaken, squareFree, moveOut } from '../src/village/economy.js';
 import { claimWorkshop, craftCost, craftProp, workshopOffered } from '../src/village/workshop.js';
 import { landmarkBuilders, landmarkCost, startLandmark, landmarkDone } from '../src/village/landmarks.js';
+import { TREES, buyPlot, orchardOpen, plantTree, plotCost, readOrchard, sellFruit, tendOrchard } from '../src/village/orchard.js';
 import { ROOMS, craftFurniture, craftableFor, furnitureCost, placeFurniture, placeableCells, roomItems } from '../src/village/rooms.js';
 
 const args = process.argv.slice(2);
 const RUNS = Number(args.find((a) => /^\d+$/.test(a)) || 60);
 const LANDMARK = args.includes('landmark');
+// + orchard(ME-2, 2026-12-07): 밭이 열리면 다음 건물 몫(도토리 · 별가루)을 남기고 칸을 사고 비싼 나무부터 심는다. 판 끝마다 거두고 장터에 모두 판다.
+const ORCHARD = args.includes('orchard');
 // 12-07 원인 가르기: --lm-reserve none(다음 건물 몫을 남기지 않는다) · --lm-cost N(값을 바꿔 본다, 시뮬 안에서만)
 const LM_RESERVE = !args.includes('none');
 const LM_SAVE = args.includes('save');   // 장인이 집에 있으면 매대에서 명소 값을 남기고 산다(사람이 「등대를 짓자」고 마음먹은 경우)
@@ -67,18 +70,22 @@ function playGame(mine, theirs, col) {
   if (won) awardCard(col, 'king', Math.random());
   else if (!got) consolationCard(col, Math.random());
   while (mergeList(col).length) { const { animal, rarity } = mergeList(col)[0]; mergeCard(col, animal, rarity); }
-  convertOverflow(col);
+  // 별가루(ME-1): 게임과 같은 규칙 — 한 일(이김 · 큰 말 · 메이트) + 빈손 보장 + 넘친 카드, 판당 최대 3. 의뢰(미션 등)는 이 봇에 없다
+  const result = won ? 'win' : lost ? 'loss' : 'draw';
+  const star = settleStardust(col, stardustDeeds({ result, moves, color: 'w' }));
   col.games += 1;
-  return { moves, result: won ? 'win' : lost ? 'loss' : 'draw' };
+  return { moves, result, star: star.gained };
 }
-function shop(v, reserve) {
+function shop(v, reserve, col) {
   for (let i = 0; i < v.shelf.slots.length; i++) {
     const slot = v.shelf.slots[i];
     const price = PROP_PRICE[PROPS[slot.kind]?.tier] ?? Infinity;
-    while (slot.stock > 0 && v.coins - price >= reserve && !buyProp(v, i)) { /* bought one */ }
+    while (slot.stock > 0 && v.coins - price >= reserve && !buyProp(v, i, col)) { /* bought one */ }
   }
 }
 const nextCost = (v) => { const k = KIND_ORDER.find((x) => !v.built.some((b) => b.kind === x)); return k ? BUILDINGS[k].cost : 0; };
+const nextStar = (v) => { const k = KIND_ORDER.find((x) => !v.built.some((b) => b.kind === x)); return k ? BUILDINGS[k].star || 0 : 0; };
+const starWait = { n: 0 };   // 도토리는 되는데 별가루가 모자라 다음 건물을 못 시작한 판 수(ME-1)
 function tidy(v, col) {
   reconcileTenants(v, col);
   for (const b of [...v.built].sort((a, c) => BUILDINGS[c.kind].minRarity - BUILDINGS[a.kind].minRarity)) {
@@ -88,13 +95,14 @@ function tidy(v, col) {
     if (id) moveIn(v, col, b.id, id);
   }
   const kind = KIND_ORDER.find((k) => !v.built.some((b) => b.kind === k));
-  if (kind && !buildBlocked(v, kind, SQUARES[v.built.length])) startBuild(v, kind, SQUARES[v.built.length]);
+  if (kind && !buildBlocked(v, kind, SQUARES[v.built.length], col)) startBuild(v, kind, SQUARES[v.built.length], col);
+  else if (kind && buildBlocked(v, kind, SQUARES[v.built.length], col) === 'star') starWait.n += 1;
 }
 // Props go on free squares away from the building plots (the bot keeps its eight plots clear).
 function placeAll(v) {
   for (const kind of Object.keys(v.stash)) {
     while (v.stash[kind] > 0) {
-      const sq = FREE.find((s) => !SQUARES.includes(s) && !v.built.some((b) => b.sq === s) && !v.decor.some((d) => d.sq === s));
+      const sq = FREE.find((s) => !SQUARES.includes(s) && squareFree(v, s));   // 과수원 나무 칸도 건너뛴다(ME-2)
       if (!sq || placeProp(v, kind, sq)) break;
     }
   }
@@ -105,6 +113,9 @@ function run(mine, theirs) {
   const col = newCollection();
   let play = 0, guest = 0, at20 = null, done = null, crafted = 0, furn = 0, firstFurn = null, at45 = null;
   let heroAt = null, lmStart = null, lmDone = null;
+  let starGot = 0, starGames = 0;
+  let chessCoins = 0, islandCoins = 0, fruitCoins = 0, firstFruit = null, firstTree = null, openAt = null;
+  starWait.n = 0;
   const blocked = {};
   for (let g = 1; g <= GAMES; g++) {
     tidy(v, col);
@@ -151,12 +162,36 @@ function run(mine, theirs) {
         while (!craftProp(v, kind, { reserve: nextCost(v) })) crafted += 1;
       }
     }
-    shop(v, nextCost(v) + (LANDMARK && LM_SAVE && !v.landmark && landmarkBuilders(v).includes('rhino') ? (LM_COST ?? landmarkCost(v)) : 0));
+    if (ORCHARD && orchardOpen(v)) {
+      const keep = nextCost(v);
+      const keepStar = nextStar(v);
+      const o = readOrchard(v);
+      if (o.trees.length >= o.plots && o.plots < 6) { const c = plotCost(o.plots + 1); if (v.coins - c.coins >= keep && col.dust - c.star >= keepStar) buyPlot(v, col); }
+      openAt ??= g;
+      for (const kind of ['peach', 'grape', 'orange', 'apple']) {
+        const t = TREES[kind];
+        // 첫 칸은 무료이고 사과는 🌰20 — 사람은 밭이 열리면 바로 한 그루 심는다(다음 건물 몫을 기다리지 않는다)
+        const first = !o.trees.length && kind === 'apple' && !firstTree;
+        if (!first && (v.coins - t.cost < keep || col.dust - t.star < keepStar)) continue;
+        const sq = FREE.find((x) => !SQUARES.includes(x) && squareFree(v, x));
+        if (sq && plantTree(v, kind, sq, col, (x) => !squareFree(v, x))) { firstTree ??= g; break; }
+      }
+    }
+    shop(v, nextCost(v) + (LANDMARK && LM_SAVE && !v.landmark && landmarkBuilders(v).includes('rhino') ? (LM_COST ?? landmarkCost(v)) : 0), col);
     if (MODE !== 'base') placeAll(v);
-    const { moves, result } = playGame(mine, theirs, col);
+    const { moves, result, star } = playGame(mine, theirs, col);
+    starGot += star;
+    if (star) starGames += 1;
     const before = v.coins;
-    settleGame(v, { moves, color: 'w', result });
+    const sum = settleGame(v, { moves, color: 'w', result });
     play += v.coins - before;
+    chessCoins += sum.coins;
+    islandCoins += sum.harvest?.coins || 0;
+    if (ORCHARD) {
+      const got = tendOrchard(v);
+      if (!firstFruit && Object.keys(got.picked).length) firstFruit = g;
+      for (const k of Object.keys(TREES)) { const c = sellFruit(v, k); if (typeof c === 'number') fruitCoins += c; }
+    }
     // Opening the island after the game: visitors (one prop every few games), and gifts collected.
     tickVillage(v, RIVALS, g);
     if (MODE !== 'base') { const c = collectGifts(v); guest += c.acorns; placeAll(v); }
@@ -166,7 +201,7 @@ function run(mine, theirs) {
     if (LANDMARK && !lmDone && landmarkDone(v)) lmDone = g;
     if (!done && KIND_ORDER.every((k) => v.built.some((b) => b.kind === k && b.ready))) done = g;
   }
-  return { blocked, heroAt: heroAt ?? GAMES + 1, lmStart: lmStart ?? GAMES + 1, lmDone: lmDone ?? GAMES + 1, done: done ?? GAMES + 1, guestShare: play + guest ? guest / (play + guest) : 0, guestPerGame: guest / GAMES, at20, firstFurn: firstFurn ?? GAMES + 1, at45 };
+  return { chessShare: chessCoins / Math.max(1, chessCoins + islandCoins + fruitCoins + guest), fruitShare: fruitCoins / Math.max(1, chessCoins + islandCoins + fruitCoins + guest), firstFruit: firstFruit ?? GAMES + 1, firstTree: firstTree ?? GAMES + 1, openAt: openAt ?? GAMES + 1, fruitAfterOpen: (firstFruit ?? GAMES + 1) - (openAt ?? GAMES + 1), trees45: readOrchard(v).trees.length, star: starGot / GAMES, starShare: starGames / GAMES, starWait: starWait.n, starLeft: col.dust, blocked, heroAt: heroAt ?? GAMES + 1, lmStart: lmStart ?? GAMES + 1, lmDone: lmDone ?? GAMES + 1, done: done ?? GAMES + 1, guestShare: play + guest ? guest / (play + guest) : 0, guestPerGame: guest / GAMES, at20, firstFurn: firstFurn ?? GAMES + 1, at45 };
 }
 
 const median = (xs) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
@@ -180,7 +215,13 @@ for (const [label, mine, theirs] of [['strong', 0.8, 0.3], ['even', 0.5, 0.5], [
     guestShare: +median(rows.map((r) => r.guestShare)).toFixed(3), guestPerGame: +median(rows.map((r) => r.guestPerGame)).toFixed(2),
     at20: { parts: median(a20.map((x) => x.parts)), crafted: median(a20.map((x) => x.crafted)), score: median(a20.map((x) => x.score)), shelf: median(a20.map((x) => x.shelf)), props: median(a20.map((x) => x.props)), guestKinds: median(a20.map((x) => x.kinds)) }
   };
+  prof.star = { perGame: +median(rows.map((r) => r.star)).toFixed(2), share: +median(rows.map((r) => r.starShare)).toFixed(2), waitGames: median(rows.map((r) => r.starWait)), left45: median(rows.map((r) => r.starLeft)) };
   out.profiles.push(prof);
+  {   // 과수원이 없어도 체스 도토리 몫을 찍는다(견줄 기준)
+    prof.orchard = { openAt: median(rows.map((r) => r.openAt)), fruitAfterOpen: median(rows.map((r) => r.fruitAfterOpen)), fruitAfterOpenP90: p90(rows.map((r) => r.fruitAfterOpen)), firstTree: median(rows.map((r) => r.firstTree)), firstFruit: median(rows.map((r) => r.firstFruit)), firstFruitP90: p90(rows.map((r) => r.firstFruit)), trees45: median(rows.map((r) => r.trees45)), chessShare: +median(rows.map((r) => r.chessShare)).toFixed(2), fruitShare: +median(rows.map((r) => r.fruitShare)).toFixed(2) };
+    console.log(`  과수원: 밭 문 연 판 ${prof.orchard.openAt} · 연 뒤 첫 열매까지 ${prof.orchard.fruitAfterOpen}판(p90 ${prof.orchard.fruitAfterOpenP90}) · 첫 나무 ${prof.orchard.firstTree}판 · 첫 열매 ${prof.orchard.firstFruit}판(p90 ${prof.orchard.firstFruitP90}) · 45판째 나무 ${prof.orchard.trees45} · 체스 도토리 몫 ${prof.orchard.chessShare} · 과일 몫 ${prof.orchard.fruitShare}`);
+  }
+  console.log(`  별가루: 판당 ${prof.star.perGame} · 받은 판 ${(100 * prof.star.share).toFixed(0)}% · 별가루만 모자라 기다린 판 ${prof.star.waitGames} · 45판째 남은 ${prof.star.left45}`);
   console.log(`${label} (${mine} vs ${theirs}, ${RUNS}회, ${MODE}): 8채 완성 중앙값 ${prof.done.median}판 · p90 ${prof.done.p90}${prof.done.unfinished ? ` · 못 끝냄 ${prof.done.unfinished}` : ''} · 손님 몫 ${(100 * prof.guestShare).toFixed(1)}% · 판당 손님 도토리 ${prof.guestPerGame} · 20판째 부품 ${prof.at20.parts} 만든 소품 ${prof.at20.crafted} 점수 ${prof.at20.score} 매대 Lv${prof.at20.shelf} 소품 ${prof.at20.props} 손님 종류 ${prof.at20.guestKinds}`);
   if (LANDMARK) {
     const m = (k) => median(rows.map((r) => r[k]));

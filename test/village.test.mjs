@@ -30,7 +30,7 @@ test('the mating piece is the hero of the game and its real route is kept', () =
 const finish = (v, result = 'win', color = 'b') => settleGame(v, { moves: line(FOOLS), color, result });
 const staff = (v, kind, sq, card = 'meerkat_0') => {
   v.coins += BUILDINGS[kind].cost;
-  assert.ok(startBuild(v, kind, sq));
+  assert.ok(startBuild(v, kind, sq, { dust: BUILDINGS[kind].star || 0 }));
   const b = v.built[v.built.length - 1];
   b.ready = true;
   b.tenant = card;
@@ -485,7 +485,7 @@ test('the shelf level grows only with games: a point every second game, 3·4·5�
 test('the shelf leaves the cheapest unstarted building its acorns (garden-short G4 pace)', () => {
   const v = newVillage();
   v.shelf.slots = [{ kind: 'bench', stock: 3 }];
-  assert.deepEqual(shelfReserve(v), { kind: 'field', cost: BUILDINGS.field.cost });
+  assert.deepEqual(shelfReserve(v), { kind: 'field', cost: BUILDINGS.field.cost, star: 0 });
   v.coins = PROP_PRICE[1] + BUILDINGS.field.cost - 1;
   assert.equal(buyProp(v, 0), 'reserve', 'one acorn short of keeping the field');
   assert.equal(v.coins, PROP_PRICE[1] + BUILDINGS.field.cost - 1, 'a refusal spends nothing');

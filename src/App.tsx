@@ -8,7 +8,7 @@ import QuitDialog from './QuitDialog';
 import { loadVillage, settleContractFinished, settleFinishedGame, settleKeepsakes } from './village/store';
 import { KEEP_KINDS, josa } from './village/keepsakes.js';
 import { stageForHearts } from './village/economy.js';
-import { gainText } from './village/LoopStrip';
+import { gainText } from './village/gainText.js';
 import { fxSettings } from './fx/settings.js';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 // 누를 때만 여는 화면은 늦게 받는다(첫 화면 JS 상한 400KB, 2026-11-16 「예산 비우기」). 한 번 연 뒤에는 닫아도 붙여 둔다 —

@@ -37,11 +37,15 @@ export const BUILDINGS = {
   mill: { ko: '물레방아', en: 'Water wheel', cost: 40, minRarity: 0, icon: '💧', effect: '빵집이 곡물을 절반만 씁니다' },
   market: { ko: '장터', en: 'Market', cost: 60, minRarity: 0, icon: '🧺', effect: '남은 곡물과 빵을 도토리로 팝니다' },
   bakery: { ko: '빵집', en: 'Bakery', cost: 80, minRarity: 1, icon: '🥖', effect: '곡물로 빵을 굽습니다' },
-  power: { ko: '플랑크톤 발전소', en: 'Plankton station', cost: 120, minRarity: 1, icon: '✨', effect: '섬에 밤이 오고 모든 건물이 +1' },
-  spring: { ko: '온천', en: 'Hot spring', cost: 160, minRarity: 1, icon: '♨️', effect: '빵 하나가 하트 셋이 됩니다' },
-  stage: { ko: '축제 무대', en: 'Festival stage', cost: 240, minRarity: 2, icon: '🎪', effect: '의뢰를 해내면 그 동물의 축제가 열립니다' }
+  power: { ko: '플랑크톤 발전소', en: 'Plankton station', cost: 120, star: 3, minRarity: 1, icon: '✨', effect: '섬에 밤이 오고 모든 건물이 +1' },
+  spring: { ko: '온천', en: 'Hot spring', cost: 160, star: 5, minRarity: 1, icon: '♨️', effect: '빵 하나가 하트 셋이 됩니다' },
+  stage: { ko: '축제 무대', en: 'Festival stage', cost: 240, star: 8, minRarity: 2, icon: '🎪', effect: '의뢰를 해내면 그 동물의 축제가 열립니다' }
 };
 export const KIND_ORDER = Object.keys(BUILDINGS);
+// 별가루(시장 경제 ME-1): 상위 건물 셋 · 희귀 · 전설 소품은 도토리와 별가루가 「둘 다」 든다. 별가루는 체스에서 한 일에서만 나온다
+// (src/cards/economy.js settleStardust). 지갑은 카드 저장(`col.dust`)에 있어서, 쓰는 함수는 `col` 을 받아 거기서 뺀다. 섬마다 오르지 않는다.
+export const buildingStar = (kind) => BUILDINGS[kind]?.star || 0;
+const dustOf = (col) => Math.max(0, Number(col?.dust) || 0);
 
 const FILES = 'abcdefgh';
 const RAY = 3;                              // sliders stop here: a full chess line would cover the whole island
@@ -379,7 +383,7 @@ export function settleContractWork(v, { gameId, color = 'w', reason = '', moves 
   return { games: v.games, opened, harvest: harvested, steps, landmark };
 }
 
-const taken = (v, sq) => v.built.some((b) => b.sq === sq) || v.decor.some((d) => d.sq === sq) || v.workshop?.sq === sq || (v.keep || []).some((k) => k.sq === sq) || v.landmark?.sq === sq;
+const taken = (v, sq) => v.built.some((b) => b.sq === sq) || v.decor.some((d) => d.sq === sq) || v.workshop?.sq === sq || (v.keep || []).some((k) => k.sq === sq) || v.landmark?.sq === sq || (v.orchard?.trees || []).some((/** @type {any} */ t) => t.sq === sq && (v.orchard.island ?? v.island) === v.island);
 /** 건물 · 소품을 놓을 수 있는 빈 칸인가 — startBuild · placeProp 과 같은 판정(놓을 칸 미리보기가 이것을 쓴다, 12-04 D1). */
 export const squareFree = (v, sq) => !taken(v, sq);
 /** 이 칸이 차 있는가(건물·소품·공방). 공방 자리를 고를 때 쓴다. */
@@ -390,19 +394,22 @@ export function buildingCost(v, kind) {
   return BUILDINGS[kind] ? archCost(BUILDINGS[kind].cost, islandIndex(v.arch)) : Infinity;
 }
 
-export function buildBlocked(v, kind, sq) {
+/** 못 짓는 까닭, 없으면 null. `col` 은 별가루 지갑(카드 저장) — 별가루가 드는 건물은 없으면 'star'. */
+export function buildBlocked(v, kind, sq, col = /** @type {{ dust: number } | null} */ (null)) {
   const b = BUILDINGS[kind];
   if (!b) return 'unknown';
   if (v.built.some((x) => !x.ready)) return 'busy';
   if (v.built.some((x) => x.kind === kind)) return 'owned';
   if (v.coins < buildingCost(v, kind)) return 'coins';
+  if (dustOf(col) < buildingStar(kind)) return 'star';
   if (sq && taken(v, sq)) return 'taken';
   return null;
 }
 
-export function startBuild(v, kind, sq) {
-  if (!sq || buildBlocked(v, kind, sq)) return false;
+export function startBuild(v, kind, sq, col = /** @type {{ dust: number } | null} */ (null)) {
+  if (!sq || buildBlocked(v, kind, sq, col)) return false;
   v.coins -= buildingCost(v, kind);
+  if (buildingStar(kind) && col) col.dust -= buildingStar(kind);
   v.built.push({ id: v.nextId, kind, sq, tenant: null, level: 0, ready: false });
   v.nextId += 1;
   return true;
@@ -539,6 +546,7 @@ export const PROPS = {
 };
 export const TIER_KO = ['', '흔함', '고급', '희귀', '전설'];
 export const PROP_PRICE = [0, 15, 30, 60, 120];   // starting guesses
+export const PROP_STAR = [0, 0, 0, 2, 4];          // ME-1: 희귀 · 전설은 별가루도 든다(시작값)
 export const PROP_STOCK = [0, 3, 2, 1, 1];
 export const SHELF_ODDS = [[70, 20, 10, 0], [50, 30, 15, 5], [25, 45, 20, 10], [10, 25, 45, 20], [5, 15, 30, 50]];
 export const SHELF_XP = [3, 4, 5, 6];
@@ -598,18 +606,25 @@ export function shelfReserve(v) {
   const left = KIND_ORDER.filter((k) => !v.built.some((b) => b.kind === k));
   if (!left.length) return null;
   const kind = left.reduce((a, k) => (BUILDINGS[k].cost < BUILDINGS[a].cost ? k : a));
-  return { kind, cost: buildingCost(v, kind) };
+  return { kind, cost: buildingCost(v, kind), star: buildingStar(kind) };
 }
 
-/** Buy from a slot into the stash. Null when bought, else why not: 'gone', 'empty', 'coins' or 'reserve' (it would eat the next building's acorns). */
-export function buyProp(v, i) {
+/**
+ * Buy from a slot into the stash. Null when bought, else why not: 'gone', 'empty', 'coins', 'star' (희귀 · 전설은 별가루도 든다, ME-1)
+ * or 'reserve' (it would eat the next building's acorns or stardust). `col` 은 별가루 지갑(카드 저장).
+ */
+export function buyProp(v, i, col = /** @type {{ dust: number } | null} */ (null)) {
   const slot = v.shelf.slots[i];
   if (!slot || !PROPS[slot.kind]) return 'gone';
   if (slot.stock <= 0) return 'empty';
   const price = PROP_PRICE[PROPS[slot.kind].tier];
+  const star = PROP_STAR[PROPS[slot.kind].tier];
   if (v.coins < price) return 'coins';
-  if (v.coins - price < (shelfReserve(v)?.cost ?? 0)) return 'reserve';
+  if (dustOf(col) < star) return 'star';
+  const keep = shelfReserve(v);
+  if (v.coins - price < (keep?.cost ?? 0) || (star && dustOf(col) - star < (keep?.star ?? 0))) return 'reserve';
   v.coins -= price;
+  if (star && col) col.dust -= star;
   slot.stock -= 1;
   v.stash[slot.kind] = (v.stash[slot.kind] || 0) + 1;
   return null;

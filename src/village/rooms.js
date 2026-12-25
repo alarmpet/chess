@@ -55,7 +55,22 @@ export const FURNITURE = {
   'towel-shelf': { ko: '수건 선반', model: 'furn-towel-shelf', size: [2, 1], room: 'spring', wall: true, tier: 2 },
   'bath-stool': { ko: '나무 의자', model: 'furn-bath-stool', size: [1, 1], room: 'spring', tier: 1 },
   bucket: { ko: '물통', model: 'furn-bucket', size: [1, 1], room: 'spring', tier: 1 },
-  'paper-lantern': { ko: '종이 등', model: 'furn-paper-lantern', size: [1, 1], room: 'spring', tier: 1 }
+  'paper-lantern': { ko: '종이 등', model: 'furn-paper-lantern', size: [1, 1], room: 'spring', tier: 1 },
+  // ── Polyfork 가구(12-07 대표 「최대한 적극 활용해서」 · CC BY 4.0 — public/packs/legend/isle/pf/credits.json, 「만든 사람들」 화면)
+  'pastry-case': { ko: '빵 유리 진열대', model: 'pf/furn-pf-pastry-case', size: [2, 1], room: 'bakery', tier: 2 },
+  'menu-board': { ko: '칠판 메뉴판', model: 'pf/furn-pf-menu-board', size: [1, 1], room: 'bakery', wall: true, tier: 1 },
+  'layer-cake': { ko: '층층 케이크', model: 'pf/furn-pf-layer-cake', size: [1, 1], room: 'bakery', tier: 1 },
+  'olive-tree': { ko: '올리브 화분', model: 'pf/furn-pf-olive-tree', size: [1, 1], room: 'shelter', tier: 1 },
+  'candle-lantern': { ko: '촛불 등', model: 'pf/furn-pf-candle', size: [1, 1], room: 'shelter', tier: 1 },
+  'produce-basket': { ko: '과일 바구니', model: 'pf/furn-pf-produce', size: [1, 1], room: 'market', tier: 1 },
+  'wooden-crate': { ko: '나무 상자', model: 'pf/furn-pf-crate', size: [1, 1], room: 'market', tier: 1 },
+  'feed-sack': { ko: '곡물 포대', model: 'pf/furn-pf-feed-sack', size: [1, 1], room: 'mill', tier: 1 },
+  'milk-churn': { ko: '우유통', model: 'pf/furn-pf-milk-churn', size: [1, 1], room: 'mill', tier: 1 },
+  firewood: { ko: '장작더미', model: 'pf/furn-pf-firewood', size: [2, 1], room: 'mill', wall: true, tier: 2 },
+  'farm-lantern': { ko: '등', model: 'pf/furn-pf-farm-lantern', size: [1, 1], room: 'power', tier: 1 },
+  beehive: { ko: '벌통', model: 'pf/furn-pf-beehive', size: [1, 1], room: 'power', tier: 1 },
+  'watering-can': { ko: '물뿌리개', model: 'pf/furn-pf-watering-can', size: [1, 1], room: 'spring', tier: 1 },
+  shrub: { ko: '화분', model: 'pf/furn-pf-shrub', size: [1, 1], room: 'spring', tier: 1 }
 };
 
 /** 방 껍데기가 있는 건물. */

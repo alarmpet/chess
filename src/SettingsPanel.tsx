@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { sfx } from './audio/sfx.js';
 import { fxSettings, writeFxSettings } from './fx/settings.js';
 import { loadCollection } from './cards/store';
@@ -12,6 +12,13 @@ export default function SettingsPanel({ open, onClose, lang }: { open: boolean; 
   const [fx, setFx] = useState(fxSettings());
   const [soundOn, setSoundOn] = useState(!sfx.isMuted());
   const [skill, setSkill] = useState(() => loadSkill(typeof window === 'undefined' ? null : window.localStorage));
+  // 만든 사람들(12-07): 게임에 들어간 남의 라이브러리 · 모델의 출처 표기. Polyfork 모델(CC BY 4.0)은 tools/import_polyfork.py 가 쓰는 credits.json 을 읽는다.
+  const [credits, setCredits] = useState<null | any[]>(null);
+  const [showCredits, setShowCredits] = useState(false);
+  useEffect(() => {
+    if (!showCredits || credits) return;
+    fetch('./packs/legend/isle/pf/credits.json').then((r) => (r.ok ? r.json() : [])).then(setCredits).catch(() => setCredits([]));
+  }, [showCredits, credits]);
   if (!open) return null;
   // DR-M1: AI 세기 — 자동 맞춤(기본) 또는 직접 고르기. 다음 판부터(판 중에는 바뀌지 않는다).
   const saveStrength = (next: any) => {
@@ -75,6 +82,32 @@ export default function SettingsPanel({ open, onClose, lang }: { open: boolean; 
               <span className={`settings-switch${r.on ? ' on' : ''}`}>{r.on ? (en ? 'On' : '켜짐') : (en ? 'Off' : '꺼짐')}</span>
             </button>
           ))}
+          <button type="button" className="settings-row" id="setting-credits" aria-pressed={showCredits} onClick={() => setShowCredits(!showCredits)}>
+            <span className="settings-icon"><HudIcon name="cards" size={20} /></span>
+            <span className="settings-text">
+              <b>{en ? 'Credits' : '만든 사람들'}</b>
+              <small>{en ? 'Libraries and 3D models used in this game' : '이 게임에 쓴 라이브러리와 3D 모델의 출처'}</small>
+            </span>
+            <span className={`settings-switch${showCredits ? ' on' : ''}`}>{showCredits ? (en ? 'Hide' : '닫기') : (en ? 'Show' : '보기')}</span>
+          </button>
+          {showCredits && (
+            <div className="credits-view" id="credits-view">
+              <p><b>{en ? 'Made with' : '만든 도구'}</b></p>
+              <ul>
+                <li>three.js — MIT</li>
+                <li>chess.js — BSD-2-Clause</li>
+                <li>React — MIT</li>
+              </ul>
+              <p><b>{en ? '3D models' : '3D 모델'}</b> <small>{en ? 'Animals, buildings and rooms are our own. These come from Polyfork, adjusted to fit the island:' : '동물 · 건물 · 방은 우리가 만들었고, 아래는 Polyfork 모델을 섬에 맞게 고쳐 썼어요:'}</small></p>
+              <ul className="credits-models">
+                {(credits || []).map((c: any) => (
+                  <li key={c.as}>{c.credit}{(c.extras || []).map((x: string) => ` + ${x}`).join('')} <small>— {c.use}{en ? '' : ' · 고친 것: '}{en ? '' : c.changes}</small></li>
+                ))}
+                {credits === null && <li>…</li>}
+              </ul>
+              <p><small>{en ? 'Sound effects: made by us (ElevenLabs) and synthesised in the game.' : '효과음: 우리가 만들었어요(ElevenLabs) · 게임 안에서 합성.'}</small></p>
+            </div>
+          )}
         </div>
       </div>
     </div>

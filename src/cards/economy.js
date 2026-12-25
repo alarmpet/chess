@@ -14,8 +14,14 @@ export const MERGE_COST = 3;
 export const UNLOCK_GAMES = 5;      // the first games show only capturing and merging
 export const SHELF_BASE = 3;
 export const SHELF_MAX = 6;
-export const DUST_RARE = 5;
-export const DUST_HERO = 20;
+// 별가루(시장 경제 ME-1, docs/plans/2026-12-07-market-economy-plan.md): 섬의 「가스」 — 상위 건물 · 희귀 소품을 막는 재화.
+// 체스에서 한 일(이김 · 룩이나 퀸 잡기 · 메이트 · 의뢰)에서 나오고, 넘치는 카드도 그 판의 몫 안에서만 바뀐다.
+// 옛 단위(희귀 5 · 영웅 20)로는 30판에 강한 봇 530 · 약한 봇 273 이 쌓여 관문이 아무것도 막지 못했다(12-07 잼) — 단위를 낮추고 판당 상한을 둔다.
+export const DUST_RARE = 1;
+export const DUST_HERO = 2;
+export const STAR_CAP = 3;          // 한 판에 받는 별가루의 최대(한 일 + 넘친 카드 합)
+export const STAR_DRY = 2;          // 빈손이 이만큼 이어지면 다음 판에 하나를 보장한다
+export const DUST_OLD_PER_STAR = 8; // 옛 저장(dv 없음)의 별가루를 새 단위로: 진열대 칸 40 → 5 와 같은 비율
 export const RARE_KEEP = 3;         // rare spares kept for a future use before they turn to stardust
 
 export const ANIMAL_OF = { pawn: 'meerkat', knight: 'kangaroo', bishop: 'panda', rook: 'rhino', queen: 'tiger', king: 'lion' };
@@ -34,7 +40,7 @@ export const DROP_TABLE = {
 export const cardId = (animal, rarity) => `${animal}_${rarity}`;
 
 export function newCollection() {
-  return { v: 1, cards: {}, sinceRare: 0, sinceHero: 0, firstDone: false, games: 0, dust: 0, shelf: [], shelfSlots: SHELF_BASE, settled: [], stamps: {} };
+  return { v: 1, dv: 2, cards: {}, sinceRare: 0, sinceHero: 0, firstDone: false, games: 0, dust: 0, dry: 0, shelf: [], shelfSlots: SHELF_BASE, settled: [], stamps: {} };
 }
 
 export function sanitizeCollection(raw) {
@@ -50,7 +56,9 @@ export function sanitizeCollection(raw) {
   base.sinceHero = Math.max(0, Number(raw.sinceHero) || 0);
   base.firstDone = raw.firstDone === true;
   base.games = Math.max(0, Math.floor(Number(raw.games)) || 0);
-  base.dust = Math.max(0, Math.floor(Number(raw.dust)) || 0);
+  const dust = Math.max(0, Math.floor(Number(raw.dust)) || 0);
+  base.dust = raw.dv === 2 ? dust : Math.floor(dust / DUST_OLD_PER_STAR);
+  base.dry = Math.min(STAR_DRY, Math.max(0, Math.floor(Number(raw.dry)) || 0));
   base.shelfSlots = Math.min(SHELF_MAX, Math.max(SHELF_BASE, Math.floor(Number(raw.shelfSlots)) || SHELF_BASE));
   base.shelf = (Array.isArray(raw.shelf) ? raw.shelf : []).filter((id) => base.cards[id]).slice(0, base.shelfSlots);
   base.settled = (Array.isArray(raw.settled) ? raw.settled : []).filter(Number.isInteger).slice(-SETTLED_MAX);
@@ -170,13 +178,14 @@ export function commitPouch(col, pouch) {
  * 판이 끝날 때 주머니를 도감에 넣는다. countGame=false(왕관 계약전)는 카드만 넣고 판 수(games)는 올리지 않는다 —
  * 판 수는 보통 체스의 미션·현상금 열림과 상대 세기에 쓰인다. 이미 정산한 판이면 아무것도 바꾸지 않고 null.
  */
-export function closePouch(col, pouch, gameId, countGame = true) {
+export function closePouch(col, pouch, gameId, countGame = true, deeds = []) {
   const id = gameId >>> 0;
   if (col.settled.includes(id)) return null;
   if (pouch && pouch.gameId === id) commitPouch(col, pouch);
   else col.settled = [...col.settled, id].slice(-SETTLED_MAX);
   if (countGame) col.games += 1;
-  return { dust: convertOverflow(col) };
+  const star = settleStardust(col, deeds);
+  return { dust: star.gained, star };
 }
 
 /** Spare copies beyond the one that fills the album slot. */
@@ -252,17 +261,18 @@ export function albumProgress(col) {
 }
 
 /** Extra rares and repeat heroes cannot merge, so they turn into stardust instead of piling up. Nothing is asked of the player. */
-export function convertOverflow(col) {
+export function convertOverflow(col, room = Infinity) {
   let gained = 0;
   for (const animal of ANIMALS) {
+    // 그 판의 몫(room)이 차면 남은 카드는 그대로 둔다 — 버리지 않고 다음 판에 바뀐다(ME-1)
     const rare = cardId(animal, RARE);
-    const extra = sparesOf(col, animal, RARE) - RARE_KEEP;
+    const extra = Math.min(sparesOf(col, animal, RARE) - RARE_KEEP, Math.floor((room - gained) / DUST_RARE));
     if (extra > 0) {
       col.cards[rare] -= extra;
       gained += extra * DUST_RARE;
     }
     const hero = cardId(animal, HERO);
-    const repeats = sparesOf(col, animal, HERO);
+    const repeats = Math.min(sparesOf(col, animal, HERO), Math.floor((room - gained) / DUST_HERO));
     if (repeats > 0) {
       col.cards[hero] -= repeats;
       gained += repeats * DUST_HERO;
@@ -270,6 +280,36 @@ export function convertOverflow(col) {
   }
   col.dust += gained;
   return gained;
+}
+
+/**
+ * 판에서 한 일(ME-1): 이김 · 룩이나 퀸 잡기 · 메이트 · 의뢰(미션 · 현상금 · 반격 · 섬 의뢰 가운데 하나). 기권한 판은 이김이 아니다.
+ * `moves` 는 chess.js 자세한 기보(`color` · `captured` · `san`). 돌려주는 것: 한 일의 이름 목록.
+ */
+export function stardustDeeds({ result = null, moves = /** @type {any[]} */ ([]), color = 'w', task = false } = {}) {
+  const list = Array.isArray(moves) ? moves : [];
+  const last = list[list.length - 1];
+  const out = [];
+  if (result === 'win') out.push('win');
+  if (list.some((m) => m && m.color === color && (m.captured === 'r' || m.captured === 'q'))) out.push('big');
+  if (last && last.color === color && String(last.san || '').endsWith('#')) out.push('mate');
+  if (task) out.push('task');
+  return out;
+}
+
+/**
+ * 한 판의 별가루: 한 일마다 1 → 빈손이 STAR_DRY 판 이어졌으면 1 보장 → 남은 몫만큼 넘친 카드. 합은 STAR_CAP 을 넘지 않는다.
+ * 진 판도 잡기 · 의뢰로 받고, 아무것도 빼앗지 않는다.
+ */
+export function settleStardust(col, deeds = /** @type {string[]} */ ([])) {
+  const done = [...new Set(Array.isArray(deeds) ? deeds : [])].slice(0, STAR_CAP);
+  const pity = done.length === 0 && (col.dry || 0) >= STAR_DRY ? 1 : 0;
+  const from = done.length + pity;
+  col.dust += from;
+  const overflow = convertOverflow(col, STAR_CAP - from);
+  const gained = from + overflow;
+  col.dry = gained ? 0 : Math.min(STAR_DRY, (col.dry || 0) + 1);
+  return { gained, deeds: done, pity: Boolean(pity), overflow };
 }
 
 export function toggleShelf(col, id) {
@@ -284,7 +324,7 @@ export function toggleShelf(col, id) {
   return true;
 }
 
-export const shelfPrice = (col) => (col.shelfSlots >= SHELF_MAX ? null : 40 * 2 ** (col.shelfSlots - SHELF_BASE));
+export const shelfPrice = (col) => (col.shelfSlots >= SHELF_MAX ? null : 5 * 2 ** (col.shelfSlots - SHELF_BASE));   // 5 · 10 · 20(옛 40 · 80 · 160 을 새 단위로)
 
 export function buyShelfSlot(col) {
   const price = shelfPrice(col);

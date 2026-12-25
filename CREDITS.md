@@ -28,6 +28,41 @@
 | 계약전 음원 6개 | `public/audio/*.ogg`(릴 솟음·멈춤·마지막 멈춤, 매치 포인트, 승리·패배 스팅어) | ElevenLabs 웹 앱의 효과음 생성으로 직접 만든 것(2026-11-12, 프롬프트는 `audio/manifest.json`). **생성 당시 요금제의 상업 이용 조건은 확인하지 않았다** — 공개 배포 전에 계정의 요금제를 확인한다 |
 | 결정타 스펙터클 음원 7개 | `public/audio/spec-*.ogg`(기 모으기 · 여섯 동물의 원소) | ElevenLabs 웹 앱의 효과음 화면에서 직접 만든 것(2026-11-24, 사용자 계정 · 모델 v3 · 프롬프트는 `audio/manifest.json` 의 `spectacle`). 이용 약관 1(c)(2026-10-09 판): 유료 요금제는 상업 이용 가능, 무료 요금제는 비상업만. 사용자 계정은 **Starter(유료)** — 2026-11-24 구독 화면에서 확인 |
 
+<!-- polyfork:start -->
+
+### Polyfork 모델 (CC BY 4.0, 출처 표기 — `tools/import_polyfork.py` 가 다시 쓴다)
+
+| 우리 파일 | 쓰는 곳 | 원본 · credit | 고친 것 |
+| :-- | :-- | :-- | :-- |
+| `isle/pf/furn-pf-beehive.glb` | 발전소 방 · 벌통 | Beehive by Polyfork (https://polyfork.dev/asset/beehive-2e70bf), CC BY 4.0 | 뼈 · 애니메이션 · 뼈 표시 도형 뺌, 메시 하나로 합침, 칸 크기로 줄임 |
+| `isle/pf/furn-pf-candle.glb` | 쉼터 방 · 촛불 등 | Table Candle Lantern by Polyfork (https://polyfork.dev/asset/table-candle-lantern-a7b5af), CC BY 4.0 | 뼈 · 애니메이션 · 뼈 표시 도형 뺌, 메시 하나로 합침, 칸 크기로 줄임 |
+| `isle/pf/furn-pf-crate.glb` | 장터 방 · 나무 상자 | Wooden Crate by Polyfork (https://polyfork.dev/asset/wooden-crate-e46521), CC BY 4.0 | 뼈 · 애니메이션 · 뼈 표시 도형 뺌, 메시 하나로 합침, 칸 크기로 줄임 |
+| `isle/pf/furn-pf-farm-lantern.glb` | 발전소 방 · 등 | Farm Lantern by Polyfork (https://polyfork.dev/asset/farm-lantern-747dc8), CC BY 4.0 | 뼈 · 애니메이션 · 뼈 표시 도형 뺌, 메시 하나로 합침, 칸 크기로 줄임 |
+| `isle/pf/furn-pf-feed-sack.glb` | 물레방아 방 · 곡물 포대 | Feed Sack by Polyfork (https://polyfork.dev/asset/feed-sack-c84641), CC BY 4.0 | 뼈 · 애니메이션 · 뼈 표시 도형 뺌, 메시 하나로 합침, 칸 크기로 줄임 |
+| `isle/pf/furn-pf-firewood.glb` | 물레방아 방 · 장작더미 | Firewood Stack by Polyfork (https://polyfork.dev/asset/firewood-stack-810f49), CC BY 4.0 | 뼈 · 애니메이션 · 뼈 표시 도형 뺌, 메시 하나로 합침, 칸 크기로 줄임 |
+| `isle/pf/furn-pf-layer-cake.glb` | 빵집 방 · 층층 케이크 | Layer Cake by Polyfork (https://polyfork.dev/asset/layer-cake-45d142), CC BY 4.0 | 뼈 · 애니메이션 · 뼈 표시 도형 뺌, 메시 하나로 합침, 칸 크기로 줄임 |
+| `isle/pf/furn-pf-menu-board.glb` | 빵집 방 · 칠판 메뉴판 | Chalkboard Menu Board by Polyfork (https://polyfork.dev/asset/chalkboard-menu-board-a24d9d), CC BY 4.0 | 뼈 · 애니메이션 · 뼈 표시 도형 뺌, 메시 하나로 합침, 칸 크기로 줄임 |
+| `isle/pf/furn-pf-milk-churn.glb` | 물레방아 방 · 우유통 | Milk Churn by Polyfork (https://polyfork.dev/asset/milk-churn-895735), CC BY 4.0 | 뼈 · 애니메이션 · 뼈 표시 도형 뺌, 메시 하나로 합침, 칸 크기로 줄임 |
+| `isle/pf/furn-pf-olive-tree.glb` | 쉼터 방 · 올리브 화분 | Potted Olive Tree by Polyfork (https://polyfork.dev/asset/potted-olive-tree-7eee05), CC BY 4.0 | 뼈 · 애니메이션 · 뼈 표시 도형 뺌, 메시 하나로 합침, 칸 크기로 줄임 |
+| `isle/pf/furn-pf-pastry-case.glb` | 빵집 방 · 빵 유리 진열대 | Pastry Display Case by Polyfork (https://polyfork.dev/asset/pastry-display-case-8bcce5), CC BY 4.0 | 뼈 · 애니메이션 · 뼈 표시 도형 뺌, 메시 하나로 합침, 칸 크기로 줄임 |
+| `isle/pf/furn-pf-produce.glb` | 장터 방 · 과일 바구니 | Basket of Produce by Polyfork (https://polyfork.dev/asset/basket-of-produce-7420cf), CC BY 4.0 | 뼈 · 애니메이션 · 뼈 표시 도형 뺌, 메시 하나로 합침, 칸 크기로 줄임 |
+| `isle/pf/furn-pf-shrub.glb` | 온천 방 · 화분 | Potted Shrub by Polyfork (https://polyfork.dev/asset/potted-shrub-43bd21), CC BY 4.0 | 뼈 · 애니메이션 · 뼈 표시 도형 뺌, 메시 하나로 합침, 칸 크기로 줄임 |
+| `isle/pf/furn-pf-watering-can.glb` | 온천 방 · 물뿌리개 | Watering Can by Polyfork (https://polyfork.dev/asset/watering-can-b22758), CC BY 4.0 | 뼈 · 애니메이션 · 뼈 표시 도형 뺌, 메시 하나로 합침, 칸 크기로 줄임 |
+| `isle/pf/prop-arch.glb` | 섬 소품 꽃 아치 | Vine Pergola Run by Polyfork (https://polyfork.dev/asset/vine-pergola-run-6e5929), CC BY 4.0 | 뼈 · 애니메이션 · 뼈 표시 도형 뺌, 메시 하나로 합침, 칸 크기로 줄임 |
+| `isle/pf/prop-bench.glb` | 섬 소품 벤치 | Park Bench by Polyfork (https://polyfork.dev/asset/park-bench-3059dc), CC BY 4.0 | 뼈 · 애니메이션 · 뼈 표시 도형 뺌, 메시 하나로 합침, 칸 크기로 줄임 |
+| `isle/pf/prop-birdhouse.glb` | 섬 소품 새집 | Birdhouse Post by Polyfork (https://polyfork.dev/asset/birdhouse-post-66d6c1), CC BY 4.0 | 뼈 · 애니메이션 · 뼈 표시 도형 뺌, 메시 하나로 합침, 칸 크기로 줄임 |
+| `isle/pf/prop-flowerbed.glb` | 섬 소품 꽃밭 | Flower Bed by Polyfork (https://polyfork.dev/asset/flower-bed-708e73), CC BY 4.0 | 뼈 · 애니메이션 · 뼈 표시 도형 뺌, 메시 하나로 합침, 칸 크기로 줄임 |
+| `isle/pf/prop-fountain.glb` | 섬 소품 분수 | Plaza Fountain by Polyfork (https://polyfork.dev/asset/plaza-fountain-5a5f6e), CC BY 4.0 | 뼈 · 애니메이션 · 뼈 표시 도형 뺌, 메시 하나로 합침, 칸 크기로 줄임 |
+| `isle/pf/prop-lantern.glb` | 섬 소품 등불 | Seafront Lamp Post by Polyfork (https://polyfork.dev/asset/seafront-lamp-post-28bada), CC BY 4.0 | 뼈 · 애니메이션 · 뼈 표시 도형 뺌, 메시 하나로 합침, 칸 크기로 줄임 |
+| `isle/pf/prop-signpost.glb` | 섬 소품 표지판 | Signpost by Polyfork (https://polyfork.dev/asset/signpost-0bf523), CC BY 4.0 | 뼈 · 애니메이션 · 뼈 표시 도형 뺌, 메시 하나로 합침, 칸 크기로 줄임 |
+| `isle/pf/prop-statue.glb` | 섬 소품 왕관 동상(사자) | Guardian Lion Statue by Polyfork (https://polyfork.dev/asset/guardian-lion-statue-5bde18), CC BY 4.0 | 뼈 · 애니메이션 · 뼈 표시 도형 뺌, 메시 하나로 합침, 칸 크기로 줄임 |
+| `isle/pf/tree-apple.glb` | 과수원 사과나무(ME-2) | Apple Tree by Polyfork (https://polyfork.dev/asset/apple-tree-ef0ba0), CC BY 4.0 | 뼈 · 애니메이션 · 뼈 표시 도형 뺌, 메시 하나로 합침, 칸 크기로 줄임 |
+| `isle/pf/tree-grape.glb` | 과수원 포도 덩굴(ME-2, 베리 덤불을 씀) | Berry Bush by Polyfork (https://polyfork.dev/asset/berry-bush-ee4812), CC BY 4.0 | 뼈 · 애니메이션 · 뼈 표시 도형 뺌, 메시 하나로 합침, 칸 크기로 줄임 |
+| `isle/pf/tree-orange.glb` | 과수원 귤나무(ME-2) | Fruit tree by Polyfork (https://polyfork.dev/asset/fruit-tree-4bb1af), CC BY 4.0 | 뼈 · 애니메이션 · 뼈 표시 도형 뺌, 메시 하나로 합침, 칸 크기로 줄임 |
+| `isle/pf/tree-peach.glb` | 과수원 복숭아나무(ME-2) | Orchard Peach Tree by Polyfork (https://polyfork.dev/asset/orchard-peach-tree-d20545), CC BY 4.0 | 뼈 · 애니메이션 · 뼈 표시 도형 뺌, 메시 하나로 합침, 칸 크기로 줄임 |
+
+<!-- polyfork:end -->
+
 ## 개발용 에이전트 스킬 (배포 번들에 들어가지 않음)
 
 `.claude/skills/threejs-*` — 2026-11-30 에 받아 넣은 three.js 게임 제작 스킬. 문서(SKILL.md · references)와 점수표 기준 그림 3장, VFX 예제 TS(읽기용, `tsconfig` 의 `src` 밖)만 옮겼다. 원문의 `scripts/`(검사기 · 생성기 · 스캐폴드)는 넣지 않았고 실행하지 않았다. 각 SKILL.md 머리에 출처와 이 저장소의 우선 규칙을 붙였다. [조사 기록](docs/research/2026-11-30-threejs-skills/README.md).

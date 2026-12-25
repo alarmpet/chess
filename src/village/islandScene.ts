@@ -17,6 +17,7 @@ import { FURNITURE, ROOMS, ROOM_CELL, ROOM_FLOOR, ROOM_N, buildCrew, cellXZ, fav
 import { JOBS } from './workers.js';
 import { BUILD_SECONDS, DUST_COUNT, DUST_END, dustPuff, heightCount, revealCount, revealOrder } from './buildReveal.js';
 import { MODELS as LANDMARK_MODELS, landmarkProgress } from './landmarks.js';
+import { stageOf, treeHelpers } from './orchard.js';
 import { sfx } from '../audio/sfx.js';
 
 const FILES = 'abcdefgh';
@@ -1109,6 +1110,40 @@ export function createIsland(host: HTMLElement, events: IslandEvents) {
   let keepRingMat: THREE.Material | null = null;
   const keepRingGeometry = () => (keepRingGeo ||= new THREE.RingGeometry(0.4, 0.47, 28).rotateX(-Math.PI / 2));
   const keepRingMaterial = () => (keepRingMat ||= new THREE.MeshBasicMaterial({ color: 0xf5c542, transparent: true, opacity: 0.85, depthWrite: false }));
+  // 섬 소품 여덟을 Polyfork 모델(CC BY 4.0, tools/import_polyfork.py — 칸 단위 · 정점 색 · 재질 하나)로(12-07 대표 「최대한 적극 활용」).
+  // 예전 기본 도형(makeOldDecor)보다 또렷하고, 소품 하나가 메시 하나라 드로우콜도 준다(벤치 4 → 1). 못 읽으면 예전 도형으로 돌아간다.
+  const PF_PROPS = new Set(['bench', 'fountain', 'flowerbed', 'signpost', 'lantern', 'birdhouse', 'arch', 'statue']);
+  function placePfProp(kind: string, at: THREE.Group) {
+    roomModel(`pf/prop-${kind}`).then((m) => {
+      if (!at.parent) return;   // 그 사이 다시 그렸으면 버린다
+      if (!m) { at.add(makeOldDecor(kind)); return; }
+      const mesh = new THREE.Mesh(m.geo, m.mat);
+      mesh.name = `pf-${kind}`;
+      at.add(mesh);
+    });
+    if (kind === 'lantern') addGlow(at, 0.8, 0xffb35c, 1.2);   // 등불 빛은 예전처럼(모델 높이 0.9)
+  }
+
+  // 과수원 나무(ME-2): Polyfork 나무 넷(CC BY 4.0). 지금 섬에 심은 것만, 단계(묘목 → 새싹 → 꽃 → 열매)마다 커진다. 못 읽으면 작은 기본 나무.
+  const orchardTrees = (v: any) => (v.orchard && (v.orchard.island ?? v.island) === v.island ? v.orchard.trees || [] : []);
+  const TREE_STAGE_SCALE = [0.38, 0.58, 0.8, 1];
+  function placeOrchardTree(v: any, t: any) {
+    const at = new THREE.Group();
+    const [x, z] = squareXZ(t.sq);
+    at.position.set(x, TILE_TOP, z);
+    const st = stageOf(t, v.games || 0, treeHelpers(v, t.sq).gardener ? 1 : 0);
+    at.scale.setScalar(TREE_STAGE_SCALE[st]);
+    at.name = `orchard-${t.kind}`;
+    at.userData.stage = st;
+    roomModel(`pf/tree-${t.kind}`).then((m) => {
+      if (!at.parent) return;
+      if (!m) { at.add(mesh(new THREE.ConeGeometry(0.3, 0.6, 7), 0x6aa84f, 0, 0.45, 0), mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.2, 6), 0x8a5a33, 0, 0.1, 0)); return; }
+      at.add(new THREE.Mesh(m.geo, m.mat));
+    });
+    marks.add(at);
+    staticSpots.push([x, z, 0.5]);
+  }
+
   function makeOldDecor(kind: string) {
     const g = new THREE.Group();
     if (kind === 'bench') {
@@ -1567,7 +1602,7 @@ export function createIsland(host: HTMLElement, events: IslandEvents) {
   function drawGround(v: any) {
     ground.clear();
     const tiles = villageTiles(v.map) as Record<string, number>;
-    const occupied = new Set([...v.built.map((b: any) => b.sq), ...v.decor.map((d: any) => d.sq), ...(v.keep || []).map((k: any) => k.sq), ...(v.workshop ? [v.workshop.sq] : []), ...(v.landmark ? [v.landmark.sq] : [])]);
+    const occupied = new Set([...v.built.map((b: any) => b.sq), ...v.decor.map((d: any) => d.sq), ...(v.keep || []).map((k: any) => k.sq), ...(v.workshop ? [v.workshop.sq] : []), ...(v.landmark ? [v.landmark.sq] : []), ...orchardTrees(v).map((t: any) => t.sq)]);
     if (SLICE) for (const s of SLICE_SQ) occupied.add(s);   // 한 귀퉁이 시험: 흩어진 풀잎 · 자갈 · 꽃 카드 대신 키트의 덤불 · 꽃 무리만
     const pebbleGeo = new THREE.SphereGeometry(1, 8, 6);
     const pebbleMat = toon(0xffffff, 0.9);
@@ -1749,7 +1784,7 @@ export function createIsland(host: HTMLElement, events: IslandEvents) {
     routeSquares = new Set(route ? route.squares : []);
     courierLoop = route ? route.squares : [];
     drawGround(v);
-    const occupied = new Set([...v.built.map((b: any) => b.sq), ...v.decor.map((d: any) => d.sq), ...(v.keep || []).map((k: any) => k.sq), ...(v.workshop ? [v.workshop.sq] : []), ...(v.landmark ? [v.landmark.sq] : [])]);
+    const occupied = new Set([...v.built.map((b: any) => b.sq), ...v.decor.map((d: any) => d.sq), ...(v.keep || []).map((k: any) => k.sq), ...(v.workshop ? [v.workshop.sq] : []), ...(v.landmark ? [v.landmark.sq] : []), ...orchardTrees(v).map((t: any) => t.sq)]);
     if (SLICE) for (const s of SLICE_SQ) occupied.add(s);   // 한 귀퉁이 시험: 그 네 칸은 시험 키트만 그린다
     const LEAVES: Record<string, number> = { w: 0x7fb648, b: 0x6aa84f };
     const treeSpecs: TreeSpec[] = v.map.trees.slice(-TREE_MAX).filter((tree: any) => !(SLICE && SLICE_SQ.includes(tree.sq))).map((tree: any) => {
@@ -1795,10 +1830,12 @@ export function createIsland(host: HTMLElement, events: IslandEvents) {
       const [x, z] = squareXZ(d.sq);
       at.position.set(x, TILE_TOP, z);
       if (LOOKS[d.kind]) addBuildingModel(d.kind, at, false);
+      else if (PF_PROPS.has(d.kind)) placePfProp(d.kind, at);
       else at.add(makeOldDecor(d.kind));
       marks.add(at);
       staticSpots.push([x, z, LOOKS[d.kind] ? 1.1 : 0.8]);
     }
+    for (const t of orchardTrees(v)) placeOrchardTree(v, t);
     // 기념물(11-30): 잡은 칸에 선 소품. 산 소품과 갈리게 금빛 받침 고리를 깐다. 같은 칸에서 또 잡을수록 커진다(keepsakes.js keepStage).
     // 소품 하나가 메시 3~6개라 따로 그리면 기념물 39개에 섬이 109 → 587콜이 됐다(11-30 실측, 상한 150).
     // 그래서 모든 기념물을 정점 색 한 메시로 합치고(재질 하나), 받침 고리는 인스턴스 하나로 그린다 — 몇 개든 2콜(+외곽선).
@@ -2492,6 +2529,20 @@ export function createIsland(host: HTMLElement, events: IslandEvents) {
     debugBuild: (p: number | null) => { buildOverride = p; return builds.length; },
     /** 방 확인용: 열린 방 · 걷히는 중인가 · 방 안 모델 수 · 일하는 주민 열쇠. */
     debugHeart: () => heart.visible,
+    /** 바깥 에셋 견주기(12-07 Polyfork 시험): 아무 GLB 를 한 칸에 높이(칸 단위)를 맞춰 세운다. 섬을 다시 그리면 사라진다. */
+    debugPlaceGlb: (url: string, sq: string, height = 0.5, yaw = 0) => loadGltf(url).then((gltf: any) => {
+      const o = gltf.scene.clone(true);
+      o.traverse((m: any) => { if (m.isMesh && /icosphere/i.test(m.name)) m.visible = false; });
+      const box = new THREE.Box3().setFromObject(o);
+      const s = height / Math.max(1e-6, box.max.y - box.min.y);
+      o.scale.setScalar(s);
+      const [x, z] = squareXZ(sq);
+      o.position.set(x - ((box.min.x + box.max.x) / 2) * s, TILE_TOP - box.min.y * s, z - ((box.min.z + box.max.z) / 2) * s);
+      o.rotation.y = yaw;
+      o.name = `trial:${url}`;
+      marks.add(o);
+      return true;
+    }),
     /** 명소 확인용: 이 장면이 기억한 단계 · 지금 오르는 연출 수(12-07 4단계). */
     debugLandmark: () => ({ seen: landmarkSeen, grows: landmarkGrows.length }),
     /** 밤 확인용: 장면만 밤으로(저장 · 발전소 조건은 그대로) — 화면의 setNight 와 같은 일. */

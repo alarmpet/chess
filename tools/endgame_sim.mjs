@@ -9,7 +9,7 @@
 //                                  카드 도감 24/24, 영웅 카드 6/6.
 import { writeFileSync } from 'node:fs';
 import { Chess } from 'chess.js';
-import { ANIMALS, albumProgress, awardCard, cardId, consolationCard, convertOverflow, mergeCard, mergeList, newCollection } from '../src/cards/economy.js';
+import { ANIMALS, albumProgress, awardCard, cardId, consolationCard, mergeCard, mergeList, newCollection, settleStardust, stardustDeeds } from '../src/cards/economy.js';
 import {
   BUILDINGS, KIND_ORDER, LEVEL_MAX, PROPS, PROP_PRICE, buildBlocked, buyProp, collectGifts, decorScore, earnedLooks, islandDone, moveIn, newVillage, pet,
   placeProp, reconcileTenants, buildingCost, scoreLevel, settleGame, shelfLevel, squareTaken, startBuild, startNewIsland, tenantBlocked, tenantRarity, tickVillage, GUESTS
@@ -67,7 +67,8 @@ function playGame(col) {
   if (won) awardCard(col, 'king', Math.random());
   else if (!got) consolationCard(col, Math.random());
   while (mergeList(col).length) { const { animal, rarity } = mergeList(col)[0]; mergeCard(col, animal, rarity); }
-  convertOverflow(col);
+  // 별가루(ME-1): 게임과 같은 규칙(한 일 + 빈손 보장 + 넘친 카드, 판당 최대 3)
+  settleStardust(col, stardustDeeds({ result: won ? 'win' : lost ? 'loss' : 'draw', moves, color: 'w' }));
   col.games += 1;
   return { moves, result: won ? 'win' : lost ? 'loss' : 'draw', plies: moves.length };
 }
@@ -84,13 +85,13 @@ function tidy(v, col) {
     if (id) moveIn(v, col, b.id, id);
   }
   const kind = KIND_ORDER.find((k) => !v.built.some((b) => b.kind === k));
-  if (kind && !buildBlocked(v, kind, SQUARES[v.built.length])) startBuild(v, kind, SQUARES[v.built.length]);
+  if (kind && !buildBlocked(v, kind, SQUARES[v.built.length], col)) startBuild(v, kind, SQUARES[v.built.length], col);
 }
-function shop(v) {
+function shop(v, col) {
   for (let i = 0; i < v.shelf.slots.length; i++) {
     const slot = v.shelf.slots[i];
     const price = PROP_PRICE[PROPS[slot.kind]?.tier] ?? Infinity;
-    while (slot.stock > 0 && v.coins - price >= nextCost(v) && !buyProp(v, i)) { /* bought */ }
+    while (slot.stock > 0 && v.coins - price >= nextCost(v) && !buyProp(v, i, col)) { /* bought */ }
   }
 }
 function placeAll(v) {
@@ -143,7 +144,7 @@ function run() {
       if (fresh.length) { if (!craftProp(v, fresh[0], { reserve: nextCost(v) })) craftedKinds.add(fresh[0]); }
       else for (const kind of CRAFTABLE) while (!craftProp(v, kind, { reserve: nextCost(v) })) { /* made one */ }
     }
-    shop(v);
+    shop(v, col);
     placeAll(v);
     const { moves, result, plies: p } = playGame(col);
     plies += p; if (result === 'win') wins += 1;

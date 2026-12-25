@@ -103,8 +103,15 @@
 .village-build-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 /* 명소(12-07 4단계): 그림 대신 아이콘 · 금빛 테두리. 진행 줄은 짓기 목록 위 */
 .village-build-btn.landmark { border-color: #f4c542; }
+.village-pill.star { border-color: #9a7cf0; background: linear-gradient(180deg, #fbf8ff, #ece4ff); }
+.village-build-btn .b-star { color: #6b4fd8; }
+.village-build-btn .b-star.short { color: #c2410c; }
 .village-build-btn .landmark-icon { display: grid; place-items: center; font-size: 30px; line-height: 1; }
 .village-landmark { position: absolute; left: 50%; transform: translateX(-50%); bottom: 112px; white-space: nowrap; max-width: calc(100% - 24px); overflow: hidden; text-overflow: ellipsis; padding: 5px 12px; border-radius: 999px; background: rgba(255, 248, 226, 0.94); color: #5a3a00; font-weight: 800; font-size: 12.5px; box-shadow: 0 3px 10px rgba(8, 30, 44, 0.2); }
 .village-collect { background: linear-gradient(180deg, #ffe7a3, #f6c453) !important; color: #5a3a00 !important; font-weight: 700; animation: collect-bob 1.6s ease-in-out infinite; }
 @keyframes collect-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
 @media (prefers-reduced-motion: reduce) { .village-collect { animation: none; } }
+
+/* 과수원 창(ME-2): 막힌 단추는 흐리게 — 폰에서는 설명(title)이 안 보인다 */
+.grove-panel .hud-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.grove-tree { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }

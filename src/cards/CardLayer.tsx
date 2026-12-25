@@ -6,7 +6,7 @@ import CardFace, { ANIMAL_EN, ANIMAL_KO, RARITY_EN, RARITY_KO } from './CardFace
 import {
   ANIMALS, ANIMAL_OF, DROP_TABLE, HERO, HERO_GUARANTEE, MERGE_COST, RARE, RARE_GUARANTEE, RARITIES, UNLOCK_GAMES,
   albumProgress, howToGet, nextGoal, awardCard, buyShelfSlot, cardId, checkCard, closePouch, consolationCard, mergeCard, mergeList, newPouch, withPouch,
-  seededRoll, shelfPrice, sparesOf, toggleShelf
+  seededRoll, shelfPrice, sparesOf, stardustDeeds, toggleShelf
 } from './economy.js';
 import { MISSION_ACORNS, raceStep, sharedMission } from './missions.js';
 import { bountyMarks, bountyStep, newBounty } from './bounty.js';
@@ -40,6 +40,16 @@ const engine = () => (window as any).wizardChess;
 const PIECE_OF: Record<string, string> = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
 
 import { josa } from '../shared/ko.js';
+
+// 카드를 끈 사람의 연습 판(별가루를 주지 않는다) — 판 시작 신호만 연습인지 알려 준다
+let puzzleGameId = -1;
+// 별가루를 받은 까닭 한 줄(ME-1) — 「별가루가 왜 생겼지?」에 답한다
+const STAR_WHY: Record<string, string> = { win: '이김', big: '큰 말 잡기', mate: '메이트', task: '의뢰' };
+const starText = (closed: any, en: boolean) => {
+  const st = closed.star;
+  const why = [...st.deeds.map((k: string) => (en ? k : STAR_WHY[k])), st.pity && (en ? 'steady' : '꾸준히 둔 판'), st.overflow && (en ? 'cards' : '남는 카드') + ' ' + st.overflow].filter(Boolean).join(' · ');
+  return `✨ ${en ? 'Stardust' : '별가루'} +${closed.dust} — ${why}`;
+};
 const objectParticle = (word: string) => josa(word, '을', '를');
 
 // Today's quests from the save, brought up to the device's day (quests.js). Rolls come from the day, not the game.
@@ -194,6 +204,7 @@ export default function CardLayer({ open, onOpen, onClose, lang }: { open: boole
       // A pouch from any other game was left unfinished: those cards are not kept.
       const held = loadPouch();
       if (held && held.gameId !== d.gameId) clearPouch();
+      if (d.puzzle) puzzleGameId = d.gameId;
       if (!fxSettings().cards) return;
       startGame(d.gameId);
       if (d.puzzle) { game.current.puzzle = true; setPlaying(false); return; }
@@ -294,8 +305,16 @@ export default function CardLayer({ open, onOpen, onClose, lang }: { open: boole
     // contract=true: 왕관 계약전 한 판(contractfinished). 카드는 보통 판과 같이 주고(이기면 사자 카드, 빈손이면 위로 카드),
     // 판 수와 일일 퀘스트의 「판 끝」은 올리지 않는다. 이긴·진 도토리는 계약전 결과 상자가 따로 적으므로 집계 줄에서 뺀다.
     const onFinished = (e: Event, contract = false) => {
-      if (!fxSettings().cards) return;
       const d = (e as CustomEvent).detail;
+      if (!fxSettings().cards) {
+        // 카드를 꺼도 별가루(섬의 관문 재화)는 판에서 한 일로 받는다 — 아니면 상위 건물이 영영 막힌다(ME-1). 판 수 · 카드는 그대로.
+        const c = loadCollection();
+        if (d.gameId === puzzleGameId || c.settled.includes(d.gameId >>> 0)) return;
+        const closed = closePouch(c, null, d.gameId, false, stardustDeeds({ result: d.resigned ? 'loss' : d.result, moves: d.moves, color: d.color || 'w' }));
+        saveCollection(c);
+        if (closed?.dust) say(starText(closed, en), 3200);
+        return;
+      }
       if (loadCollection().settled.includes(d.gameId >>> 0)) return;
       startGame(d.gameId);
       if (game.current.puzzle) return;
@@ -304,11 +323,14 @@ export default function CardLayer({ open, onOpen, onClose, lang }: { open: boole
       if (!game.current.won.length) pay(null, seededRoll(d.gameId, 'comfort', 0));
       const g = game.current;
       const saved = loadCollection();
-      const closed = closePouch(saved, loadPouch(), d.gameId, !contract);
+      // 별가루(ME-1): 이김 · 룩이나 퀸 잡기 · 메이트 · 의뢰(미션 · 현상금 · 반격 · 오늘의 퀘스트)마다 1, 판당 최대 3
+      const task = g.missionState === 'done' || g.bountyAcorns > 0 || g.rallyAcorns > 0 || g.questAcorns > 0;
+      const deeds = stardustDeeds({ result: d.resigned ? 'loss' : d.result, moves: d.moves, color: d.color || 'w', task });
+      const closed = closePouch(saved, loadPouch(), d.gameId, !contract, deeds);
       clearPouch();
       saveCollection(saved);
       setCol(saved);
-      if (closed?.dust) say(en ? `Stardust +${closed.dust}` : `별가루 +${closed.dust}`);
+      if (closed?.dust) say(starText(closed, en), 3200);
       if (d.result && !contract) feedQuest({ kind: 'end', result: d.result });
       const extra = (g.missionState === 'done' ? MISSION_ACORNS : 0) + g.bountyAcorns + g.stampAcorns + g.questAcorns + g.rallyAcorns;
       if (extra) payMissionAcorns(extra);

@@ -10,7 +10,7 @@ function villageWith(list) {
   v.coins = 10000;
   const cards = {};
   for (const [kind, sq, card] of list) {
-    assert.equal(startBuild(v, kind, sq), true, `${kind} 짓기`);
+    assert.equal(startBuild(v, kind, sq, { dust: 999 }), true, `${kind} 짓기`);
     v.built[v.built.length - 1].ready = true;
     if (card) {
       cards[card] = (cards[card] || 0) + 1;

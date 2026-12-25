@@ -61,3 +61,10 @@
 .rival-stage.hard { background: #ffb3a7; color: #5a1408; }
 .rival-style { font-size: 12px; color: #cbd5e1; margin-top: 2px; }
 .rival-free { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; }
+
+/* 만든 사람들(12-07): 설정 안의 출처 표기 — 길면 이 상자만 굴린다 */
+.credits-view { margin: 4px 0 10px; padding: 10px 12px; max-height: 46vh; overflow-y: auto; border-radius: 12px; background: rgba(4, 18, 28, 0.55); color: #eef6f2; font-size: 12.5px; line-height: 1.45; }
+.credits-view p { margin: 6px 0 4px; }
+.credits-view ul { margin: 0 0 6px; padding-left: 18px; }
+.credits-view li { margin: 2px 0; word-break: break-word; }
+.credits-view small { opacity: 0.75; }

@@ -10,13 +10,13 @@ import { KEEP_KINDS } from './village/keepsakes.js';
 import { keepsakeText } from './village/keepsakeText.js';
 const PIECE_ROLE: Record<string, string> = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
 const KEEP_ICON: Record<string, string> = { flowerbed: '🌷', signpost: '🪧', lantern: '🏮', arch: '🌸', statue: '👑' };
-import { loadCollection } from './cards/store';
+import { loadCollection, saveCollection } from './cards/store';
 import { addIslandPhoto, loadIslandPhotos, loadVillage, saveVillage, villageRivals, villageWeekly } from './village/store';
 import { certificateLines, drawCertificate } from './village/certificate.js';
 import { earnedMarks } from './village/marks.js';
 import LoopStrip from './village/LoopStrip';
 import { CRAFT_COINS, CRAFT_PARTS, GRAIN_BUY_PRICE, PARTS_MAX, PARTS_PER_DAY, WORKSHOP_AFTER_GAMES, WORKSHOP_GIFT_GRAIN, WORK_MAX, buyGrain, claimWorkshop, craftCost, craftProp, workshopOffered } from './village/workshop.js';
-import { buildingCost, newVillage, squareFree, squareTaken } from './village/economy.js';
+import { PROP_STAR, buildingCost, buildingStar, newVillage, squareFree, squareTaken } from './village/economy.js';
 import { helpSquares, propSpots } from './village/placeHints.js';
 import { yardPropsFor } from './village/yard.js';
 import { FURNITURE, ROOMS, footprint, itemAt, placeFurniture, placeableCells, roomItems, sanitizeFurniture, storeFurniture, craftFurniture, craftableFor, furnitureCost, FAVORITE, favoriteIn, roomPoints } from './village/rooms.js';
@@ -64,6 +64,7 @@ const SHAPE_KO: Record<string, string> = { meerkat: '앞 칸', kangaroo: 'L자',
 const PIECE_ANIMAL: Record<string, string> = { pawn: '미어캣', knight: '캥거루', bishop: '판다', rook: '코뿔소', queen: '호랑이' };
 
 import { josa } from './shared/ko.js';
+import { PLOTS_MAX, STAGES, TREES, TREE_KINDS, buyPlot, gamesToFruit, orchardOpen, plantBlocked, plantTree, plotCost, readOrchard, sellFruit, stageOf, tendOrchard, treeHelpers } from './village/orchard.js';
 const role = (slot: string) => (slot[3] === '2' || slot[3] === '7' ? 'pawn' : ROLE_OF[slot[2]]);
 export const slotLabel = (slot: string, names: Record<string, string>) => {
   if (names[slot]) return names[slot];
@@ -102,6 +103,7 @@ export default function VillageView({ open, onClose, lang, summary, kept = [], d
   const [shopOpen, setShopOpen] = useState(false);     // 공방 창(WS-1)
   const [mapOpen, setMapOpen] = useState<null | 'look' | 'choose'>(null);   // 바다 지도(군도 AR-1): 보기 · 다음 섬 고르기
   const [viewing, setViewing] = useState<any>(null);   // 지난 섬 보기(읽기만)
+  const [groveOpen, setGroveOpen] = useState(false);   // 과수원 창(ME-2)
   const island = useRef<ReturnType<typeof createIsland> | null>(null);
   const live = useRef<{ picking: any; selected: any; viewing?: any }>({ picking, selected });
   live.current = { picking, selected, viewing };
@@ -124,6 +126,7 @@ export default function VillageView({ open, onClose, lang, summary, kept = [], d
     const events = tickVillage(v, villageRivals(), t);
     const week = rollWeek(v, villageWeekly(), t);
     stockShelf(v);
+    const crop = tendOrchard(v);   // ME-2: 그동안 끝난 판만큼 나무가 자라고 열매를 바구니로
     v.lastSeen = t;
     setShelfOpen(false);
     setShopOpen(false);
@@ -137,6 +140,9 @@ export default function VillageView({ open, onClose, lang, summary, kept = [], d
     setNight(Boolean(v.night) && nightOpen(v));
     setAway(events);
     setDew(dewReady(v, t));
+    const cropLine = [...Object.entries(crop.picked), ...Object.entries(crop.groves)].map(([k, n]) => `${(TREES as any)[k].icon} ${(TREES as any)[k].fruit} ${n}`).join(' · ');
+    if (cropLine) setNote(`🧺 과수원에서 거뒀어요: ${cropLine}`);
+    setGroveOpen(false);
     setNewWeek(week || summary?.week || null);
     (window as any).wizardChess?.setRenderPaused?.(true);
     // Closing forgets this opening's save. Kept, it reached the next opening's scene before the fresh load did, so the
@@ -191,6 +197,18 @@ export default function VillageView({ open, onClose, lang, summary, kept = [], d
           setNote(`${PROPS[prop as keyof typeof PROPS].ko}${josa(PROPS[prop as keyof typeof PROPS].ko, '을', '를')} 놓았어요.`);
           return;
         }
+        if (kind.startsWith('tree:')) {
+          const tree = kind.slice(5);
+          const wallet = loadCollection();
+          const why = plantBlocked(v, tree, sq, wallet, (s: string) => !squareFree(v, s));
+          if (why || !plantTree(v, tree, sq, wallet, (s: string) => !squareFree(v, s))) { setNote(why === 'taken' ? '여기에는 심을 수 없어요.' : why === 'plots' ? '빈 과수원 칸이 없어요. 칸을 넓히세요.' : why === 'star' ? `별가루가 ✨${(TREES as any)[tree].star} 필요해요.` : '도토리가 모자라요.'); return; }
+          if ((TREES as any)[tree].star) { saveCollection(wallet); setCol(wallet); }
+          commit(v);
+          setPicking(null);
+          sfx.play('button');
+          setNote(`${(TREES as any)[tree].icon} ${(TREES as any)[tree].ko}${josa((TREES as any)[tree].ko, '을', '를')} 심었어요. 판을 ${(TREES as any)[tree].first}번 끝내면 첫 열매가 열려요 — 이기지 않아도 자라요.`);
+          return;
+        }
         if (kind.startsWith('landmark:')) {
           const animal = kind.slice(9);
           if (!startLandmark(v, animal, sq, (s: string) => squareFree(v, s))) { setNote('여기에는 지을 수 없습니다.'); return; }
@@ -199,7 +217,9 @@ export default function VillageView({ open, onClose, lang, summary, kept = [], d
           setNote(`${LANDMARKS[animal as keyof typeof LANDMARKS].ko} 자리를 정했어요. 판이 끝날 때마다 한 층씩 올라갑니다.`);
           return;
         }
-        if (startBuild(v, kind, sq)) {
+        const wallet = loadCollection();
+        if (startBuild(v, kind, sq, wallet)) {
+          if (buildingStar(kind)) { saveCollection(wallet); setCol(wallet); }
           commit(v);
           setPicking(null);
           setSelected(v.built[v.built.length - 1].id);
@@ -392,7 +412,7 @@ export default function VillageView({ open, onClose, lang, summary, kept = [], d
       const free: string[] = [];
       for (const f of FILES) for (let r = 1; r <= 8; r++) if (squareFree(village, `${f}${r}`)) free.push(`${f}${r}`);
       // 자리 읽기(12-04): 금색 칸 = 건물이면 이웃 일꾼이 생산을 돕는 칸, 소품이면 길 옆 · 문 앞. 노란 칸에도 그대로 놓을 수 있다
-      const good = picking.startsWith('prop:') ? propSpots(village) : picking.startsWith('landmark:') ? [] : helpSquares(village, picking).map((h: any) => h.sq);
+      const good = picking.startsWith('prop:') ? propSpots(village) : picking.startsWith('landmark:') ? [] : picking.startsWith('tree:') ? free.filter((sq) => { const h = treeHelpers(village, sq); return h.farmer || h.gardener; }) : helpSquares(village, picking).map((h: any) => h.sq);
       api.setOverlay(free, good, null, true);
       return;
     }
@@ -466,12 +486,12 @@ export default function VillageView({ open, onClose, lang, summary, kept = [], d
       <div className="village-canvas" ref={hostRef} />
       <div className="village-top" ref={topRef}>
         <span className="village-pill" title={en ? 'Acorns — earned after each match' : '도토리 — 판이 끝나면 받아요'}><HudIcon name="acorn" size={14} /> <span className="vp-lbl">{en ? 'Acorns' : '도토리'}</span> {village?.coins ?? 0}</span>
-        <span className="village-pill" title={en ? 'Grain — grows in fields' : '곡물 — 밭에서 자라요'}><HudIcon name="grain" size={14} /> <span className="vp-lbl">{en ? 'Grain' : '곡물'}</span> {village?.grain ?? 0}/{GRAIN_MAX}</span>
-        <span className="village-pill" title={en ? 'Bread — baked from grain' : '빵 — 빵집이 곡물로 구워요'}><HudIcon name="bread" size={14} /> <span className="vp-lbl">{en ? 'Bread' : '빵'}</span> {village?.bread ?? 0}/{BREAD_MAX}</span>
+        <span className="village-pill star" id="village-star" title={en ? 'Stardust — from chess deeds (win, big capture, mate, task). Opens the top buildings and rare props' : '별가루 — 체스에서 한 일(이김 · 큰 말 잡기 · 메이트 · 의뢰)로 받아요. 상위 건물 · 희귀 소품에 들어요'}><HudIcon name="stardust" size={14} /> <span className="vp-lbl">{en ? 'Stardust' : '별가루'}</span> {col?.dust ?? 0}</span>
+        <span className="village-pill basket" id="village-basket" title={en ? 'Basket — grain grows in fields, bread is baked from grain. Sold at the market for acorns' : '바구니 — 곡물은 밭에서 자라고 빵은 빵집이 구워요. 장터가 도토리로 팔아요'}><span className="vp-lbl">{en ? 'Basket' : '바구니'}</span> <HudIcon name="grain" size={14} /> {village?.grain ?? 0}/{GRAIN_MAX} <HudIcon name="bread" size={14} /> {village?.bread ?? 0}/{BREAD_MAX}{village && Object.entries(readOrchard(village).fruit).map(([k, n]: [string, any]) => ` ${(TREES as any)[k].icon} ${n}`).join('')}</span>
         {village && (() => {
           const score = decorScore(village);
           const nx = nextScoreLevel(village);
-          return <span className="village-pill" id="village-decor" title={nx ? (en ? `Decor — ${nx.need} more for Stall Lv.${nx.level}` : `꾸밈 점수 — ${nx.need}점 더 모으면 매대 Lv.${nx.level}`) : (en ? 'Decor — stall at max level' : '꾸밈 점수 — 매대가 가장 높은 레벨이에요')}><HudIcon name="stardust" size={14} /> <span className="vp-lbl">{en ? 'Decor' : '꾸밈'}</span> {score}</span>;
+          return <span className="village-pill" id="village-decor" title={nx ? (en ? `Decor — ${nx.need} more for Stall Lv.${nx.level}` : `꾸밈 점수 — ${nx.need}점 더 모으면 매대 Lv.${nx.level}`) : (en ? 'Decor — stall at max level' : '꾸밈 점수 — 매대가 가장 높은 레벨이에요')}><HudIcon name="trophy" size={14} /> <span className="vp-lbl">{en ? 'Decor' : '꾸밈'}</span> {score}</span>;
         })()}
         {village && (
           <span className="village-pill" id="village-guests" title={en ? 'Guestbook — visitors attracted by props' : `손님 도감 — ${Object.keys(GUESTS).map((k) => `${(GUESTS as any)[k].icon} ${(GUESTS as any)[k].ko}${village.guestBook?.[k] ? ` ${village.guestBook[k]}번` : ' ?'}`).join(' · ')}`}>
@@ -507,6 +527,9 @@ export default function VillageView({ open, onClose, lang, summary, kept = [], d
           <button type="button" className={`hud-btn${village && workshopOffered(village) ? ' village-new' : ''}`} id="village-workshop" aria-label={en ? 'Workshop' : '공방'} onClick={() => { setShelfOpen(false); setShopOpen(!shopOpen); }}>🔨</button>
           <button type="button" className="hud-btn" id="village-map" aria-label={en ? 'Archipelago map' : '군도 지도'} title={village ? `${THEMES[village.arch.current as keyof typeof THEMES].ko} — ${THEMES[village.arch.current as keyof typeof THEMES].rule}` : ''} onClick={() => setMapOpen(mapOpen ? null : 'look')}>🗺 {village ? `${Math.min(ISLANDS_TOTAL, islandIndex(village.arch))}/${ISLANDS_TOTAL}` : ''}</button>
           <button type="button" className="hud-btn" id="village-shelf" aria-label={en ? 'Market stall' : '매대'} onClick={() => setShelfOpen(!shelfOpen)}>🛒</button>
+          {village && orchardOpen(village) && (
+            <button type="button" className={`hud-btn${readOrchard(village).trees.length === 0 ? ' village-new' : ''}`} id="village-orchard" aria-label={en ? 'Orchard' : '과수원'} onClick={() => { setShelfOpen(false); setGroveOpen(!groveOpen); }}>🌳</button>
+          )}
           <button type="button" className="hud-btn" id="village-album" aria-label={en ? 'Island album' : '섬 앨범'} onClick={() => setPhotos(photos ? null : loadIslandPhotos())}>📷</button>
           <button type="button" className="hud-btn" id="village-marks" aria-label={en ? 'Badges' : '표식'} onClick={() => setMarks(marks ? null : currentMarks())}>🏅</button>
           <button type="button" className="hud-btn" id="village-cert" aria-label={en ? 'Certificate' : '영주 증명서'} onClick={makeCert}>📜</button>
@@ -514,7 +537,7 @@ export default function VillageView({ open, onClose, lang, summary, kept = [], d
         </span>
       </div>
 
-      <LoopStrip village={village} summary={summary} hasCards={owned.length > 0} dew={dew} lang={lang} onPlay={onClose} />
+      <LoopStrip village={village} summary={summary} hasCards={owned.length > 0} dew={dew} dust={col?.dust ?? 0} lang={lang} onPlay={onClose} />
 
       {(summary || away.length > 0 || note || questHome || dew || newWeek || propAt || keepAt || (village && workshopOffered(village))) && (
         <div className={`village-card${cardQuiet ? ' quiet' : ''}`} id="village-card">
@@ -548,7 +571,7 @@ export default function VillageView({ open, onClose, lang, summary, kept = [], d
           {hero && !note && !summary && <div>{slotLabel(hero, village?.names || {})}, 오늘 지나간 길을 다시 걷는 중이에요.</div>}
           {away.length === 1 && <div>💌 {rivalName(away[0].rival)} 다녀감, 선물 {PROPS[away[0].gift as keyof typeof PROPS]?.icon || '🎁'} {PROPS[away[0].gift as keyof typeof PROPS]?.ko || ''}{away[0].memory ? ` — "지난번 ${slotLabel(away[0].memory.mvp, village?.names || {})} 멋졌어!"` : ''}</div>}
           {away.length > 1 && <div>💌 손님 {away.length}팀 다녀감, 선물 {away.map((e) => PROPS[e.gift as keyof typeof PROPS]?.icon || '🎁').join('')}</div>}
-          {note && <div>{note}{picking?.startsWith('prop:') && <button type="button" className="village-link" onClick={() => { setPicking(null); setNote(''); }}>그만두기</button>}</div>}
+          {note && <div>{note}{(picking?.startsWith('prop:') || picking?.startsWith('tree:')) && <button type="button" className="village-link" onClick={() => { setPicking(null); setNote(''); }}>그만두기</button>}</div>}
           {keepAt && (() => {
             const k = (village?.keep || []).find((x: any) => x.sq === keepAt);
             const t = k && keepsakeText(k, (type: string) => ANIMAL_KO[SPECIES[PIECE_ROLE[type]]]);
@@ -685,6 +708,7 @@ export default function VillageView({ open, onClose, lang, summary, kept = [], d
           const v = loadVillage();
           if (shot) addIslandPhoto({ island: v.island, games: v.games, photo: shot });
           if (!startNewIsland(v, theme)) return;
+          tendOrchard(v);   // ME-2: 열매 맺은 나무는 끝낸 섬의 과수원으로 남는다 — 옮긴 바로 그때 읽어야 어린 나무가 섞이지 않는다
           commit(v);
           setMapOpen(null);
           sfx.play('promote');
@@ -734,6 +758,108 @@ export default function VillageView({ open, onClose, lang, summary, kept = [], d
         );
       })()}
 
+      {groveOpen && village && (() => {
+        const o = readOrchard(village);
+        const dust = col?.dust ?? 0;
+        const next = plotCost(o.plots + 1);
+        const market = village.built.some((b: any) => b.kind === 'market' && b.ready);
+        return (
+          <div className="panel-overlay" role="dialog" aria-modal="true" onClick={() => setGroveOpen(false)}>
+            <div className="panel-card shelf-panel grove-panel" id="grove-panel" onClick={(e) => e.stopPropagation()}>
+              <div className="panel-header">
+                <div className="panel-title"><span>🌳</span><span>과수원 {o.trees.length}/{o.plots}칸</span></div>
+                <button type="button" className="panel-close" onClick={() => setGroveOpen(false)}>✕</button>
+              </div>
+              <div className="panel-body">
+                <p className="look-note">나무는 판이 끝날 때마다 자라요 — 이긴 판이 아니라 끝낸 판. 열매가 열리면 판마다 하나씩 바구니로 와요. 나무는 시들지 않아요.</p>
+                {o.trees.length > 0 && (
+                  <div className="grove-trees" id="grove-trees">
+                    {o.trees.map((t: any) => {
+                      const h = treeHelpers(village, t.sq);
+                      const left = gamesToFruit(village, t);
+                      const st = stageOf(t, village.games || 0, h.gardener ? 1 : 0);
+                      return (
+                        <div className="grove-tree" key={t.sq} data-sq={t.sq} data-stage={st}>
+                          <span className="shelf-icon">{(TREES as any)[t.kind].icon}</span>
+                          <b>{(TREES as any)[t.kind].ko}</b> <small>{t.sq} · {STAGES[st]}</small>
+                          <small> · {left > 0 ? `첫 열매까지 ${left}판` : `매달린 열매 ${t.hang}개`}{h.farmer ? ' · 🐾 미어캣 +1' : ''}{h.gardener ? ' · 🐼 판다 한 판 빨리' : ''}</small>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+                {o.trees.length >= o.plots && <p className="shelf-reserve" id="grove-full">빈 칸이 없어요. 아래에서 칸을 넓히면 더 심을 수 있어요.</p>}
+                <div className="shelf-slots grove-seeds">
+                  {TREE_KINDS.map((k: string) => {
+                    const t = (TREES as any)[k];
+                    const why = plantBlocked(village, k, null, col);
+                    return (
+                      <div className="shelf-slot" key={k} data-tree={k}>
+                        <span className="shelf-icon">{t.icon}</span>
+                        <b>{t.ko}</b>
+                        <small>첫 열매 {t.first}판 · {t.fruit} 🌰{t.price}</small>
+                        <button
+                          type="button"
+                          className="hud-btn shelf-buy"
+                          disabled={Boolean(why)}
+                          title={why === 'plots' ? '빈 칸이 없어요 — 칸을 넓히세요' : why === 'star' ? `별가루가 ✨${t.star} 필요해요(지금 ${dust})` : why === 'coins' ? '도토리가 모자라요' : '심을 칸을 고르세요'}
+                          onClick={() => { setGroveOpen(false); setPicking(`tree:${k}`); setNote(`${t.icon} ${t.ko}${josa(t.ko, '을', '를')} 심을 빈 칸을 누르세요.`); }}
+                        >
+                          🌰 {t.cost}{t.star ? ` + ✨${t.star}` : ''}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+                {o.plots < PLOTS_MAX ? (
+                  <button
+                    type="button"
+                    className="hud-btn"
+                    id="grove-plot"
+                    disabled={village.coins < next.coins || dust < next.star}
+                    onClick={() => {
+                      const v = loadVillage();
+                      const wallet = loadCollection();
+                      const why = buyPlot(v, wallet);
+                      if (why) { setNote(why === 'star' ? `별가루가 ✨${next.star} 필요해요.` : '도토리가 모자라요.'); return; }
+                      if (next.star) { saveCollection(wallet); setCol(wallet); }
+                      commit(v);
+                      setNote(`과수원이 ${o.plots + 1}칸이 됐어요.`);
+                    }}
+                  >
+                    ➕ 칸 넓히기 🌰 {next.coins}{next.star ? ` + ✨${next.star}` : ''}
+                  </button>
+                ) : <p className="look-note">과수원이 가장 넓어요({PLOTS_MAX}칸).</p>}
+                <div className="grove-basket" id="grove-basket">
+                  <b>바구니의 과일</b>
+                  {Object.keys(o.fruit).length === 0 && <span> 아직 없어요.</span>}
+                  {Object.entries(o.fruit).map(([k, n]: [string, any]) => (
+                    <button
+                      key={k}
+                      type="button"
+                      className="hud-btn"
+                      data-fruit={k}
+                      disabled={!market}
+                      title={market ? '장터에 모두 팔아요' : '장터를 지으면 팔 수 있어요'}
+                      onClick={() => {
+                        const v = loadVillage();
+                        const got = sellFruit(v, k);
+                        if (typeof got !== 'number' || !got) return;
+                        commit(v);
+                        sfx.play('button');
+                        setNote(`${(TREES as any)[k].icon} ${(TREES as any)[k].fruit} ${n}개를 팔았어요 · 🌰 +${got}`);
+                      }}
+                    >
+                      {(TREES as any)[k].icon} {n} → 🌰 {n * (TREES as any)[k].price}
+                    </button>
+                  ))}
+                  {o.groves.length > 0 && <small> · 지난 섬 과수원이 판마다 보내요: {o.groves.map((g: any) => `${(TREES as any)[g.kind].icon}×${g.n}`).join(' ')}</small>}
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
       {shelfOpen && village && (
         <div className="panel-overlay" role="dialog" aria-modal="true" onClick={() => setShelfOpen(false)}>
           <div className="panel-card shelf-panel" id="shelf-panel" onClick={(e) => e.stopPropagation()}>
@@ -745,7 +871,7 @@ export default function VillageView({ open, onClose, lang, summary, kept = [], d
               <p className="look-note">판이 끝나면 세 칸이 새로 들어와요. 도토리로는 다시 굴리거나 레벨을 살 수 없어요.</p>
               {shelfReserve(village) && (
                 <p className="shelf-reserve" id="shelf-reserve">
-                  🏗️ 다음 건물({BUILDINGS[shelfReserve(village)!.kind as keyof typeof BUILDINGS].ko}) 몫 🌰 {shelfReserve(village)!.cost}은 남겨 둬요. 매대에 쓸 수 있는 도토리 {Math.max(0, village.coins - shelfReserve(village)!.cost)}개.
+                  🏗️ 다음 건물({BUILDINGS[shelfReserve(village)!.kind as keyof typeof BUILDINGS].ko}) 몫 🌰 {shelfReserve(village)!.cost}{shelfReserve(village)!.star ? ` · ✨ ${shelfReserve(village)!.star}` : ''}은 남겨 둬요. 매대에 쓸 수 있는 도토리 {Math.max(0, village.coins - shelfReserve(village)!.cost)}개{shelfReserve(village)!.star ? ` · 별가루 ${Math.max(0, (col?.dust ?? 0) - shelfReserve(village)!.star)}개` : ''}.
                 </p>
               )}
               <div className="shelf-slots">
@@ -761,15 +887,18 @@ export default function VillageView({ open, onClose, lang, summary, kept = [], d
                         <button
                           type="button"
                           className="hud-btn shelf-buy"
-                          disabled={village.coins - price < (shelfReserve(village)?.cost ?? 0)}
+                          disabled={village.coins - price < (shelfReserve(village)?.cost ?? 0) || (PROP_STAR[p.tier] > 0 && (col?.dust ?? 0) - PROP_STAR[p.tier] < (shelfReserve(village)?.star ?? 0))}
                           onClick={() => {
                             const v = loadVillage();
-                            if (buyProp(v, i)) return;
+                            const wallet = loadCollection();
+                            const why = buyProp(v, i, wallet);
+                            if (why) { if (why === 'star' || why === 'reserve') setNote(why === 'star' ? `별가루가 ✨${PROP_STAR[p.tier]} 필요해요. 체스에서 이기거나 큰 말을 잡으면 생겨요.` : '다음 건물 몫은 남겨 둬요.'); return; }
+                            if (PROP_STAR[p.tier]) { saveCollection(wallet); setCol(wallet); }
                             commit(v);
                             setNote(`${p.ko}${josa(p.ko, '을', '를')} 샀어요. 보관함에서 놓을 칸을 고르세요.`);
                           }}
                         >
-                          🌰 {price}
+                          🌰 {price}{PROP_STAR[p.tier] ? ` + ✨${PROP_STAR[p.tier]}` : ''}
                         </button>
                       ) : null}
                       {s.stock > 0 ? (
@@ -783,7 +912,7 @@ export default function VillageView({ open, onClose, lang, summary, kept = [], d
               </div>
               <p className="shelf-odds" id="shelf-odds">
                 이 레벨의 확률: {SHELF_ODDS[shelfLevel(village) - 1].map((w: number, t: number) => `${TIER_KO[t + 1]} ${w}%`).join(' · ')}
-                {shelfLevel(village) < SHELF_LEVEL_MAX ? ` — 두 판마다 1점이 쌓여요(${village.shelf.xp}/${SHELF_XP[village.shelf.lv - 1]}점), 또는 ✨ 꾸밈 점수로도 올라요${nextScoreLevel(village) ? `(${nextScoreLevel(village)!.need}점 더 모으면 Lv.${nextScoreLevel(village)!.level})` : ''}.` : ' — 가장 높은 레벨이에요.'}
+                {shelfLevel(village) < SHELF_LEVEL_MAX ? ` — 두 판마다 1점이 쌓여요(${village.shelf.xp}/${SHELF_XP[village.shelf.lv - 1]}점), 또는 🏆 꾸밈 점수로도 올라요${nextScoreLevel(village) ? `(${nextScoreLevel(village)!.need}점 더 모으면 Lv.${nextScoreLevel(village)!.level})` : ''}.` : ' — 가장 높은 레벨이에요.'}
               </p>
               <div className="shelf-stash" id="shelf-stash">
                 <b>보관함</b>
@@ -1035,7 +1164,7 @@ export default function VillageView({ open, onClose, lang, summary, kept = [], d
       {!building && !viewing && (!done || (village && !village.landmark)) && (
         <div className={`village-build${done ? ' after-done' : ''}`} id="village-build">
           {Object.entries(BUILDINGS).filter(([id]) => !village?.built.some((b: any) => b.kind === id)).map(([id, b]) => {
-            const blocked = village ? buildBlocked(village, id, '') : 'busy';
+            const blocked = village ? buildBlocked(village, id, '', col) : 'busy';
             return (
               <button
                 key={id}
@@ -1043,12 +1172,12 @@ export default function VillageView({ open, onClose, lang, summary, kept = [], d
                 data-kind={id}
                 className={`village-build-btn${picking === id ? ' active' : ''}`}
                 disabled={Boolean(blocked)}
-                title={b.effect}
+                title={blocked === 'star' ? `${b.effect} — 별가루가 ✨${buildingStar(id)} 필요해요(지금 ${col?.dust ?? 0}). 체스에서 이기거나 큰 말을 잡으면 생겨요.` : b.effect}
                 onClick={() => { setPicking(picking === id ? null : id); setNote(picking === id ? '' : `지을 칸을 누르세요.${village && helpSquares(village, id).length ? ' 금색 칸은 이웃 일꾼이 도와요.' : ''}`); }}
               >
                 <img className="b-thumb" src={`./packs/legend/ui/town/${id}.webp`} alt="" />
                 <span>{lang === 'en' ? b.en : b.ko}</span>
-                <small>🌰 {village ? buildingCost(village, id) : b.cost}{b.minRarity > 0 ? ` · ${RARITY_KO[b.minRarity]}` : ''}</small>
+                <small>🌰 {village ? buildingCost(village, id) : b.cost}{buildingStar(id) ? <span className={`b-star${blocked === 'star' ? ' short' : ''}`}> + ✨{buildingStar(id)}</span> : null}{b.minRarity > 0 ? ` · ${RARITY_KO[b.minRarity]}` : ''}</small>
               </button>
             );
           })}
