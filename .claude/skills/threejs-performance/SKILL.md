@@ -1,6 +1,6 @@
 ---
 name: threejs-performance
-description: "Measuring and optimizing three.js speed: render statistics, memory counters, fewer draw calls via merging, instancing, batching and LOD, fill rate, shadows, CPU work per frame, shader stalls and GPU compute for particles, WebGL or WebGPU with TSL. Use when a scene is slow, janks or exceeds memory."
+description: "Measuring and optimizing three.js speed: render statistics, memory counters, fewer draw calls via merging, instancing, batching and LOD, fill rate, shadows, CPU work per frame, shader stalls and GPU compute for particles, WebGL or WebGPU with TSL. Use when a scene is slow, janks or exceeds memory. 한국어 요청: 「느려」 · 「버벅여」 · 드로우콜 · 삼각형 · 메모리 줄이기."
 ---
 
 > **출처**: [CloudAI-X/threejs-skills](https://github.com/CloudAI-X/threejs-skills) 커밋 `0e18186`(2026-11-30 받음) · MIT © 2026 CloudAI-X — 전문은 `../LICENSE-threejs-skills.txt`. 본문은 원문 그대로다.

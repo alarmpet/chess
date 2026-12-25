@@ -5,7 +5,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync } from 'node:
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { checkText, extractCitations } from '../tools/agents/citations.mjs';
-import { MODELS, answered, cleanAnswer, codexAnswer, runModel, stripPreamble } from '../tools/agents/run-round.mjs';
+import { LAST_RESORT_CMD, MODELS, answered, cleanAnswer, codexAnswer, runModel, stripPreamble } from '../tools/agents/run-round.mjs';
 import { acquire, lockState, release } from '../tools/gpu_lock.mjs';
 
 const tmp = () => mkdtempSync(join(tmpdir(), 'wc-agents-'));
@@ -138,4 +138,23 @@ test('GPU 락: 빈 VRAM 이 모자라면 잡지 않는다', () => {
   assert.equal(no.ok, false);
   assert.match(no.why, /VRAM/);
   assert.equal(acquire('trellis', { file, need: 3000, vram: { used: 4162, total: 8188, free: 4026 }, isAlive: () => true }).ok, true);
+});
+
+test('실행기: 모델이 한도로 막히면 마지막 수단(llm-free)이 채우고 engine 이 남는다', async () => {
+  const calls = [];
+  const run = async (cmd, env) => {
+    calls.push(cmd);
+    if (cmd === LAST_RESORT_CMD) return { out: `## 답\n${'무'.repeat(300)}`, code: 0, killed: false, seconds: 2 };
+    return { out: 'You have hit your usage limit. 429', code: 1, killed: false, seconds: 1 };
+  };
+  const r = await runModel('grok', 'BRIEF.md', { run });
+  assert.equal(r.ok, true);
+  assert.equal(calls.at(-1), LAST_RESORT_CMD);
+  assert.equal(r.engine, 'llm-free/(이름 모름)');   // 모의 실행이라 engine 파일이 없다
+  assert.equal(r.tries.at(-1).lastResort, true);
+  // 한도가 아닌 빈 답 · 시간 초과에는 쓰지 않는다
+  let n = 0;
+  const e = await runModel('grok', 'BRIEF.md', { run: async (c) => { n++; return { out: '', code: 0, killed: false, seconds: 1 }; } });
+  assert.equal(e.ok, false);
+  assert.equal(e.engine, undefined);
 });

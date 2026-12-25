@@ -1,6 +1,6 @@
 ---
 name: threejs-postprocessing
-description: "Three.js post-processing: composer pass chains, built-in renderer effects, and the WebGPU/TSL node pipeline — bloom, depth of field, ambient occlusion, custom screen effects. Use when adding visual effects, color grading, blur, glow, or screen-space shaders, on WebGL or with WebGPU and TSL."
+description: "Three.js post-processing: composer pass chains, built-in renderer effects, and the WebGPU/TSL node pipeline — bloom, depth of field, ambient occlusion, custom screen effects. Use when adding visual effects, color grading, blur, glow, or screen-space shaders, on WebGL or with WebGPU and TSL. 한국어 요청: 화면 보정 · 빛 번짐 · 색감 · 흐림."
 ---
 
 > **출처**: [CloudAI-X/threejs-skills](https://github.com/CloudAI-X/threejs-skills) 커밋 `0e18186`(2026-11-30 받음) · MIT © 2026 CloudAI-X — 전문은 `../LICENSE-threejs-skills.txt`. 본문은 원문 그대로다.

@@ -1,6 +1,6 @@
 ---
 name: threejs-shaders
-description: "Custom GLSL vertex and fragment shaders: uniforms, varyings, shader chunks, extending built-in materials, instanced attributes, plus the same effects as node materials with TSL on WebGPU. Use when writing a shader, a custom material or effect, moving vertices in a shader, or porting GLSL to TSL."
+description: "Custom GLSL vertex and fragment shaders: uniforms, varyings, shader chunks, extending built-in materials, instanced attributes, plus the same effects as node materials with TSL on WebGPU. Use when writing a shader, a custom material or effect, moving vertices in a shader, or porting GLSL to TSL. 한국어 요청: 셰이더 · 바다 · 물결 · 빛나는 재질 만들기나 고치기."
 ---
 
 > **출처**: [CloudAI-X/threejs-skills](https://github.com/CloudAI-X/threejs-skills) 커밋 `0e18186`(2026-11-30 받음) · MIT © 2026 CloudAI-X — 전문은 `../LICENSE-threejs-skills.txt`. 본문은 원문 그대로다.

@@ -1,6 +1,6 @@
 ---
 name: threejs-animation
-description: "Keyframe, skeletal and morph-target animation, procedural motion and clip blending, on WebGL or with WebGPU and TSL. Use when animating objects, playing glTF animations, posing bones, driving morph targets, or mixing and crossfading clips."
+description: "Keyframe, skeletal and morph-target animation, procedural motion and clip blending, on WebGL or with WebGPU and TSL. Use when animating objects, playing glTF animations, posing bones, driving morph targets, or mixing and crossfading clips. 한국어 요청: 동물 걷기 · 잡기 동작 클립, 동작 섞기, 「움직임이 어색해」."
 ---
 
 > **출처**: [CloudAI-X/threejs-skills](https://github.com/CloudAI-X/threejs-skills) 커밋 `0e18186`(2026-11-30 받음) · MIT © 2026 CloudAI-X — 전문은 `../LICENSE-threejs-skills.txt`. 본문은 원문 그대로다.

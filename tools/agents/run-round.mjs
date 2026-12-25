@@ -10,6 +10,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { join, resolve } from 'node:path';
+import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { checkText } from './citations.mjs';
 
@@ -25,6 +26,14 @@ export const MODELS = {
   grok: { cmd: 'grok -p "$(cat "$BRIEF")" --output-format plain -m grok-4.6 --effort high --permission-mode bypassPermissions --max-turns 80' },
   codex: { cmd: 'codex exec -s read-only - < "$BRIEF"', fallback: 'codex exec -c model=gpt-6-sol -s read-only - < "$BRIEF"', fallbackWhen: /model_not_found|is not supported when using Codex/ }
 };
+
+/**
+ * 마지막 수단(대표 12-15 지시 · 알림 N-20261215-4): 모델 CLI 가 한도로 막히면 공용 llm-free(OpenRouter :free → FreeLLMAPI)가 그 자리를 채운다.
+ * 지시서는 미공개 설계 자료라 public 을 켜지 않는다(학습 거부 모델만). 본문은 stdout, 답한 모델 이름(「llm-free/<모델>」)은 $ENGINE_FILE 로.
+ * 한도 판정은 D:/tools/llm-free 의 QUOTA_PAT 와 같은 말이다.
+ */
+export const LAST_RESORT_CMD = 'python -X utf8 D:/tools/llm-free/llm_free.py fallback --task "chess-round-$MODEL" --file "$BRIEF" 2>"$ENGINE_FILE"';
+export const QUOTA_RE = /usage limit|hit your (weekly |daily |5-hour )?limit|limit reached|rate.?limit|quota|RESOURCE_EXHAUSTED|exhausted your capacity|too many requests|\b429\b|insufficient.?credit|out of credits|credit balance/i;
 
 /** codex 의 출력에서 마지막 답만: 도구 기록 뒤, 혼자 선 `codex` 줄 다음부터. 끝의 토큰 수 줄과 되풀이된 사본은 뗀다. */
 export function codexAnswer(raw) {
@@ -83,6 +92,16 @@ export async function runModel(model, briefFile, { timeoutMin = 45, run = runOnc
     if (r.killed) break;                // 시간 초과는 다시 돌리지 않는다(같은 시간을 또 쓴다)
     if (attempt >= 2) break;            // 빈 답은 한 번만 더
   }
+  // 한도로 막힌 자리만 무료 경로로 채운다(시간 초과 · 빈 답은 아님). 채운 답은 engine 에 이름을 남기고, 아래의 인용 판정을 그대로 거친다.
+  if (QUOTA_RE.test(raw) && !tries.at(-1).killed) {
+    const engineFile = join(tmpdir(), `wc-engine-${process.pid}-${model}.txt`);
+    const r = await run(LAST_RESORT_CMD, { ...env, MODEL: model, ENGINE_FILE: engineFile.replace(/\\/g, '/') }, (timeoutMin + 2) * 60000);
+    const text = r.out.trim();
+    let engine = '';
+    try { engine = readFileSync(engineFile, 'utf8').match(/engine=(\S+)/)?.[1] || ''; } catch { /* 기록이 없으면 이름 없음 */ }
+    tries.push({ attempt: tries.length + 1, fallback: true, lastResort: true, code: r.code, killed: r.killed, seconds: r.seconds, chars: text.length });
+    if (answered(text) && !r.killed) return { model, ok: true, text, raw: `${raw}\n--- 마지막 수단 llm-free ---\n${r.out}`, tries, engine: engine || 'llm-free/(이름 모름)' };
+  }
   return { model, ok: false, why: tries.at(-1).killed ? `시간 초과(${timeoutMin}분)` : '답이 비었거나 오류', text: cleanAnswer(model, raw), raw, tries };
 }
 
@@ -111,10 +130,10 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const results = await Promise.all(models.map(async (m) => {
     const r = await runModel(m, briefs[m], { timeoutMin });
     writeFileSync(join(dir, `raw-${m}.log`), r.raw || '');
-    writeFileSync(join(dir, `r1-${m}.md`), r.ok ? `${r.text}\n` : `(${m}: 답하지 못했다 — ${r.why}. 받은 것은 raw-${m}.log)\n`);
+    writeFileSync(join(dir, `r1-${m}.md`), r.ok ? `${r.engine ? `> 이 자리는 ${r.engine} 가 답했다(${m} 한도) — 통합자는 가중치를 낮춰 본다.\n\n` : ''}${r.text}\n` : `(${m}: 답하지 못했다 — ${r.why}. 받은 것은 raw-${m}.log)\n`);
     const cite = r.ok ? checkText(r.text) : null;
-    console.log(`${r.ok ? '✅' : '❌'} ${m.padEnd(6)} ${String(r.tries.at(-1)?.seconds ?? 0).padStart(5)}초 · 시도 ${r.tries.length}${r.tries.some((t) => t.fallback) ? '(모델 바꿈)' : ''} · ${r.ok ? `${r.text.length}자 · 인용 ${cite.total}(틀림 ${cite.missing.length + cite.range.length})` : r.why}`);
-    return { model: m, ok: r.ok, why: r.why || '', tries: r.tries, chars: r.text?.length || 0, citations: cite && { total: cite.total, ok: cite.ok, missing: cite.missing, range: cite.range } };
+    console.log(`${r.ok ? '✅' : '❌'} ${m.padEnd(6)} ${String(r.tries.at(-1)?.seconds ?? 0).padStart(5)}초 · 시도 ${r.tries.length}${r.engine ? `(${r.engine})` : r.tries.some((t) => t.fallback) ? '(모델 바꿈)' : ''} · ${r.ok ? `${r.text.length}자 · 인용 ${cite.total}(틀림 ${cite.missing.length + cite.range.length})` : r.why}`);
+    return { model: m, ok: r.ok, engine: r.engine || '', why: r.why || '', tries: r.tries, chars: r.text?.length || 0, citations: cite && { total: cite.total, ok: cite.ok, missing: cite.missing, range: cite.range } };
   }));
   const meta = { at: new Date().toISOString(), seconds: Math.round((Date.now() - t0) / 1000), timeoutMin, results };
   writeFileSync(join(dir, 'round.json'), `${JSON.stringify(meta, null, 1)}\n`);

@@ -1,6 +1,6 @@
 ---
 name: threejs-debug-profiler
-description: "Debug and profile Three.js browser games: blank canvases, HDR bloom NaN blackouts, composer/depth feedback bugs, render and runtime errors, asset and audio loading, animation/retargeting bugs, resize, mobile input, plus performance profiling of draw calls, triangles, textures, memory, shader/VFX/post-processing cost, and bundle size. Use when diagnosing defects or optimizing frame times; not for greenfield feature authoring."
+description: "Debug and profile Three.js browser games: blank canvases, HDR bloom NaN blackouts, composer/depth feedback bugs, render and runtime errors, asset and audio loading, animation/retargeting bugs, resize, mobile input, plus performance profiling of draw calls, triangles, textures, memory, shader/VFX/post-processing cost, and bundle size. Use when diagnosing defects or optimizing frame times; not for greenfield feature authoring. 한국어 요청: 「화면이 검게 나와」 · 「깨져」 · 「끊겨」 · 드로우콜 · 셰이더 NaN 원인 찾기."
 ---
 
 > **출처**: [majidmanzarpour/threejs-game-skills](https://github.com/majidmanzarpour/threejs-game-skills) 커밋 `8cbda8b`(2026-11-30 받음) · MIT © 2026 Majid Manzarpour — 전문은 `../LICENSE-threejs-game-skills.txt`. 본문은 원문 그대로다.
@@ -36,3 +36,5 @@ Profile the production preview when user-facing performance matters. Baseline on
 ## Report
 
 Lead with the root cause or the measured bottleneck. Then files changed, baseline and post metrics, commands, screenshots, the broken path retested, and residual risks.
+
+「없다」 · 「재현 안 됨」이라고 쓸 때는 찾아본 범위를 같이 적는다 — 커밋, URL · 시험 스위치(`?lab=…`), 뷰포트, 국면 · AI 시드 · 판 수, 본 로그(`python bin/console.py check` 결과가 「예전 결과」가 아닌지, CI 면 잡이 실제로 돌았는지 steps 수). 표본 하나(한 판 · 한 시드 · 한 화면)로 「재현 안 됨」을 판정하지 않는다(타워 스킬 교환 X15, 출처 az-review).

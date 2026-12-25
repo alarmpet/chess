@@ -35,6 +35,7 @@ For a complete game use the full pass below. For narrow edits select checks cove
 2. Open the browser target and capture console, page, and network errors.
 3. Confirm non-blank, visually varied canvas pixels.
 4. Capture active play on each target viewport (desktop and mobile by default), not just the title screen.
+   - 새 · 바뀐 모델(동물 말 · 섬 건물 · 소품 · 필살기 효과)이 있으면 캡처를 직접 열어 두 번 본다: 1배에서 한 물건으로 읽히는가(「이게 뭐냐」에 한 낱말), 4배로 키운 자른 그림에서 빈 면 · 빈 구석 · 맨 회색 면이 없는가. 빈 면은 미완성이다. 4배 컷은 `docs/qa/` 기록에 함께 남긴다(타워 스킬 교환 X16, 출처 blender-short).
 5. Exercise the main input, objective progression, fail and retry, and whatever changed most recently.
 6. Check HUD text fit, safe areas, touch targets, and responsive layout.
 7. When audio changed: user-gesture unlock, SFX triggers, ambience loop start and stop, pause and restart cleanup, mute and volume, decode errors.

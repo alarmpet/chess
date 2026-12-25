@@ -19,6 +19,7 @@
 - 내려받은 저장소의 코드는 **실행하지 않는다**(읽기만). 권한 분류기가 막으면 우회하지 않는다.
 - 치트·트레이너 저장소는 내려받지 않는다.
 - MIT·Apache·CC0 를 가져올 때는 파일 머리에 출처와 고지를 남기고 `CREDITS.md` 에 적는다.
+- **CC BY 4.0 에셋(출처 표기)도 쓴다**(대표 12-07). 모델마다 credit 한 줄과 고친 것을 `public/packs/legend/isle/pf/credits.json` · `CREDITS.md` · 게임 안 「만든 사람들」 화면에 남긴다. Polyfork(polyfork.dev)는 `D:/tools/polyfork/pf.py get <id> --meta` 로 **쓸 때 하나씩** 받고 `python tools/import_polyfork.py` 로 들인다 — 카탈로그 통째로 받기 · `.mjs` 를 CDN 에서 불러오기 · 「Polyfork 라이선스」 길(재배포 금지라 공개 저장소에 안 맞다)은 쓰지 않는다. 체스 말 · 섬 주민(동물 · 사람 캐릭터)은 자체 제작만.
 
 ## 이 PC 에서만
 
@@ -52,17 +53,22 @@ python bin/console.py post "제목" --detail "…" --sev high|mid|low        # �
 npm run floor            # 하한선 검사(python bin/quality_gate.py): 테스트 약화 · 삼킨 오류 · 게이트 숫자 변경을 diff 에서 잡는다. --tests 로 npm test 까지
 npm run test:console     # 콘솔 · 하한선 검사의 파이썬 테스트 59개
 npm run round -- <폴더>  # 세 모델 라운드 실행기(agy · grok · codex): 통합자의 r1-claude.md 가 먼저 있어야 돈다. 답만 골라 r1-*.md 로, 인용 판정까지
+# LLM 체인이 모두 한도면 D:\tools\llm-free last_resort — 전역 CLAUDE.md 「LLM 한도 폴백」 (run-round.mjs 가 한도로 막힌 모델 자리를 채우고 engine 을 r1-<모델>.md · round.json 에 남긴다. LLM 가상 플레이어는 무료로 바꾸지 않고 그 판을 건너뛴다)
 node tools/agents/citations.mjs <답.md>     # 답의 파일:줄 이 실제로 있는가(있다는 것만 본다 — 내용 대조는 통합자의 일)
 node tools/gpu_lock.mjs run <이름> -- <명령>  # GPU 를 쓰는 작업은 이것으로 감싼다(권고 락: 이 락을 거친 작업끼리만 막는다)
 npm run console:old      # 11-26 의 Node 콘솔(tools/console, 8770): 「검사 돌리기」 버튼이 있다. 결재 기록은 docs/console/ 로 따로 — 새 콘솔이 읽지 않는다
 ```
 
 세션 규칙:
+- **주마다 복기**(타워 N-20261217-6 · 한 주 월~일이 단위, 편 이름 `2026-w51` 꼴): 그 주 첫 세션은 `python -X utf8 D:/control/work_retro.py brief --floor chess` 를 돌려 지난 주 숙제 · 자주 나온 지적 · 먼저 열 문서 · 30일 안 쓴 층 스킬을 보고 해당 문서를 실제로 연다. 일을 나눠 맡길 때는 담당(어느 에이전트 · 모델 · 스킬)을 먼저 말하고, 범용 에이전트만 부르기 전에 「안 쓴 스킬」 목록을 한 번 본다. 대표가 지적하면 그 자리에서 고치기 → 도구 · 시험 고치기 → `docs/STATUS.md` 한 줄 → 관련 스킬 한 줄. 출시 · 큰 기능을 넘기기 전이나 주의 마지막 세션에는 `retro --floor chess --episode <이번 주>` 총평을 대표에게 그대로 보인다(잘한 것만 고르지 않는다). 복기 도구는 읽기만 — 층에서 고치지 않는다.
 - 세션을 열면 `docs/STATUS.md` 다음에 `npm run inbox` — 대표의 「고쳐 줘」를 읽고, 규칙 · 스킬 · 테스트에 반영한 뒤 `python bin/console.py resolve <id> --note "…"` 로 닫는다. 닫기 전까지 그 건은 결재함에 「고치는 중」으로 남는다 — 고치지 않고 닫지 않는다.
 - 대표 결정이 필요한 것은 대화에만 두지 않고 `python bin/console.py post` 로 결재함에 올린다.
 - 대표가 **이 대화에서** 결재 건을 분명히 승인하거나 고쳐 달라고 하면, 일을 하기 전에 기록으로 닫는다(2026-11-29 · 통합 타워와 어긋나지 않게): `python -X utf8 D:\control\tower.py inbox chess` 로 결재 id 를 찾고 `python -X utf8 D:\control\tower.py decide chess <결재id> approve|fix --note "대표가 한 말 그대로"`. 대표의 말이 없으면 쓰지 않는다 — 추측 · 묵시적 동의 · 스스로의 판단으로 적지 않는다. 게이트 · 문턱값 변경 승인은 여기 해당하지 않는다(대표가 콘솔에서 직접).
+- 100KB 넘는 로그 · JSON · 라운드 기록은 통째로 Read 하지 말고 `mcp__context-mode__ctx_execute` 로 요약 스크립트를 돌려 결과만 받는다. 개수 세기는 `ctx_search` 상위 5건이 아니라 `ctx_execute` 안에서 전수 집계한다(타워 N-20261215-13 · MCP 만, 훅 없음). `ctx_execute` · `ctx_batch` 는 자동 허용 목록에 넣지 않는다. 이상하면 `claude mcp remove context-mode -s local`.
 - 코드 변경을 끝냈다고 말하기 전에 `npm run floor`. **실패를 게이트 · 기대값 · 문턱값을 고쳐서 없애지 않는다** — 원인을 고치거나 대표 승인을 받는다. 숫자는 [CONSTRAINTS.md](CONSTRAINTS.md).
 - 검사는 `python bin/console.py check <이름>` 으로 돌려야 콘솔의 검사 줄에 남는다(그때의 커밋과 지금이 다르면 「예전 결과」로 보인다).
+- 커밋한 뒤에는 `check lint · test · golden · assets · bundle` 을 다시 돌려 검사 줄을 지금 커밋에 맞춘다(약 1분). 드로우콜은 화면을 바꿨을 때 돌린다(타워 N-20261203-19).
+- 화면 작업을 시작할 때 맞는 스킬을 이름으로 부른다: 셰이더 `threejs-shaders` · 깨짐이나 느림 `threejs-debug-profiler` · HUD 와 메뉴 `threejs-game-ui-designer` · 동작 `threejs-animation`. 역할별 짝은 `console/org.json` 의 `skills`(타워 N-20261203-19).
 - 조직도는 `console/org.json`(맡은 일 22개). 일을 늘리거나 바꾸면 이 파일만 고치고, **상태를 재는 판정**은 `bin/console.py` 의 `probes()` 에 함께 넣는다. 재지 못하는 일은 초록으로 칠하지 않는다(회색 「기록만」).
 - 콘솔은 읽기만 한다. 쓰는 곳은 `data/console/` 하나(결재 `decisions.jsonl` · 받은함 `inbox.json` 은 커밋, 검사 결과는 커밋하지 않는다). 화면의 버튼은 기록만 하고, 커밋 · 푸시 · 배포 · 원격 DB · 검사 실행을 하지 않는다. `.env.local` 을 읽지 않는다.
 - 바탕화면 「WILD CROWN 운영 콘솔」(`pythonw bin\console.py --open`)을 더블클릭하면 서버를 띄우고 화면을 연다. 이미 떠 있으면 화면만 열고, `bin/console.py` · `console/*` 가 바뀌었으면(`/api/ping` 의 `ver`) 옛 서버를 끄고 새로 띄운다.
