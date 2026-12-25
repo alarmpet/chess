@@ -1,0 +1,32 @@
+{
+ "about": "Polyfork(CC BY 4.0) 모델 목록 — tools/import_polyfork.py 가 읽는다. as = 우리 파일 이름(public/packs/legend/isle/pf/<as>.glb), height · fit = 칸 단위 최대 높이 · 바닥 폭, yaw = +z 가 앞이 되게 돌릴 각(도). 2026-12-07 대표 「최대한 적극 활용해서 진행해」.",
+ "models": [
+  { "as": "prop-bench", "id": "park-bench-3059dc", "height": 0.4, "fit": 0.7, "use": "섬 소품 벤치" },
+  { "as": "prop-fountain", "id": "plaza-fountain-5a5f6e", "height": 0.55, "fit": 0.9, "use": "섬 소품 분수" },
+  { "as": "prop-flowerbed", "id": "flower-bed-708e73", "height": 0.3, "fit": 0.76, "use": "섬 소품 꽃밭" },
+  { "as": "prop-signpost", "id": "signpost-0bf523", "height": 0.66, "fit": 0.55, "use": "섬 소품 표지판" },
+  { "as": "prop-lantern", "id": "seafront-lamp-post-28bada", "height": 0.9, "fit": 0.32, "use": "섬 소품 등불" },
+  { "as": "prop-birdhouse", "id": "birdhouse-post-66d6c1", "height": 0.8, "fit": 0.4, "use": "섬 소품 새집" },
+  { "as": "prop-arch", "id": "vine-pergola-run-6e5929", "height": 0.8, "fit": 0.9, "use": "섬 소품 꽃 아치" },
+  { "as": "prop-statue", "id": "guardian-lion-statue-5bde18", "height": 0.78, "fit": 0.55, "use": "섬 소품 왕관 동상(사자)" },
+
+  { "as": "furn-pf-pastry-case", "id": "pastry-display-case-8bcce5", "height": 0.3, "fit": 0.36, "use": "빵집 방 · 빵 유리 진열대" },
+  { "as": "furn-pf-menu-board", "id": "chalkboard-menu-board-a24d9d", "height": 0.3, "fit": 0.18, "use": "빵집 방 · 칠판 메뉴판" },
+  { "as": "furn-pf-layer-cake", "id": "layer-cake-45d142", "height": 0.15, "fit": 0.15, "use": "빵집 방 · 층층 케이크", "note": "케이크 받침(cake-stand-ee7396)은 유리 뚜껑이 불투명 갈색으로 바뀌어 뺐다(12-07)" },
+  { "as": "furn-pf-olive-tree", "id": "potted-olive-tree-7eee05", "height": 0.34, "fit": 0.18, "use": "쉼터 방 · 올리브 화분" },
+  { "as": "furn-pf-candle", "id": "table-candle-lantern-a7b5af", "height": 0.16, "fit": 0.12, "use": "쉼터 방 · 촛불 등" },
+  { "as": "furn-pf-produce", "id": "basket-of-produce-7420cf", "height": 0.16, "fit": 0.18, "use": "장터 방 · 과일 바구니" },
+  { "as": "furn-pf-crate", "id": "wooden-crate-e46521", "height": 0.16, "fit": 0.17, "use": "장터 방 · 나무 상자" },
+  { "as": "furn-pf-feed-sack", "id": "feed-sack-c84641", "height": 0.2, "fit": 0.16, "use": "물레방아 방 · 곡물 포대" },
+  { "as": "furn-pf-milk-churn", "id": "milk-churn-895735", "height": 0.2, "fit": 0.14, "use": "물레방아 방 · 우유통" },
+  { "as": "furn-pf-firewood", "id": "firewood-stack-810f49", "height": 0.26, "fit": 0.36, "use": "물레방아 방 · 장작더미" },
+  { "as": "furn-pf-farm-lantern", "id": "farm-lantern-747dc8", "height": 0.22, "fit": 0.14, "use": "발전소 방 · 등" },
+  { "as": "furn-pf-beehive", "id": "beehive-2e70bf", "height": 0.3, "fit": 0.17, "use": "발전소 방 · 벌통" },
+  { "as": "furn-pf-watering-can", "id": "watering-can-b22758", "height": 0.13, "fit": 0.16, "use": "온천 방 · 물뿌리개" },
+  { "as": "furn-pf-shrub", "id": "potted-shrub-43bd21", "height": 0.28, "fit": 0.18, "use": "온천 방 · 화분" },
+  { "as": "tree-apple", "id": "apple-tree-ef0ba0", "height": 0.85, "fit": 0.8, "use": "과수원 사과나무(ME-2)" },
+  { "as": "tree-orange", "id": "fruit-tree-4bb1af", "height": 0.85, "fit": 0.8, "use": "과수원 귤나무(ME-2)" },
+  { "as": "tree-grape", "id": "berry-bush-ee4812", "height": 0.5, "fit": 0.8, "use": "과수원 포도 덩굴(ME-2, 베리 덤불을 씀)" },
+  { "as": "tree-peach", "id": "orchard-peach-tree-d20545", "height": 0.9, "fit": 0.8, "use": "과수원 복숭아나무(ME-2)" }
+ ]
+}

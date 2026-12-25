@@ -1,0 +1,46 @@
+{
+ "mode": "hill2:12",
+ "seed": 12000,
+ "games": 120,
+ "rows": [
+  {
+   "id": "j-q",
+   "games": 120,
+   "white": 52,
+   "black": 41,
+   "draw": 27,
+   "drawShare": 0.23,
+   "whiteShare": 0.56,
+   "contractShare": 0.47,
+   "both": 0,
+   "byTide": 0,
+   "reasons": {
+    "hill": 24,
+    "contract": 57,
+    "hill-timeout": 26,
+    "limit": 1,
+    "checkmate": 12
+   },
+   "plies": {
+    "median": 51,
+    "p90": 60
+   },
+   "swept": 0,
+   "hill": {
+    "dropped": 76,
+    "won": 24,
+    "white": 11,
+    "timeout": 26,
+    "plies": 7,
+    "holders": {
+     "n": 4,
+     "r": 4,
+     "q": 8,
+     "p": 6,
+     "b": 2
+    }
+   },
+   "sec": 713
+  }
+ ]
+}

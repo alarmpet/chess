@@ -1,0 +1,267 @@
+{
+ "at": "2026-11-30T07:15:45.745Z",
+ "seed": 7,
+ "renderer": "swiftshader",
+ "shots": [
+  {
+   "name": "desk-board",
+   "size": "1440x900",
+   "entropy": 8.52,
+   "edges": 0.626,
+   "contrast": 191.1,
+   "mean": 131.3,
+   "dominant": 0.04,
+   "calls": 67,
+   "tris": 1543483,
+   "geoms": 43,
+   "textures": 64
+  },
+  {
+   "name": "desk-spectacle-queen-0.6",
+   "size": "1440x900",
+   "entropy": 7.9,
+   "edges": 0.568,
+   "contrast": 168.8,
+   "mean": 91.4,
+   "dominant": 0.029,
+   "calls": 72,
+   "tris": 1544091,
+   "geoms": 48,
+   "textures": 67
+  },
+  {
+   "name": "desk-spectacle-rook-1.2",
+   "size": "1440x900",
+   "entropy": 8.55,
+   "edges": 0.566,
+   "contrast": 187.6,
+   "mean": 101,
+   "dominant": 0.025,
+   "calls": 72,
+   "tris": 1544385,
+   "geoms": 48,
+   "textures": 68
+  },
+  {
+   "name": "desk-spectacle-knight-1.2",
+   "size": "1440x900",
+   "entropy": 7.32,
+   "edges": 0.544,
+   "contrast": 202.4,
+   "mean": 102.4,
+   "dominant": 0.057,
+   "calls": 72,
+   "tris": 1544347,
+   "geoms": 48,
+   "textures": 70
+  },
+  {
+   "name": "desk-capture-hit",
+   "size": "1440x900",
+   "entropy": 8.32,
+   "edges": 0.568,
+   "contrast": 185.3,
+   "mean": 143,
+   "dominant": 0.066,
+   "calls": 74,
+   "tris": 1411989,
+   "geoms": 55,
+   "textures": 63,
+   "hit": true
+  },
+  {
+   "name": "desk-contract-slot",
+   "size": "1440x900",
+   "entropy": 6.79,
+   "edges": 0.416,
+   "contrast": 139.3,
+   "mean": 77.1,
+   "dominant": 0.054,
+   "calls": 67,
+   "tris": 1543063,
+   "geoms": 43,
+   "textures": 64
+  },
+  {
+   "name": "desk-island",
+   "size": "1440x900",
+   "entropy": 7.75,
+   "edges": 0.646,
+   "contrast": 172.3,
+   "mean": 139.6,
+   "dominant": 0.061,
+   "calls": 121,
+   "tris": 1378950
+  },
+  {
+   "name": "phone-board",
+   "size": "780x1688",
+   "entropy": 8.08,
+   "edges": 0.536,
+   "contrast": 185.6,
+   "mean": 141.6,
+   "dominant": 0.045,
+   "calls": 66,
+   "tris": 1542971,
+   "geoms": 42,
+   "textures": 64
+  },
+  {
+   "name": "phone-spectacle-queen-0.6",
+   "size": "780x1688",
+   "entropy": 7.63,
+   "edges": 0.479,
+   "contrast": 156.3,
+   "mean": 100.1,
+   "dominant": 0.034,
+   "calls": 71,
+   "tris": 1543579,
+   "geoms": 47,
+   "textures": 67
+  },
+  {
+   "name": "phone-spectacle-rook-1.2",
+   "size": "780x1688",
+   "entropy": 7.93,
+   "edges": 0.488,
+   "contrast": 181.3,
+   "mean": 98.4,
+   "dominant": 0.051,
+   "calls": 71,
+   "tris": 1543873,
+   "geoms": 47,
+   "textures": 68
+  },
+  {
+   "name": "phone-spectacle-knight-1.2",
+   "size": "780x1688",
+   "entropy": 7.35,
+   "edges": 0.466,
+   "contrast": 197.7,
+   "mean": 105,
+   "dominant": 0.039,
+   "calls": 71,
+   "tris": 1543835,
+   "geoms": 47,
+   "textures": 70
+  },
+  {
+   "name": "phone-capture-hit",
+   "size": "780x1688",
+   "entropy": 7.81,
+   "edges": 0.534,
+   "contrast": 186.1,
+   "mean": 149.5,
+   "dominant": 0.074,
+   "calls": 73,
+   "tris": 1478762,
+   "geoms": 50,
+   "textures": 63,
+   "hit": true
+  },
+  {
+   "name": "phone-contract-slot",
+   "size": "780x1688",
+   "entropy": 6.62,
+   "edges": 0.429,
+   "contrast": 174.8,
+   "mean": 82.6,
+   "dominant": 0.057,
+   "calls": 66,
+   "tris": 1542904,
+   "geoms": 42,
+   "textures": 64
+  },
+  {
+   "name": "phone-island",
+   "size": "780x1688",
+   "entropy": 7.43,
+   "edges": 0.6,
+   "contrast": 180.6,
+   "mean": 137.5,
+   "dominant": 0.047,
+   "calls": 120,
+   "tris": 1377414
+  }
+ ],
+ "repeat": [
+  {
+   "view": "desk",
+   "kind": "queen",
+   "t": 0.6,
+   "sameSeed": {
+    "mad": 0.003,
+    "changed": 0.0001
+   },
+   "noSeed": {
+    "mad": 0.011,
+    "changed": 0.0002
+   }
+  },
+  {
+   "view": "desk",
+   "kind": "rook",
+   "t": 1.2,
+   "sameSeed": {
+    "mad": 0.002,
+    "changed": 0
+   },
+   "noSeed": {
+    "mad": 0.003,
+    "changed": 0.0001
+   }
+  },
+  {
+   "view": "desk",
+   "kind": "knight",
+   "t": 1.2,
+   "sameSeed": {
+    "mad": 0.011,
+    "changed": 0.0002
+   },
+   "noSeed": {
+    "mad": 0.022,
+    "changed": 0.0002
+   }
+  },
+  {
+   "view": "phone",
+   "kind": "queen",
+   "t": 0.6,
+   "sameSeed": {
+    "mad": 0.087,
+    "changed": 0.0006
+   },
+   "noSeed": {
+    "mad": 0.059,
+    "changed": 0.0005
+   }
+  },
+  {
+   "view": "phone",
+   "kind": "rook",
+   "t": 1.2,
+   "sameSeed": {
+    "mad": 0.002,
+    "changed": 0.0001
+   },
+   "noSeed": {
+    "mad": 0.077,
+    "changed": 0.0006
+   }
+  },
+  {
+   "view": "phone",
+   "kind": "knight",
+   "t": 1.2,
+   "sameSeed": {
+    "mad": 0.082,
+    "changed": 0.0006
+   },
+   "noSeed": {
+    "mad": 0.025,
+    "changed": 0.0003
+   }
+  }
+ ]
+}

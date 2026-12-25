@@ -1,0 +1,42 @@
+{
+ "at": "2026-12-04T06:20:41.395Z",
+ "seed": 7,
+ "renderer": "gpu",
+ "shots": [
+  {
+   "name": "desk-island",
+   "size": "1440x900",
+   "entropy": 7.54,
+   "edges": 0.604,
+   "contrast": 146,
+   "mean": 119.1,
+   "dominant": 0.133,
+   "calls": 106,
+   "tris": 714049,
+   "dust": {
+    "records": 0,
+    "count": 0,
+    "visible": false,
+    "first": null
+   }
+  },
+  {
+   "name": "phone-island",
+   "size": "780x1688",
+   "entropy": 7.03,
+   "edges": 0.547,
+   "contrast": 192.8,
+   "mean": 137.9,
+   "dominant": 0.093,
+   "calls": 107,
+   "tris": 714089,
+   "dust": {
+    "records": 0,
+    "count": 0,
+    "visible": false,
+    "first": null
+   }
+  }
+ ],
+ "repeat": []
+}

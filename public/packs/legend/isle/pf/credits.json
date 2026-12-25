@@ -1,0 +1,262 @@
+[
+ {
+  "as": "furn-pf-beehive",
+  "id": "beehive-2e70bf",
+  "title": "Beehive",
+  "credit": "Beehive by Polyfork (https://polyfork.dev/asset/beehive-2e70bf), CC BY 4.0",
+  "extras": [],
+  "use": "발전소 방 · 벌통",
+  "changes": "뼈 · 애니메이션 · 뼈 표시 도형 뺌, 메시 하나로 합침, 칸 크기로 줄임",
+  "tris": 420
+ },
+ {
+  "as": "furn-pf-candle",
+  "id": "table-candle-lantern-a7b5af",
+  "title": "Table Candle Lantern",
+  "credit": "Table Candle Lantern by Polyfork (https://polyfork.dev/asset/table-candle-lantern-a7b5af), CC BY 4.0",
+  "extras": [],
+  "use": "쉼터 방 · 촛불 등",
+  "changes": "뼈 · 애니메이션 · 뼈 표시 도형 뺌, 메시 하나로 합침, 칸 크기로 줄임",
+  "tris": 442
+ },
+ {
+  "as": "furn-pf-crate",
+  "id": "wooden-crate-e46521",
+  "title": "Wooden Crate",
+  "credit": "Wooden Crate by Polyfork (https://polyfork.dev/asset/wooden-crate-e46521), CC BY 4.0",
+  "extras": [],
+  "use": "장터 방 · 나무 상자",
+  "changes": "뼈 · 애니메이션 · 뼈 표시 도형 뺌, 메시 하나로 합침, 칸 크기로 줄임",
+  "tris": 308
+ },
+ {
+  "as": "furn-pf-farm-lantern",
+  "id": "farm-lantern-747dc8",
+  "title": "Farm Lantern",
+  "credit": "Farm Lantern by Polyfork (https://polyfork.dev/asset/farm-lantern-747dc8), CC BY 4.0",
+  "extras": [],
+  "use": "발전소 방 · 등",
+  "changes": "뼈 · 애니메이션 · 뼈 표시 도형 뺌, 메시 하나로 합침, 칸 크기로 줄임",
+  "tris": 644
+ },
+ {
+  "as": "furn-pf-feed-sack",
+  "id": "feed-sack-c84641",
+  "title": "Feed Sack",
+  "credit": "Feed Sack by Polyfork (https://polyfork.dev/asset/feed-sack-c84641), CC BY 4.0",
+  "extras": [],
+  "use": "물레방아 방 · 곡물 포대",
+  "changes": "뼈 · 애니메이션 · 뼈 표시 도형 뺌, 메시 하나로 합침, 칸 크기로 줄임",
+  "tris": 604
+ },
+ {
+  "as": "furn-pf-firewood",
+  "id": "firewood-stack-810f49",
+  "title": "Firewood Stack",
+  "credit": "Firewood Stack by Polyfork (https://polyfork.dev/asset/firewood-stack-810f49), CC BY 4.0",
+  "extras": [],
+  "use": "물레방아 방 · 장작더미",
+  "changes": "뼈 · 애니메이션 · 뼈 표시 도형 뺌, 메시 하나로 합침, 칸 크기로 줄임",
+  "tris": 580
+ },
+ {
+  "as": "furn-pf-layer-cake",
+  "id": "layer-cake-45d142",
+  "title": "Layer Cake",
+  "credit": "Layer Cake by Polyfork (https://polyfork.dev/asset/layer-cake-45d142), CC BY 4.0",
+  "extras": [],
+  "use": "빵집 방 · 층층 케이크",
+  "changes": "뼈 · 애니메이션 · 뼈 표시 도형 뺌, 메시 하나로 합침, 칸 크기로 줄임",
+  "tris": 181
+ },
+ {
+  "as": "furn-pf-menu-board",
+  "id": "chalkboard-menu-board-a24d9d",
+  "title": "Chalkboard Menu Board",
+  "credit": "Chalkboard Menu Board by Polyfork (https://polyfork.dev/asset/chalkboard-menu-board-a24d9d), CC BY 4.0",
+  "extras": [],
+  "use": "빵집 방 · 칠판 메뉴판",
+  "changes": "뼈 · 애니메이션 · 뼈 표시 도형 뺌, 메시 하나로 합침, 칸 크기로 줄임",
+  "tris": 194
+ },
+ {
+  "as": "furn-pf-milk-churn",
+  "id": "milk-churn-895735",
+  "title": "Milk Churn",
+  "credit": "Milk Churn by Polyfork (https://polyfork.dev/asset/milk-churn-895735), CC BY 4.0",
+  "extras": [],
+  "use": "물레방아 방 · 우유통",
+  "changes": "뼈 · 애니메이션 · 뼈 표시 도형 뺌, 메시 하나로 합침, 칸 크기로 줄임",
+  "tris": 536
+ },
+ {
+  "as": "furn-pf-olive-tree",
+  "id": "potted-olive-tree-7eee05",
+  "title": "Potted Olive Tree",
+  "credit": "Potted Olive Tree by Polyfork (https://polyfork.dev/asset/potted-olive-tree-7eee05), CC BY 4.0",
+  "extras": [],
+  "use": "쉼터 방 · 올리브 화분",
+  "changes": "뼈 · 애니메이션 · 뼈 표시 도형 뺌, 메시 하나로 합침, 칸 크기로 줄임",
+  "tris": 547
+ },
+ {
+  "as": "furn-pf-pastry-case",
+  "id": "pastry-display-case-8bcce5",
+  "title": "Pastry Display Case",
+  "credit": "Pastry Display Case by Polyfork (https://polyfork.dev/asset/pastry-display-case-8bcce5), CC BY 4.0",
+  "extras": [],
+  "use": "빵집 방 · 빵 유리 진열대",
+  "changes": "뼈 · 애니메이션 · 뼈 표시 도형 뺌, 메시 하나로 합침, 칸 크기로 줄임",
+  "tris": 336
+ },
+ {
+  "as": "furn-pf-produce",
+  "id": "basket-of-produce-7420cf",
+  "title": "Basket of Produce",
+  "credit": "Basket of Produce by Polyfork (https://polyfork.dev/asset/basket-of-produce-7420cf), CC BY 4.0",
+  "extras": [],
+  "use": "장터 방 · 과일 바구니",
+  "changes": "뼈 · 애니메이션 · 뼈 표시 도형 뺌, 메시 하나로 합침, 칸 크기로 줄임",
+  "tris": 766
+ },
+ {
+  "as": "furn-pf-shrub",
+  "id": "potted-shrub-43bd21",
+  "title": "Potted Shrub",
+  "credit": "Potted Shrub by Polyfork (https://polyfork.dev/asset/potted-shrub-43bd21), CC BY 4.0",
+  "extras": [],
+  "use": "온천 방 · 화분",
+  "changes": "뼈 · 애니메이션 · 뼈 표시 도형 뺌, 메시 하나로 합침, 칸 크기로 줄임",
+  "tris": 530
+ },
+ {
+  "as": "furn-pf-watering-can",
+  "id": "watering-can-b22758",
+  "title": "Watering Can",
+  "credit": "Watering Can by Polyfork (https://polyfork.dev/asset/watering-can-b22758), CC BY 4.0",
+  "extras": [],
+  "use": "온천 방 · 물뿌리개",
+  "changes": "뼈 · 애니메이션 · 뼈 표시 도형 뺌, 메시 하나로 합침, 칸 크기로 줄임",
+  "tris": 492
+ },
+ {
+  "as": "prop-arch",
+  "id": "vine-pergola-run-6e5929",
+  "title": "Vine Pergola Run",
+  "credit": "Vine Pergola Run by Polyfork (https://polyfork.dev/asset/vine-pergola-run-6e5929), CC BY 4.0",
+  "extras": [],
+  "use": "섬 소품 꽃 아치",
+  "changes": "뼈 · 애니메이션 · 뼈 표시 도형 뺌, 메시 하나로 합침, 칸 크기로 줄임",
+  "tris": 3270
+ },
+ {
+  "as": "prop-bench",
+  "id": "park-bench-3059dc",
+  "title": "Park Bench",
+  "credit": "Park Bench by Polyfork (https://polyfork.dev/asset/park-bench-3059dc), CC BY 4.0",
+  "extras": [],
+  "use": "섬 소품 벤치",
+  "changes": "뼈 · 애니메이션 · 뼈 표시 도형 뺌, 메시 하나로 합침, 칸 크기로 줄임",
+  "tris": 860
+ },
+ {
+  "as": "prop-birdhouse",
+  "id": "birdhouse-post-66d6c1",
+  "title": "Birdhouse Post",
+  "credit": "Birdhouse Post by Polyfork (https://polyfork.dev/asset/birdhouse-post-66d6c1), CC BY 4.0",
+  "extras": [],
+  "use": "섬 소품 새집",
+  "changes": "뼈 · 애니메이션 · 뼈 표시 도형 뺌, 메시 하나로 합침, 칸 크기로 줄임",
+  "tris": 393
+ },
+ {
+  "as": "prop-flowerbed",
+  "id": "flower-bed-708e73",
+  "title": "Flower Bed",
+  "credit": "Flower Bed by Polyfork (https://polyfork.dev/asset/flower-bed-708e73), CC BY 4.0",
+  "extras": [],
+  "use": "섬 소품 꽃밭",
+  "changes": "뼈 · 애니메이션 · 뼈 표시 도형 뺌, 메시 하나로 합침, 칸 크기로 줄임",
+  "tris": 752
+ },
+ {
+  "as": "prop-fountain",
+  "id": "plaza-fountain-5a5f6e",
+  "title": "Plaza Fountain",
+  "credit": "Plaza Fountain by Polyfork (https://polyfork.dev/asset/plaza-fountain-5a5f6e), CC BY 4.0",
+  "extras": [],
+  "use": "섬 소품 분수",
+  "changes": "뼈 · 애니메이션 · 뼈 표시 도형 뺌, 메시 하나로 합침, 칸 크기로 줄임",
+  "tris": 760
+ },
+ {
+  "as": "prop-lantern",
+  "id": "seafront-lamp-post-28bada",
+  "title": "Seafront Lamp Post",
+  "credit": "Seafront Lamp Post by Polyfork (https://polyfork.dev/asset/seafront-lamp-post-28bada), CC BY 4.0",
+  "extras": [],
+  "use": "섬 소품 등불",
+  "changes": "뼈 · 애니메이션 · 뼈 표시 도형 뺌, 메시 하나로 합침, 칸 크기로 줄임",
+  "tris": 758
+ },
+ {
+  "as": "prop-signpost",
+  "id": "signpost-0bf523",
+  "title": "Signpost",
+  "credit": "Signpost by Polyfork (https://polyfork.dev/asset/signpost-0bf523), CC BY 4.0",
+  "extras": [],
+  "use": "섬 소품 표지판",
+  "changes": "뼈 · 애니메이션 · 뼈 표시 도형 뺌, 메시 하나로 합침, 칸 크기로 줄임",
+  "tris": 540
+ },
+ {
+  "as": "prop-statue",
+  "id": "guardian-lion-statue-5bde18",
+  "title": "Guardian Lion Statue",
+  "credit": "Guardian Lion Statue by Polyfork (https://polyfork.dev/asset/guardian-lion-statue-5bde18), CC BY 4.0",
+  "extras": [],
+  "use": "섬 소품 왕관 동상(사자)",
+  "changes": "뼈 · 애니메이션 · 뼈 표시 도형 뺌, 메시 하나로 합침, 칸 크기로 줄임",
+  "tris": 864
+ },
+ {
+  "as": "tree-apple",
+  "id": "apple-tree-ef0ba0",
+  "title": "Apple Tree",
+  "credit": "Apple Tree by Polyfork (https://polyfork.dev/asset/apple-tree-ef0ba0), CC BY 4.0",
+  "extras": [],
+  "use": "과수원 사과나무(ME-2)",
+  "changes": "뼈 · 애니메이션 · 뼈 표시 도형 뺌, 메시 하나로 합침, 칸 크기로 줄임",
+  "tris": 679
+ },
+ {
+  "as": "tree-grape",
+  "id": "berry-bush-ee4812",
+  "title": "Berry Bush",
+  "credit": "Berry Bush by Polyfork (https://polyfork.dev/asset/berry-bush-ee4812), CC BY 4.0",
+  "extras": [],
+  "use": "과수원 포도 덩굴(ME-2, 베리 덤불을 씀)",
+  "changes": "뼈 · 애니메이션 · 뼈 표시 도형 뺌, 메시 하나로 합침, 칸 크기로 줄임",
+  "tris": 720
+ },
+ {
+  "as": "tree-orange",
+  "id": "fruit-tree-4bb1af",
+  "title": "Fruit tree",
+  "credit": "Fruit tree by Polyfork (https://polyfork.dev/asset/fruit-tree-4bb1af), CC BY 4.0",
+  "extras": [],
+  "use": "과수원 귤나무(ME-2)",
+  "changes": "뼈 · 애니메이션 · 뼈 표시 도형 뺌, 메시 하나로 합침, 칸 크기로 줄임",
+  "tris": 742
+ },
+ {
+  "as": "tree-peach",
+  "id": "orchard-peach-tree-d20545",
+  "title": "Orchard Peach Tree",
+  "credit": "Orchard Peach Tree by Polyfork (https://polyfork.dev/asset/orchard-peach-tree-d20545), CC BY 4.0",
+  "extras": [],
+  "use": "과수원 복숭아나무(ME-2)",
+  "changes": "뼈 · 애니메이션 · 뼈 표시 도형 뺌, 메시 하나로 합침, 칸 크기로 줄임",
+  "tris": 4378
+ }
+]

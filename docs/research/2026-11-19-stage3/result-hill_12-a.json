@@ -1,0 +1,217 @@
+{
+ "mode": "hill:12",
+ "seed": 9300,
+ "games": 40,
+ "rows": [
+  {
+   "id": "p2nb",
+   "games": 40,
+   "white": 18,
+   "black": 22,
+   "draw": 0,
+   "drawShare": 0,
+   "whiteShare": 0.45,
+   "contractShare": 1,
+   "both": 0,
+   "byTide": 0,
+   "reasons": {
+    "contract": 40
+   },
+   "plies": {
+    "median": 19,
+    "p90": 27
+   },
+   "swept": 0,
+   "hill": {
+    "dropped": 0,
+    "won": 0,
+    "white": 0,
+    "timeout": 0,
+    "plies": null,
+    "holders": {}
+   },
+   "sec": 68
+  },
+  {
+   "id": "p3nb",
+   "games": 40,
+   "white": 23,
+   "black": 17,
+   "draw": 0,
+   "drawShare": 0,
+   "whiteShare": 0.57,
+   "contractShare": 1,
+   "both": 0,
+   "byTide": 0,
+   "reasons": {
+    "contract": 40
+   },
+   "plies": {
+    "median": 23,
+    "p90": 33
+   },
+   "swept": 0,
+   "hill": {
+    "dropped": 0,
+    "won": 0,
+    "white": 0,
+    "timeout": 0,
+    "plies": null,
+    "holders": {}
+   },
+   "sec": 93
+  },
+  {
+   "id": "pn2b",
+   "games": 40,
+   "white": 22,
+   "black": 18,
+   "draw": 0,
+   "drawShare": 0,
+   "whiteShare": 0.55,
+   "contractShare": 1,
+   "both": 0,
+   "byTide": 0,
+   "reasons": {
+    "contract": 40
+   },
+   "plies": {
+    "median": 20,
+    "p90": 39
+   },
+   "swept": 0,
+   "hill": {
+    "dropped": 0,
+    "won": 0,
+    "white": 0,
+    "timeout": 0,
+    "plies": null,
+    "holders": {}
+   },
+   "sec": 94
+  },
+  {
+   "id": "p2n2b",
+   "games": 40,
+   "white": 20,
+   "black": 19,
+   "draw": 1,
+   "drawShare": 0.03,
+   "whiteShare": 0.51,
+   "contractShare": 0.95,
+   "both": 0,
+   "byTide": 0,
+   "reasons": {
+    "contract": 38,
+    "threefold": 1,
+    "hill": 1
+   },
+   "plies": {
+    "median": 26,
+    "p90": 38
+   },
+   "swept": 0,
+   "hill": {
+    "dropped": 1,
+    "won": 1,
+    "white": 1,
+    "timeout": 0,
+    "plies": 2,
+    "holders": {
+     "p": 1
+    }
+   },
+   "sec": 127
+  },
+  {
+   "id": "pbr",
+   "games": 40,
+   "white": 16,
+   "black": 23,
+   "draw": 1,
+   "drawShare": 0.03,
+   "whiteShare": 0.41,
+   "contractShare": 0.95,
+   "both": 0,
+   "byTide": 0,
+   "reasons": {
+    "contract": 38,
+    "hill-timeout": 1,
+    "checkmate": 1
+   },
+   "plies": {
+    "median": 23,
+    "p90": 39
+   },
+   "swept": 0,
+   "hill": {
+    "dropped": 1,
+    "won": 0,
+    "white": 0,
+    "timeout": 1,
+    "plies": null,
+    "holders": {}
+   },
+   "sec": 124
+  },
+  {
+   "id": "p2br",
+   "games": 40,
+   "white": 14,
+   "black": 26,
+   "draw": 0,
+   "drawShare": 0,
+   "whiteShare": 0.35,
+   "contractShare": 0.97,
+   "both": 0,
+   "byTide": 0,
+   "reasons": {
+    "contract": 39,
+    "checkmate": 1
+   },
+   "plies": {
+    "median": 26,
+    "p90": 40
+   },
+   "swept": 0,
+   "hill": {
+    "dropped": 1,
+    "won": 0,
+    "white": 0,
+    "timeout": 0,
+    "plies": null,
+    "holders": {}
+   },
+   "sec": 134
+  },
+  {
+   "id": "pbq",
+   "games": 40,
+   "white": 20,
+   "black": 20,
+   "draw": 0,
+   "drawShare": 0,
+   "whiteShare": 0.5,
+   "contractShare": 1,
+   "both": 0,
+   "byTide": 0,
+   "reasons": {
+    "contract": 40
+   },
+   "plies": {
+    "median": 22,
+    "p90": 41
+   },
+   "swept": 0,
+   "hill": {
+    "dropped": 1,
+    "won": 0,
+    "white": 0,
+    "timeout": 0,
+    "plies": null,
+    "holders": {}
+   },
+   "sec": 122
+  }
+ ]
+}

@@ -1,0 +1,255 @@
+{
+  "results": [
+    {
+      "key": "knight",
+      "viewport": "1280x800",
+      "san": "Nxb4",
+      "mark": {
+        "kind": "capture",
+        "role": "knight",
+        "x": -0.8701246117974982,
+        "z": 0.21024922359499623,
+        "yaw": 2.0344439357957027,
+        "still": false,
+        "life": 0.51
+      },
+      "instances": 1,
+      "peak": 75,
+      "visibleAge": 0.11739999999990688,
+      "startToSampleMs": 2789,
+      "sound": [
+        "signature.knight",
+        "promote"
+      ],
+      "schedules": 11
+    },
+    {
+      "key": "pawn",
+      "viewport": "390x844",
+      "san": "cxb4",
+      "mark": {
+        "kind": "capture",
+        "role": "pawn",
+        "x": -0.8818198051533948,
+        "z": 0.13818019484660538,
+        "yaw": -2.3561944901923453,
+        "still": false,
+        "life": 0.42
+      },
+      "instances": 1,
+      "peak": 68,
+      "visibleAge": 0.12619999999972062,
+      "startToSampleMs": 1900,
+      "sound": [
+        "signature.pawn",
+        "promote"
+      ],
+      "schedules": 8
+    },
+    {
+      "key": "bishop",
+      "viewport": "1280x800",
+      "san": "Bxe2",
+      "mark": {
+        "kind": "capture",
+        "role": "bishop",
+        "x": 0.20181980515339465,
+        "z": 0.8818198051533948,
+        "yaw": 0.7853981633974483,
+        "still": false,
+        "life": 0.64
+      },
+      "instances": 1,
+      "peak": 73,
+      "visibleAge": 0.1213000000002794,
+      "startToSampleMs": 2387,
+      "sound": [
+        "signature.bishop",
+        "promote"
+      ],
+      "schedules": 5
+    },
+    {
+      "key": "queen",
+      "viewport": "1280x800",
+      "san": "Qxa7",
+      "mark": {
+        "kind": "capture",
+        "role": "queen",
+        "x": -1.1900000000000002,
+        "z": -0.8950000000000001,
+        "yaw": -1.5707963267948966,
+        "still": false,
+        "life": 0.42
+      },
+      "instances": 2,
+      "peak": 72,
+      "visibleAge": 0.113,
+      "startToSampleMs": 2499,
+      "sound": [
+        "signature.queen",
+        "promote"
+      ],
+      "schedules": 9
+    },
+    {
+      "key": "rook",
+      "viewport": "1280x800",
+      "san": "Rxa7",
+      "mark": {
+        "kind": "capture",
+        "role": "rook",
+        "x": -1.1900000000000002,
+        "z": -0.805,
+        "yaw": 1.5707963267948966,
+        "still": false,
+        "life": 0.57
+      },
+      "instances": 1,
+      "peak": 68,
+      "visibleAge": 0.1,
+      "startToSampleMs": 2338,
+      "sound": [
+        "signature.rook",
+        "promote"
+      ],
+      "schedules": 6
+    },
+    {
+      "key": "king",
+      "viewport": "1280x800",
+      "san": "Kxe2",
+      "mark": {
+        "kind": "capture",
+        "role": "king",
+        "x": 0.17,
+        "z": 0.805,
+        "yaw": -1.5707963267948966,
+        "still": false,
+        "life": 0.62
+      },
+      "instances": 1,
+      "peak": 72,
+      "visibleAge": 0.1,
+      "startToSampleMs": 2259,
+      "sound": [
+        "signature.king",
+        "promote"
+      ],
+      "schedules": 7
+    },
+    {
+      "key": "check",
+      "viewport": "390x844",
+      "san": "Qh5+",
+      "mark": {
+        "kind": "check",
+        "x": 0.17,
+        "z": -1.1900000000000002,
+        "yaw": 0,
+        "still": false,
+        "life": 0.65
+      },
+      "instances": 1,
+      "peak": 69,
+      "visibleAge": 0.0931999999997206,
+      "startToSampleMs": 1525,
+      "sound": [
+        "check"
+      ],
+      "schedules": 11
+    },
+    {
+      "key": "mate",
+      "viewport": "1280x800",
+      "san": "Qh4#",
+      "mark": {
+        "kind": "mate",
+        "x": 0.17,
+        "z": 1.1900000000000002,
+        "yaw": 0,
+        "still": false,
+        "life": 1.16
+      },
+      "instances": 1,
+      "peak": 77,
+      "visibleAge": 0.11969999999972061,
+      "startToSampleMs": 2341,
+      "sound": [
+        "mate"
+      ],
+      "schedules": 8,
+      "rewardsDuringMate": "none",
+      "resultTitle": "체크메이트",
+      "rewardsAfterDismiss": "block"
+    },
+    {
+      "key": "promote",
+      "viewport": "390x844",
+      "san": "c8=N",
+      "mark": {
+        "kind": "promote",
+        "role": "knight",
+        "x": -0.51,
+        "z": -1.1900000000000002,
+        "yaw": 0,
+        "still": false,
+        "life": 0.82
+      },
+      "instances": 2,
+      "peak": 70,
+      "visibleAge": 0.10189999999990686,
+      "startToSampleMs": 1464,
+      "sound": [
+        "promote@1.120"
+      ],
+      "schedules": 7
+    },
+    {
+      "key": "promote-reduced",
+      "viewport": "390x844",
+      "san": "c8=N",
+      "mark": {
+        "kind": "promote",
+        "role": "knight",
+        "x": -0.51,
+        "z": -1.1900000000000002,
+        "yaw": 0,
+        "still": true,
+        "life": 0.38
+      },
+      "instances": 1,
+      "peak": 67,
+      "visibleAge": 0.08449999999999999,
+      "startToSampleMs": 1167,
+      "sound": [
+        "promote@1.120"
+      ],
+      "schedules": 8
+    },
+    {
+      "key": "pawn-muted",
+      "viewport": "1280x800",
+      "san": "cxb4",
+      "mark": {
+        "kind": "capture",
+        "role": "pawn",
+        "x": -0.8818198051533948,
+        "z": 0.13818019484660538,
+        "yaw": -2.3561944901923453,
+        "still": false,
+        "life": 0.42
+      },
+      "instances": 1,
+      "peak": 74,
+      "visibleAge": 0.12139999999990686,
+      "startToSampleMs": 1811,
+      "sound": [
+        "promote"
+      ],
+      "schedules": 0
+    }
+  ],
+  "errors": [],
+  "graphicsErrors": []
+}

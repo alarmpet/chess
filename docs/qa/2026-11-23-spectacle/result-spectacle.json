@@ -1,0 +1,410 @@
+{
+ "url": "http://localhost:3000/",
+ "at": "2026-11-24T03:00:45.773Z",
+ "pass": 24,
+ "total": 24,
+ "rows": [
+  {
+   "item": "desk 결정타 스펙터클",
+   "want": "계단 4 · 스펙터클(미어캣) · 메시 다섯 · 이어서 보석과 포효 · 드로우콜 상한 100 이하",
+   "got": {
+    "step": 4,
+    "spectacle": true,
+    "seconds": 1.93,
+    "meshes": 5,
+    "plays": {
+     "gem": 0,
+     "finisher": 1,
+     "roar": 1,
+     "stage": 0,
+     "streak": 0,
+     "hud": 0,
+     "proof": 1
+    },
+    "peak": [
+     83,
+     78
+    ]
+   },
+   "ok": true
+  },
+  {
+   "item": "desk 소리",
+   "want": "specCharge → specPawn 이 재생 목록에 있고 그 뒤에 보석 착지음",
+   "got": {
+    "recent": [
+     "specCharge",
+     "specPawn",
+     "impact.medium",
+     "signature.pawn",
+     "stingWin",
+     "gemLand",
+     "reelStop",
+     "mate"
+    ]
+   },
+   "ok": true
+  },
+  {
+   "item": "desk 카메라",
+   "want": "연출 뒤 판 네 귀퉁이 칸이 모두 화면 안",
+   "got": {
+    "cam": [
+     1,
+     3.9,
+     -3.4
+    ],
+    "corners": [
+     [
+      792,
+      225
+     ],
+     [
+      336,
+      299
+     ],
+     [
+      1034,
+      551
+     ],
+     [
+      395,
+      706
+     ]
+    ],
+    "view": [
+     1280,
+     800
+    ]
+   },
+   "ok": true
+  },
+  {
+   "item": "desk GPU",
+   "want": "같은 장면 연출 끔보다 GPU(중앙) × 1.2 안",
+   "got": {
+    "on": [
+     15.64,
+     15.71,
+     17.5
+    ],
+    "off": [
+     16.21,
+     16.88,
+     16.91
+    ],
+    "max": 29.02
+   },
+   "ok": true
+  },
+  {
+   "item": "desk 타격 전 기 모으기",
+   "want": "기 모으기가 타격 전에 시작한다(pre) · 타격 뒤에 남은 스펙터클은 2.6초가 아니라 약 2초",
+   "got": {
+    "pre": true,
+    "afterHit": 1.93
+   },
+   "ok": true
+  },
+  {
+   "item": "desk 결과 창은 연출 뒤",
+   "want": "스펙터클 동안 결과 창 투명 · 끝나면 열린다",
+   "got": {
+    "shownAt": 3069,
+    "earlyHidden": true
+   },
+   "ok": true
+  },
+  {
+   "item": "desk 흔들림 줄이기",
+   "want": "계단 4 는 고르되 스펙터클을 그리지 않고 결과 창을 가리지 않는다",
+   "got": {
+    "step": 4,
+    "drawn": false,
+    "spectacle": false,
+    "hold": false
+   },
+   "ok": true
+  },
+  {
+   "item": "desk 여섯 종",
+   "want": "여섯 종 모두 그려지고 드로우콜 100 이하",
+   "got": {
+    "pawn": {
+     "meshes": 5,
+     "parts": 98,
+     "calls": 73
+    },
+    "knight": {
+     "meshes": 5,
+     "parts": 160,
+     "calls": 73
+    },
+    "bishop": {
+     "meshes": 5,
+     "parts": 160,
+     "calls": 73
+    },
+    "rook": {
+     "meshes": 5,
+     "parts": 160,
+     "calls": 73
+    },
+    "queen": {
+     "meshes": 5,
+     "parts": 93,
+     "calls": 73
+    },
+    "king": {
+     "meshes": 4,
+     "parts": 160,
+     "calls": 72
+    }
+   },
+   "ok": true
+  },
+  {
+   "item": "desk 잡지 않는 체크메이트",
+   "want": "Qh4# 가 계단 4 · 스펙터클 · 기 모으기가 먼저(pre)",
+   "got": {
+    "ready": true,
+    "step": 4,
+    "pre": true,
+    "spectacle": true,
+    "san": "Qh4#",
+    "kind": "queen"
+   },
+   "ok": true
+  },
+  {
+   "item": "desk 앙파상 결정타",
+   "want": "hxg6# (앙파상)이 계단 4 · 스펙터클 · 기 모으기가 먼저(pre)",
+   "got": {
+    "ready": true,
+    "step": 4,
+    "pre": true,
+    "spectacle": true,
+    "san": "hxg6#",
+    "kind": "pawn"
+   },
+   "ok": true
+  },
+  {
+   "item": "desk 오류 없음",
+   "want": "페이지 예외 0",
+   "got": [],
+   "ok": true
+  },
+  {
+   "item": "desk 화면 흐름",
+   "want": "기록",
+   "got": {
+    "n": 314,
+    "hitAt": 1366,
+    "span": 6487
+   },
+   "ok": true
+  },
+  {
+   "item": "phone 결정타 스펙터클",
+   "want": "계단 4 · 스펙터클(미어캣) · 메시 다섯 · 이어서 보석과 포효 · 드로우콜 상한 100 이하",
+   "got": {
+    "step": 4,
+    "spectacle": true,
+    "seconds": 1.99,
+    "meshes": 5,
+    "plays": {
+     "gem": 0,
+     "finisher": 1,
+     "roar": 1,
+     "stage": 0,
+     "streak": 0,
+     "hud": 0,
+     "proof": 1
+    },
+    "peak": [
+     78,
+     74
+    ]
+   },
+   "ok": true
+  },
+  {
+   "item": "phone 소리",
+   "want": "specCharge → specPawn 이 재생 목록에 있고 그 뒤에 보석 착지음",
+   "got": {
+    "recent": [
+     "specCharge",
+     "specPawn",
+     "impact.medium",
+     "signature.pawn",
+     "stingWin",
+     "gemLand",
+     "reelStop",
+     "mate"
+    ]
+   },
+   "ok": true
+  },
+  {
+   "item": "phone 카메라",
+   "want": "연출 뒤 판 네 귀퉁이 칸이 모두 화면 안",
+   "got": {
+    "cam": [
+     0.3,
+     8.85,
+     -4.95
+    ],
+    "corners": [
+     [
+      323,
+      243
+     ],
+     [
+      50,
+      257
+     ],
+     [
+      359,
+      490
+     ],
+     [
+      48,
+      507
+     ]
+    ],
+    "view": [
+     390,
+     844
+    ]
+   },
+   "ok": true
+  },
+  {
+   "item": "phone GPU",
+   "want": "같은 장면 연출 끔보다 GPU(중앙) × 1.2 안",
+   "got": {
+    "on": [
+     17.9,
+     17.72,
+     17.97
+    ],
+    "off": [
+     17.77,
+     17.53,
+     17.6
+    ],
+    "max": 24.28
+   },
+   "ok": true
+  },
+  {
+   "item": "phone 타격 전 기 모으기",
+   "want": "기 모으기가 타격 전에 시작한다(pre) · 타격 뒤에 남은 스펙터클은 2.6초가 아니라 약 2초",
+   "got": {
+    "pre": true,
+    "afterHit": 1.99
+   },
+   "ok": true
+  },
+  {
+   "item": "phone 결과 창은 연출 뒤",
+   "want": "스펙터클 동안 결과 창 투명 · 끝나면 열린다",
+   "got": {
+    "shownAt": 3076,
+    "earlyHidden": true
+   },
+   "ok": true
+  },
+  {
+   "item": "phone 흔들림 줄이기",
+   "want": "계단 4 는 고르되 스펙터클을 그리지 않고 결과 창을 가리지 않는다",
+   "got": {
+    "step": 4,
+    "drawn": false,
+    "spectacle": false,
+    "hold": false
+   },
+   "ok": true
+  },
+  {
+   "item": "phone 여섯 종",
+   "want": "여섯 종 모두 그려지고 드로우콜 100 이하",
+   "got": {
+    "pawn": {
+     "meshes": 5,
+     "parts": 98,
+     "calls": 72
+    },
+    "knight": {
+     "meshes": 5,
+     "parts": 160,
+     "calls": 72
+    },
+    "bishop": {
+     "meshes": 5,
+     "parts": 160,
+     "calls": 72
+    },
+    "rook": {
+     "meshes": 5,
+     "parts": 160,
+     "calls": 72
+    },
+    "queen": {
+     "meshes": 5,
+     "parts": 93,
+     "calls": 72
+    },
+    "king": {
+     "meshes": 4,
+     "parts": 160,
+     "calls": 71
+    }
+   },
+   "ok": true
+  },
+  {
+   "item": "phone 잡지 않는 체크메이트",
+   "want": "Qh4# 가 계단 4 · 스펙터클 · 기 모으기가 먼저(pre)",
+   "got": {
+    "ready": true,
+    "step": 4,
+    "pre": true,
+    "spectacle": true,
+    "san": "Qh4#",
+    "kind": "queen"
+   },
+   "ok": true
+  },
+  {
+   "item": "phone 앙파상 결정타",
+   "want": "hxg6# (앙파상)이 계단 4 · 스펙터클 · 기 모으기가 먼저(pre)",
+   "got": {
+    "ready": true,
+    "step": 4,
+    "pre": true,
+    "spectacle": true,
+    "san": "hxg6#",
+    "kind": "pawn"
+   },
+   "ok": true
+  },
+  {
+   "item": "phone 오류 없음",
+   "want": "페이지 예외 0",
+   "got": [],
+   "ok": true
+  },
+  {
+   "item": "phone 화면 흐름",
+   "want": "기록",
+   "got": {
+    "n": 296,
+    "hitAt": 1176,
+    "span": 6354
+   },
+   "ok": true
+  }
+ ]
+}

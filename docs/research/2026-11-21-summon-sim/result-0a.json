@@ -1,0 +1,3096 @@
+[
+ {
+  "tag": null,
+  "pair": "rnb2p/rbb2p",
+  "games": 100,
+  "need": 2,
+  "layout": "near",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 25,
+  "black": 75,
+  "draw": 0,
+  "whiteShare": 0.25,
+  "drawShare": 0,
+  "firstArmyShare": 0.51,
+  "reasons": {
+   "contract": 100
+  },
+  "plies": {
+   "median": 8,
+   "p90": 11
+  },
+  "firstCapture": 3,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 29
+ },
+ {
+  "tag": null,
+  "pair": "rnb2p/rnb2p",
+  "games": 100,
+  "need": 2,
+  "layout": "near",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 18,
+  "black": 82,
+  "draw": 0,
+  "whiteShare": 0.18,
+  "drawShare": 0,
+  "firstArmyShare": null,
+  "reasons": {
+   "contract": 100
+  },
+  "plies": {
+   "median": 8,
+   "p90": 11
+  },
+  "firstCapture": 3,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 30
+ },
+ {
+  "tag": null,
+  "pair": "q4p/rr3p",
+  "games": 100,
+  "need": 2,
+  "layout": "near",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 64,
+  "black": 36,
+  "draw": 0,
+  "whiteShare": 0.64,
+  "drawShare": 0,
+  "firstArmyShare": 0.14,
+  "reasons": {
+   "contract": 100
+  },
+  "plies": {
+   "median": 5,
+   "p90": 18
+  },
+  "firstCapture": 1,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 31
+ },
+ {
+  "tag": null,
+  "pair": "rnb2p/rnn2p",
+  "games": 100,
+  "need": 2,
+  "layout": "near",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 41,
+  "black": 59,
+  "draw": 0,
+  "whiteShare": 0.41,
+  "drawShare": 0,
+  "firstArmyShare": 0.43,
+  "reasons": {
+   "contract": 100
+  },
+  "plies": {
+   "median": 10,
+   "p90": 14
+  },
+  "firstCapture": 5,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 35
+ },
+ {
+  "tag": null,
+  "pair": "rnn2p/rbb2p",
+  "games": 100,
+  "need": 2,
+  "layout": "near",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 50,
+  "black": 50,
+  "draw": 0,
+  "whiteShare": 0.5,
+  "drawShare": 0,
+  "firstArmyShare": 0.58,
+  "reasons": {
+   "contract": 100
+  },
+  "plies": {
+   "median": 8,
+   "p90": 12
+  },
+  "firstCapture": 4,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 34
+ },
+ {
+  "tag": null,
+  "pair": "rr3p/rr3p",
+  "games": 100,
+  "need": 2,
+  "layout": "near",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 34,
+  "black": 47,
+  "draw": 19,
+  "whiteShare": 0.42,
+  "drawShare": 0.19,
+  "firstArmyShare": null,
+  "reasons": {
+   "limit": 19,
+   "contract": 81
+  },
+  "plies": {
+   "median": 11,
+   "p90": 48
+  },
+  "firstCapture": 3,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 46
+ },
+ {
+  "tag": null,
+  "pair": "q4p/rnb2p",
+  "games": 100,
+  "need": 2,
+  "layout": "near",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 18,
+  "black": 82,
+  "draw": 0,
+  "whiteShare": 0.18,
+  "drawShare": 0,
+  "firstArmyShare": 0.46,
+  "reasons": {
+   "contract": 100
+  },
+  "plies": {
+   "median": 9,
+   "p90": 17
+  },
+  "firstCapture": 6,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 51
+ },
+ {
+  "tag": null,
+  "pair": "nnbbp/rnn2p",
+  "games": 100,
+  "need": 2,
+  "layout": "near",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 50,
+  "black": 50,
+  "draw": 0,
+  "whiteShare": 0.5,
+  "drawShare": 0,
+  "firstArmyShare": 0.98,
+  "reasons": {
+   "contract": 100
+  },
+  "plies": {
+   "median": 9,
+   "p90": 11
+  },
+  "firstCapture": 7,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 51
+ },
+ {
+  "tag": null,
+  "pair": "rnb2p/rr3p",
+  "games": 100,
+  "need": 2,
+  "layout": "near",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 62,
+  "black": 38,
+  "draw": 0,
+  "whiteShare": 0.62,
+  "drawShare": 0,
+  "firstArmyShare": 0.86,
+  "reasons": {
+   "contract": 99,
+   "checkmate": 1
+  },
+  "plies": {
+   "median": 10,
+   "p90": 16
+  },
+  "firstCapture": 7,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 52
+ },
+ {
+  "tag": null,
+  "pair": "q4p/rbb2p",
+  "games": 100,
+  "need": 2,
+  "layout": "near",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 61,
+  "black": 39,
+  "draw": 0,
+  "whiteShare": 0.61,
+  "drawShare": 0,
+  "firstArmyShare": 0.35,
+  "reasons": {
+   "contract": 100
+  },
+  "plies": {
+   "median": 11,
+   "p90": 18
+  },
+  "firstCapture": 7,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 53
+ },
+ {
+  "tag": null,
+  "pair": "rr3p/rnn2p",
+  "games": 100,
+  "need": 2,
+  "layout": "near",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 48,
+  "black": 52,
+  "draw": 0,
+  "whiteShare": 0.48,
+  "drawShare": 0,
+  "firstArmyShare": 0.08,
+  "reasons": {
+   "contract": 100
+  },
+  "plies": {
+   "median": 9,
+   "p90": 18
+  },
+  "firstCapture": 7,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 57
+ },
+ {
+  "tag": null,
+  "pair": "rr3p/rbb2p",
+  "games": 100,
+  "need": 2,
+  "layout": "near",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 65,
+  "black": 35,
+  "draw": 0,
+  "whiteShare": 0.65,
+  "drawShare": 0,
+  "firstArmyShare": 0.39,
+  "reasons": {
+   "contract": 100
+  },
+  "plies": {
+   "median": 11,
+   "p90": 19
+  },
+  "firstCapture": 8,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 59
+ },
+ {
+  "tag": null,
+  "pair": "rnn2p/rnn2p",
+  "games": 100,
+  "need": 2,
+  "layout": "near",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 55,
+  "black": 45,
+  "draw": 0,
+  "whiteShare": 0.55,
+  "drawShare": 0,
+  "firstArmyShare": null,
+  "reasons": {
+   "contract": 100
+  },
+  "plies": {
+   "median": 12,
+   "p90": 18
+  },
+  "firstCapture": 8,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 61
+ },
+ {
+  "tag": null,
+  "pair": "q4p/rnn2p",
+  "games": 100,
+  "need": 2,
+  "layout": "near",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 58,
+  "black": 42,
+  "draw": 0,
+  "whiteShare": 0.58,
+  "drawShare": 0,
+  "firstArmyShare": 0.4,
+  "reasons": {
+   "contract": 100
+  },
+  "plies": {
+   "median": 13,
+   "p90": 24
+  },
+  "firstCapture": 10,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 64
+ },
+ {
+  "tag": null,
+  "pair": "nnbbp/rr3p",
+  "games": 100,
+  "need": 2,
+  "layout": "near",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 55,
+  "black": 45,
+  "draw": 0,
+  "whiteShare": 0.55,
+  "drawShare": 0,
+  "firstArmyShare": 0.91,
+  "reasons": {
+   "contract": 100
+  },
+  "plies": {
+   "median": 10,
+   "p90": 15
+  },
+  "firstCapture": 7,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 64
+ },
+ {
+  "tag": null,
+  "pair": "rnb2p/nnbbp",
+  "games": 100,
+  "need": 2,
+  "layout": "near",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 49,
+  "black": 51,
+  "draw": 0,
+  "whiteShare": 0.49,
+  "drawShare": 0,
+  "firstArmyShare": 0.15,
+  "reasons": {
+   "contract": 100
+  },
+  "plies": {
+   "median": 12,
+   "p90": 16
+  },
+  "firstCapture": 8,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 65
+ },
+ {
+  "tag": null,
+  "pair": "rbb2p/rbb2p",
+  "games": 100,
+  "need": 2,
+  "layout": "near",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 55,
+  "black": 45,
+  "draw": 0,
+  "whiteShare": 0.55,
+  "drawShare": 0,
+  "firstArmyShare": null,
+  "reasons": {
+   "contract": 100
+  },
+  "plies": {
+   "median": 8,
+   "p90": 16
+  },
+  "firstCapture": 5,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 40
+ },
+ {
+  "tag": null,
+  "pair": "nnbbp/rbb2p",
+  "games": 100,
+  "need": 2,
+  "layout": "near",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 45,
+  "black": 55,
+  "draw": 0,
+  "whiteShare": 0.45,
+  "drawShare": 0,
+  "firstArmyShare": 0.75,
+  "reasons": {
+   "contract": 100
+  },
+  "plies": {
+   "median": 13,
+   "p90": 17
+  },
+  "firstCapture": 10,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 71
+ },
+ {
+  "tag": null,
+  "pair": "q4p/nnbbp",
+  "games": 100,
+  "need": 2,
+  "layout": "near",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 54,
+  "black": 46,
+  "draw": 0,
+  "whiteShare": 0.54,
+  "drawShare": 0,
+  "firstArmyShare": 0.3,
+  "reasons": {
+   "contract": 100
+  },
+  "plies": {
+   "median": 13,
+   "p90": 17
+  },
+  "firstCapture": 10,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 73
+ },
+ {
+  "tag": null,
+  "pair": "q4p/q4p",
+  "games": 100,
+  "need": 2,
+  "layout": "near",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 58,
+  "black": 23,
+  "draw": 19,
+  "whiteShare": 0.716,
+  "drawShare": 0.19,
+  "firstArmyShare": null,
+  "reasons": {
+   "limit": 24,
+   "contract": 74,
+   "checkmate": 2
+  },
+  "plies": {
+   "median": 9,
+   "p90": 48
+  },
+  "firstCapture": 7,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 87
+ },
+ {
+  "tag": null,
+  "pair": "nnbbp/nnbbp",
+  "games": 100,
+  "need": 2,
+  "layout": "near",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 58,
+  "black": 42,
+  "draw": 0,
+  "whiteShare": 0.58,
+  "drawShare": 0,
+  "firstArmyShare": null,
+  "reasons": {
+   "contract": 100
+  },
+  "plies": {
+   "median": 13,
+   "p90": 19
+  },
+  "firstCapture": 8,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 97
+ },
+ {
+  "tag": null,
+  "pair": "rnb2p/rnb2p",
+  "games": 100,
+  "need": 3,
+  "layout": "near",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 57,
+  "black": 43,
+  "draw": 0,
+  "whiteShare": 0.57,
+  "drawShare": 0,
+  "firstArmyShare": null,
+  "reasons": {
+   "contract": 99,
+   "limit": 1
+  },
+  "plies": {
+   "median": 17,
+   "p90": 28
+  },
+  "firstCapture": 3,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 69
+ },
+ {
+  "tag": null,
+  "pair": "rnb2p/rbb2p",
+  "games": 100,
+  "need": 3,
+  "layout": "near",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 48,
+  "black": 49,
+  "draw": 3,
+  "whiteShare": 0.495,
+  "drawShare": 0.03,
+  "firstArmyShare": 0.701,
+  "reasons": {
+   "contract": 97,
+   "limit": 3
+  },
+  "plies": {
+   "median": 17,
+   "p90": 26
+  },
+  "firstCapture": 3,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 65
+ },
+ {
+  "tag": null,
+  "pair": "rnb2p/rnn2p",
+  "games": 100,
+  "need": 3,
+  "layout": "near",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 46,
+  "black": 54,
+  "draw": 0,
+  "whiteShare": 0.46,
+  "drawShare": 0,
+  "firstArmyShare": 0.58,
+  "reasons": {
+   "contract": 99,
+   "limit": 1
+  },
+  "plies": {
+   "median": 15,
+   "p90": 26
+  },
+  "firstCapture": 5,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 76
+ },
+ {
+  "tag": null,
+  "pair": "rr3p/rr3p",
+  "games": 100,
+  "need": 3,
+  "layout": "near",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 21,
+  "black": 39,
+  "draw": 40,
+  "whiteShare": 0.35,
+  "drawShare": 0.4,
+  "firstArmyShare": null,
+  "reasons": {
+   "contract": 55,
+   "limit": 45
+  },
+  "plies": {
+   "median": 40,
+   "p90": 48
+  },
+  "firstCapture": 3,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 69
+ },
+ {
+  "tag": null,
+  "pair": "q4p/rr3p",
+  "games": 100,
+  "need": 3,
+  "layout": "near",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 66,
+  "black": 32,
+  "draw": 2,
+  "whiteShare": 0.673,
+  "drawShare": 0.02,
+  "firstArmyShare": 0.398,
+  "reasons": {
+   "contract": 92,
+   "limit": 5,
+   "checkmate": 3
+  },
+  "plies": {
+   "median": 19,
+   "p90": 42
+  },
+  "firstCapture": 1,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 107
+ },
+ {
+  "tag": null,
+  "pair": "q4p/rnb2p",
+  "games": 100,
+  "need": 3,
+  "layout": "near",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 36,
+  "black": 59,
+  "draw": 5,
+  "whiteShare": 0.379,
+  "drawShare": 0.05,
+  "firstArmyShare": 0.674,
+  "reasons": {
+   "contract": 92,
+   "limit": 7,
+   "checkmate": 1
+  },
+  "plies": {
+   "median": 22,
+   "p90": 44
+  },
+  "firstCapture": 9,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 117
+ },
+ {
+  "tag": null,
+  "pair": "rnb2p/rr3p",
+  "games": 100,
+  "need": 3,
+  "layout": "near",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 60,
+  "black": 36,
+  "draw": 4,
+  "whiteShare": 0.625,
+  "drawShare": 0.04,
+  "firstArmyShare": 0.792,
+  "reasons": {
+   "contract": 95,
+   "limit": 5
+  },
+  "plies": {
+   "median": 16,
+   "p90": 31
+  },
+  "firstCapture": 8,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 99
+ },
+ {
+  "tag": null,
+  "pair": "q4p/nnbbp",
+  "games": 100,
+  "need": 3,
+  "layout": "near",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 45,
+  "black": 54,
+  "draw": 1,
+  "whiteShare": 0.455,
+  "drawShare": 0.01,
+  "firstArmyShare": 0.455,
+  "reasons": {
+   "contract": 97,
+   "limit": 3
+  },
+  "plies": {
+   "median": 22,
+   "p90": 32
+  },
+  "firstCapture": 12,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 117
+ },
+ {
+  "tag": null,
+  "pair": "q4p/q4p",
+  "games": 100,
+  "need": 3,
+  "layout": "near",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 31,
+  "black": 48,
+  "draw": 21,
+  "whiteShare": 0.392,
+  "drawShare": 0.21,
+  "firstArmyShare": null,
+  "reasons": {
+   "limit": 44,
+   "contract": 55,
+   "checkmate": 1
+  },
+  "plies": {
+   "median": 43,
+   "p90": 48
+  },
+  "firstCapture": 14,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 123
+ },
+ {
+  "tag": null,
+  "pair": "nnbbp/rnn2p",
+  "games": 100,
+  "need": 3,
+  "layout": "near",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 59,
+  "black": 39,
+  "draw": 2,
+  "whiteShare": 0.602,
+  "drawShare": 0.02,
+  "firstArmyShare": 0.827,
+  "reasons": {
+   "contract": 97,
+   "checkmate": 1,
+   "limit": 2
+  },
+  "plies": {
+   "median": 16,
+   "p90": 29
+  },
+  "firstCapture": 5,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 91
+ },
+ {
+  "tag": null,
+  "pair": "q4p/rnb2p",
+  "games": 100,
+  "need": 2,
+  "layout": "far",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 49,
+  "black": 51,
+  "draw": 0,
+  "whiteShare": 0.49,
+  "drawShare": 0,
+  "firstArmyShare": 0.89,
+  "reasons": {
+   "contract": 100
+  },
+  "plies": {
+   "median": 10,
+   "p90": 18
+  },
+  "firstCapture": 7,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 36
+ },
+ {
+  "tag": null,
+  "pair": "rnn2p/rbb2p",
+  "games": 100,
+  "need": 3,
+  "layout": "near",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 41,
+  "black": 58,
+  "draw": 1,
+  "whiteShare": 0.414,
+  "drawShare": 0.01,
+  "firstArmyShare": 0.505,
+  "reasons": {
+   "contract": 97,
+   "limit": 3
+  },
+  "plies": {
+   "median": 17,
+   "p90": 29
+  },
+  "firstCapture": 5,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 77
+ },
+ {
+  "tag": null,
+  "pair": "rr3p/rbb2p",
+  "games": 100,
+  "need": 3,
+  "layout": "near",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 59,
+  "black": 37,
+  "draw": 4,
+  "whiteShare": 0.615,
+  "drawShare": 0.04,
+  "firstArmyShare": 0.25,
+  "reasons": {
+   "contract": 95,
+   "limit": 5
+  },
+  "plies": {
+   "median": 17,
+   "p90": 41
+  },
+  "firstCapture": 8,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 104
+ },
+ {
+  "tag": null,
+  "pair": "nnbbp/rr3p",
+  "games": 100,
+  "need": 3,
+  "layout": "near",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 53,
+  "black": 46,
+  "draw": 1,
+  "whiteShare": 0.535,
+  "drawShare": 0.01,
+  "firstArmyShare": 0.889,
+  "reasons": {
+   "contract": 98,
+   "limit": 2
+  },
+  "plies": {
+   "median": 16,
+   "p90": 27
+  },
+  "firstCapture": 9,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 118
+ },
+ {
+  "tag": null,
+  "pair": "rr3p/rnn2p",
+  "games": 100,
+  "need": 3,
+  "layout": "near",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 51,
+  "black": 49,
+  "draw": 0,
+  "whiteShare": 0.51,
+  "drawShare": 0,
+  "firstArmyShare": 0.19,
+  "reasons": {
+   "contract": 97,
+   "limit": 2,
+   "checkmate": 1
+  },
+  "plies": {
+   "median": 18,
+   "p90": 29
+  },
+  "firstCapture": 9,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 111
+ },
+ {
+  "tag": null,
+  "pair": "rnb2p/rnb2p",
+  "games": 100,
+  "need": 2,
+  "layout": "far",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 41,
+  "black": 59,
+  "draw": 0,
+  "whiteShare": 0.41,
+  "drawShare": 0,
+  "firstArmyShare": null,
+  "reasons": {
+   "contract": 100
+  },
+  "plies": {
+   "median": 8,
+   "p90": 14
+  },
+  "firstCapture": 5,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 32
+ },
+ {
+  "tag": null,
+  "pair": "q4p/rbb2p",
+  "games": 100,
+  "need": 3,
+  "layout": "near",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 42,
+  "black": 55,
+  "draw": 3,
+  "whiteShare": 0.433,
+  "drawShare": 0.03,
+  "firstArmyShare": 0.515,
+  "reasons": {
+   "contract": 91,
+   "limit": 8,
+   "checkmate": 1
+  },
+  "plies": {
+   "median": 24,
+   "p90": 42
+  },
+  "firstCapture": 14,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 142
+ },
+ {
+  "tag": null,
+  "pair": "q4p/rbb2p",
+  "games": 100,
+  "need": 2,
+  "layout": "far",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 53,
+  "black": 47,
+  "draw": 0,
+  "whiteShare": 0.53,
+  "drawShare": 0,
+  "firstArmyShare": 0.81,
+  "reasons": {
+   "contract": 100
+  },
+  "plies": {
+   "median": 11,
+   "p90": 18
+  },
+  "firstCapture": 7,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 40
+ },
+ {
+  "tag": null,
+  "pair": "q4p/rnn2p",
+  "games": 100,
+  "need": 2,
+  "layout": "far",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 49,
+  "black": 51,
+  "draw": 0,
+  "whiteShare": 0.49,
+  "drawShare": 0,
+  "firstArmyShare": 0.73,
+  "reasons": {
+   "contract": 100
+  },
+  "plies": {
+   "median": 10,
+   "p90": 23
+  },
+  "firstCapture": 8,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 47
+ },
+ {
+  "tag": null,
+  "pair": "q4p/rnn2p",
+  "games": 100,
+  "need": 3,
+  "layout": "near",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 40,
+  "black": 57,
+  "draw": 3,
+  "whiteShare": 0.412,
+  "drawShare": 0.03,
+  "firstArmyShare": 0.526,
+  "reasons": {
+   "contract": 91,
+   "limit": 9
+  },
+  "plies": {
+   "median": 24,
+   "p90": 41
+  },
+  "firstCapture": 13,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 152
+ },
+ {
+  "tag": null,
+  "pair": "q4p/rr3p",
+  "games": 100,
+  "need": 2,
+  "layout": "far",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 52,
+  "black": 47,
+  "draw": 1,
+  "whiteShare": 0.525,
+  "drawShare": 0.01,
+  "firstArmyShare": 0.778,
+  "reasons": {
+   "contract": 94,
+   "checkmate": 5,
+   "limit": 1
+  },
+  "plies": {
+   "median": 10,
+   "p90": 30
+  },
+  "firstCapture": 8,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 56
+ },
+ {
+  "tag": null,
+  "pair": "rnb2p/rr3p",
+  "games": 100,
+  "need": 2,
+  "layout": "far",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 35,
+  "black": 65,
+  "draw": 0,
+  "whiteShare": 0.35,
+  "drawShare": 0,
+  "firstArmyShare": 0.67,
+  "reasons": {
+   "contract": 99,
+   "checkmate": 1
+  },
+  "plies": {
+   "median": 10,
+   "p90": 22
+  },
+  "firstCapture": 7,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 47
+ },
+ {
+  "tag": null,
+  "pair": "rnb2p/rnn2p",
+  "games": 100,
+  "need": 2,
+  "layout": "far",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 36,
+  "black": 64,
+  "draw": 0,
+  "whiteShare": 0.36,
+  "drawShare": 0,
+  "firstArmyShare": 0.6,
+  "reasons": {
+   "contract": 100
+  },
+  "plies": {
+   "median": 9,
+   "p90": 16
+  },
+  "firstCapture": 7,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 36
+ },
+ {
+  "tag": null,
+  "pair": "rbb2p/rbb2p",
+  "games": 100,
+  "need": 3,
+  "layout": "near",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 36,
+  "black": 39,
+  "draw": 25,
+  "whiteShare": 0.48,
+  "drawShare": 0.25,
+  "firstArmyShare": null,
+  "reasons": {
+   "contract": 74,
+   "limit": 26
+  },
+  "plies": {
+   "median": 17,
+   "p90": 48
+  },
+  "firstCapture": 5,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 88
+ },
+ {
+  "tag": null,
+  "pair": "q4p/nnbbp",
+  "games": 100,
+  "need": 2,
+  "layout": "far",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 62,
+  "black": 38,
+  "draw": 0,
+  "whiteShare": 0.62,
+  "drawShare": 0,
+  "firstArmyShare": 0.5,
+  "reasons": {
+   "contract": 100
+  },
+  "plies": {
+   "median": 12,
+   "p90": 22
+  },
+  "firstCapture": 9,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 70
+ },
+ {
+  "tag": null,
+  "pair": "q4p/q4p",
+  "games": 100,
+  "need": 2,
+  "layout": "far",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 18,
+  "black": 60,
+  "draw": 22,
+  "whiteShare": 0.231,
+  "drawShare": 0.22,
+  "firstArmyShare": null,
+  "reasons": {
+   "contract": 71,
+   "limit": 29
+  },
+  "plies": {
+   "median": 17,
+   "p90": 48
+  },
+  "firstCapture": 12,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 85
+ },
+ {
+  "tag": null,
+  "pair": "nnbbp/rbb2p",
+  "games": 100,
+  "need": 3,
+  "layout": "near",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 47,
+  "black": 52,
+  "draw": 1,
+  "whiteShare": 0.475,
+  "drawShare": 0.01,
+  "firstArmyShare": 0.626,
+  "reasons": {
+   "contract": 94,
+   "limit": 4,
+   "checkmate": 2
+  },
+  "plies": {
+   "median": 19,
+   "p90": 36
+  },
+  "firstCapture": 11,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 147
+ },
+ {
+  "tag": null,
+  "pair": "rnb2p/nnbbp",
+  "games": 100,
+  "need": 3,
+  "layout": "near",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 59,
+  "black": 40,
+  "draw": 1,
+  "whiteShare": 0.596,
+  "drawShare": 0.01,
+  "firstArmyShare": 0.182,
+  "reasons": {
+   "contract": 96,
+   "limit": 3,
+   "checkmate": 1
+  },
+  "plies": {
+   "median": 19,
+   "p90": 29
+  },
+  "firstCapture": 9,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 160
+ },
+ {
+  "tag": null,
+  "pair": "rnb2p/nnbbp",
+  "games": 100,
+  "need": 2,
+  "layout": "far",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 47,
+  "black": 53,
+  "draw": 0,
+  "whiteShare": 0.47,
+  "drawShare": 0,
+  "firstArmyShare": 0.09,
+  "reasons": {
+   "contract": 99,
+   "checkmate": 1
+  },
+  "plies": {
+   "median": 11,
+   "p90": 19
+  },
+  "firstCapture": 8,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 62
+ },
+ {
+  "tag": null,
+  "pair": "rnn2p/rnn2p",
+  "games": 100,
+  "need": 3,
+  "layout": "near",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 66,
+  "black": 32,
+  "draw": 2,
+  "whiteShare": 0.673,
+  "drawShare": 0.02,
+  "firstArmyShare": null,
+  "reasons": {
+   "contract": 98,
+   "limit": 2
+  },
+  "plies": {
+   "median": 19,
+   "p90": 33
+  },
+  "firstCapture": 9,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 129
+ },
+ {
+  "tag": null,
+  "pair": "rnb2p/rbb2p",
+  "games": 100,
+  "need": 2,
+  "layout": "far",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 37,
+  "black": 63,
+  "draw": 0,
+  "whiteShare": 0.37,
+  "drawShare": 0,
+  "firstArmyShare": 0.49,
+  "reasons": {
+   "contract": 100
+  },
+  "plies": {
+   "median": 9,
+   "p90": 16
+  },
+  "firstCapture": 7,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 42
+ },
+ {
+  "tag": null,
+  "pair": "nnbbp/nnbbp",
+  "games": 100,
+  "need": 3,
+  "layout": "near",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 34,
+  "black": 66,
+  "draw": 0,
+  "whiteShare": 0.34,
+  "drawShare": 0,
+  "firstArmyShare": null,
+  "reasons": {
+   "contract": 100
+  },
+  "plies": {
+   "median": 19,
+   "p90": 27
+  },
+  "firstCapture": 8,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 163
+ },
+ {
+  "tag": null,
+  "pair": "rr3p/rnn2p",
+  "games": 100,
+  "need": 2,
+  "layout": "far",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 35,
+  "black": 65,
+  "draw": 0,
+  "whiteShare": 0.35,
+  "drawShare": 0,
+  "firstArmyShare": 0.25,
+  "reasons": {
+   "contract": 98,
+   "checkmate": 2
+  },
+  "plies": {
+   "median": 11,
+   "p90": 17
+  },
+  "firstCapture": 8,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 41
+ },
+ {
+  "tag": null,
+  "pair": "nnbbp/rnn2p",
+  "games": 100,
+  "need": 2,
+  "layout": "far",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 46,
+  "black": 54,
+  "draw": 0,
+  "whiteShare": 0.46,
+  "drawShare": 0,
+  "firstArmyShare": 0.9,
+  "reasons": {
+   "contract": 100
+  },
+  "plies": {
+   "median": 11,
+   "p90": 14
+  },
+  "firstCapture": 8,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 57
+ },
+ {
+  "tag": null,
+  "pair": "rnn2p/rbb2p",
+  "games": 100,
+  "need": 2,
+  "layout": "far",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 27,
+  "black": 73,
+  "draw": 0,
+  "whiteShare": 0.27,
+  "drawShare": 0,
+  "firstArmyShare": 0.35,
+  "reasons": {
+   "contract": 100
+  },
+  "plies": {
+   "median": 12,
+   "p90": 18
+  },
+  "firstCapture": 8,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 43
+ },
+ {
+  "tag": null,
+  "pair": "rnn2p/rnn2p",
+  "games": 100,
+  "need": 2,
+  "layout": "far",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 48,
+  "black": 52,
+  "draw": 0,
+  "whiteShare": 0.48,
+  "drawShare": 0,
+  "firstArmyShare": null,
+  "reasons": {
+   "contract": 100
+  },
+  "plies": {
+   "median": 12,
+   "p90": 18
+  },
+  "firstCapture": 8,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 43
+ },
+ {
+  "tag": null,
+  "pair": "nnbbp/rbb2p",
+  "games": 100,
+  "need": 2,
+  "layout": "far",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 48,
+  "black": 52,
+  "draw": 0,
+  "whiteShare": 0.48,
+  "drawShare": 0,
+  "firstArmyShare": 0.78,
+  "reasons": {
+   "contract": 99,
+   "checkmate": 1
+  },
+  "plies": {
+   "median": 12,
+   "p90": 18
+  },
+  "firstCapture": 8,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 58
+ },
+ {
+  "tag": null,
+  "pair": "rr3p/rbb2p",
+  "games": 100,
+  "need": 2,
+  "layout": "far",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 53,
+  "black": 46,
+  "draw": 1,
+  "whiteShare": 0.535,
+  "drawShare": 0.01,
+  "firstArmyShare": 0.192,
+  "reasons": {
+   "contract": 98,
+   "limit": 1,
+   "checkmate": 1
+  },
+  "plies": {
+   "median": 12,
+   "p90": 18
+  },
+  "firstCapture": 9,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 52
+ },
+ {
+  "tag": null,
+  "pair": "nnbbp/rr3p",
+  "games": 100,
+  "need": 2,
+  "layout": "far",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 50,
+  "black": 50,
+  "draw": 0,
+  "whiteShare": 0.5,
+  "drawShare": 0,
+  "firstArmyShare": 0.9,
+  "reasons": {
+   "contract": 100
+  },
+  "plies": {
+   "median": 11,
+   "p90": 19
+  },
+  "firstCapture": 9,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 70
+ },
+ {
+  "tag": null,
+  "pair": "rbb2p/rbb2p",
+  "games": 100,
+  "need": 2,
+  "layout": "far",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 64,
+  "black": 36,
+  "draw": 0,
+  "whiteShare": 0.64,
+  "drawShare": 0,
+  "firstArmyShare": null,
+  "reasons": {
+   "contract": 100
+  },
+  "plies": {
+   "median": 11,
+   "p90": 18
+  },
+  "firstCapture": 8,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 49
+ },
+ {
+  "tag": null,
+  "pair": "rr3p/rr3p",
+  "games": 100,
+  "need": 2,
+  "layout": "far",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 26,
+  "black": 30,
+  "draw": 44,
+  "whiteShare": 0.464,
+  "drawShare": 0.44,
+  "firstArmyShare": null,
+  "reasons": {
+   "contract": 56,
+   "limit": 44
+  },
+  "plies": {
+   "median": 44,
+   "p90": 48
+  },
+  "firstCapture": 3,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 74
+ },
+ {
+  "tag": null,
+  "pair": "nnbbp/nnbbp",
+  "games": 100,
+  "need": 2,
+  "layout": "far",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 40,
+  "black": 60,
+  "draw": 0,
+  "whiteShare": 0.4,
+  "drawShare": 0,
+  "firstArmyShare": null,
+  "reasons": {
+   "contract": 100
+  },
+  "plies": {
+   "median": 11,
+   "p90": 19
+  },
+  "firstCapture": 9,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 93
+ },
+ {
+  "tag": null,
+  "pair": "q4p/rnb2p",
+  "games": 100,
+  "need": 3,
+  "layout": "far",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 58,
+  "black": 41,
+  "draw": 1,
+  "whiteShare": 0.586,
+  "drawShare": 0.01,
+  "firstArmyShare": 0.899,
+  "reasons": {
+   "contract": 99,
+   "limit": 1
+  },
+  "plies": {
+   "median": 17,
+   "p90": 32
+  },
+  "firstCapture": 9,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 70
+ },
+ {
+  "tag": null,
+  "pair": "q4p/rr3p",
+  "games": 100,
+  "need": 3,
+  "layout": "far",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 43,
+  "black": 53,
+  "draw": 4,
+  "whiteShare": 0.448,
+  "drawShare": 0.04,
+  "firstArmyShare": 0.771,
+  "reasons": {
+   "checkmate": 7,
+   "contract": 86,
+   "limit": 7
+  },
+  "plies": {
+   "median": 20,
+   "p90": 45
+  },
+  "firstCapture": 9,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 93
+ },
+ {
+  "tag": null,
+  "pair": "q4p/q4p",
+  "games": 100,
+  "need": 3,
+  "layout": "far",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 19,
+  "black": 49,
+  "draw": 32,
+  "whiteShare": 0.279,
+  "drawShare": 0.32,
+  "firstArmyShare": null,
+  "reasons": {
+   "contract": 60,
+   "limit": 40
+  },
+  "plies": {
+   "median": 33,
+   "p90": 48
+  },
+  "firstCapture": 8,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 101
+ },
+ {
+  "tag": null,
+  "pair": "rnb2p/rr3p",
+  "games": 100,
+  "need": 3,
+  "layout": "far",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 46,
+  "black": 50,
+  "draw": 4,
+  "whiteShare": 0.479,
+  "drawShare": 0.04,
+  "firstArmyShare": 0.698,
+  "reasons": {
+   "contract": 91,
+   "limit": 8,
+   "checkmate": 1
+  },
+  "plies": {
+   "median": 19,
+   "p90": 42
+  },
+  "firstCapture": 8,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 93
+ },
+ {
+  "tag": null,
+  "pair": "rnb2p/rnn2p",
+  "games": 100,
+  "need": 3,
+  "layout": "far",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 43,
+  "black": 57,
+  "draw": 0,
+  "whiteShare": 0.43,
+  "drawShare": 0,
+  "firstArmyShare": 0.23,
+  "reasons": {
+   "contract": 100
+  },
+  "plies": {
+   "median": 16,
+   "p90": 30
+  },
+  "firstCapture": 8,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 90
+ },
+ {
+  "tag": null,
+  "pair": "q4p/rbb2p",
+  "games": 100,
+  "need": 3,
+  "layout": "far",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 55,
+  "black": 40,
+  "draw": 5,
+  "whiteShare": 0.579,
+  "drawShare": 0.05,
+  "firstArmyShare": 0.779,
+  "reasons": {
+   "contract": 87,
+   "limit": 13
+  },
+  "plies": {
+   "median": 22,
+   "p90": 48
+  },
+  "firstCapture": 7,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 103
+ },
+ {
+  "tag": null,
+  "pair": "rr3p/rr3p",
+  "games": 100,
+  "need": 3,
+  "layout": "far",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 11,
+  "black": 54,
+  "draw": 35,
+  "whiteShare": 0.169,
+  "drawShare": 0.35,
+  "firstArmyShare": null,
+  "reasons": {
+   "limit": 38,
+   "contract": 62
+  },
+  "plies": {
+   "median": 25,
+   "p90": 48
+  },
+  "firstCapture": 3,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 79
+ },
+ {
+  "tag": null,
+  "pair": "rnn2p/rnn2p",
+  "games": 100,
+  "need": 3,
+  "layout": "far",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 41,
+  "black": 59,
+  "draw": 0,
+  "whiteShare": 0.41,
+  "drawShare": 0,
+  "firstArmyShare": null,
+  "reasons": {
+   "contract": 100
+  },
+  "plies": {
+   "median": 16,
+   "p90": 24
+  },
+  "firstCapture": 7,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 65
+ },
+ {
+  "tag": null,
+  "pair": "rnb2p/rnb2p",
+  "games": 100,
+  "need": 3,
+  "layout": "far",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 46,
+  "black": 51,
+  "draw": 3,
+  "whiteShare": 0.474,
+  "drawShare": 0.03,
+  "firstArmyShare": null,
+  "reasons": {
+   "contract": 96,
+   "limit": 4
+  },
+  "plies": {
+   "median": 22,
+   "p90": 35
+  },
+  "firstCapture": 11,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 118
+ },
+ {
+  "tag": null,
+  "pair": "nnbbp/rnn2p",
+  "games": 100,
+  "need": 3,
+  "layout": "far",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 46,
+  "black": 54,
+  "draw": 0,
+  "whiteShare": 0.46,
+  "drawShare": 0,
+  "firstArmyShare": 0.86,
+  "reasons": {
+   "contract": 100
+  },
+  "plies": {
+   "median": 16,
+   "p90": 24
+  },
+  "firstCapture": 11,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 94
+ },
+ {
+  "tag": null,
+  "pair": "rnb2p/rbb2p",
+  "games": 100,
+  "need": 3,
+  "layout": "far",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 38,
+  "black": 55,
+  "draw": 7,
+  "whiteShare": 0.409,
+  "drawShare": 0.07,
+  "firstArmyShare": 0.516,
+  "reasons": {
+   "contract": 92,
+   "limit": 7,
+   "checkmate": 1
+  },
+  "plies": {
+   "median": 21,
+   "p90": 43
+  },
+  "firstCapture": 9,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 108
+ },
+ {
+  "tag": null,
+  "pair": "q4p/rnn2p",
+  "games": 100,
+  "need": 3,
+  "layout": "far",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 44,
+  "black": 53,
+  "draw": 3,
+  "whiteShare": 0.454,
+  "drawShare": 0.03,
+  "firstArmyShare": 0.742,
+  "reasons": {
+   "contract": 90,
+   "limit": 8,
+   "checkmate": 2
+  },
+  "plies": {
+   "median": 25,
+   "p90": 45
+  },
+  "firstCapture": 12,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 132
+ },
+ {
+  "tag": null,
+  "pair": "rnb2p/nnbbp",
+  "games": 100,
+  "need": 3,
+  "layout": "far",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 49,
+  "black": 50,
+  "draw": 1,
+  "whiteShare": 0.495,
+  "drawShare": 0.01,
+  "firstArmyShare": 0.222,
+  "reasons": {
+   "contract": 98,
+   "checkmate": 1,
+   "limit": 1
+  },
+  "plies": {
+   "median": 18,
+   "p90": 27
+  },
+  "firstCapture": 9,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 127
+ },
+ {
+  "tag": null,
+  "pair": "q4p/nnbbp",
+  "games": 100,
+  "need": 3,
+  "layout": "far",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 62,
+  "black": 36,
+  "draw": 2,
+  "whiteShare": 0.633,
+  "drawShare": 0.02,
+  "firstArmyShare": 0.663,
+  "reasons": {
+   "contract": 94,
+   "checkmate": 1,
+   "limit": 5
+  },
+  "plies": {
+   "median": 26,
+   "p90": 42
+  },
+  "firstCapture": 14,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 136
+ },
+ {
+  "tag": null,
+  "pair": "rr3p/rnn2p",
+  "games": 100,
+  "need": 3,
+  "layout": "far",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 35,
+  "black": 63,
+  "draw": 2,
+  "whiteShare": 0.357,
+  "drawShare": 0.02,
+  "firstArmyShare": 0.367,
+  "reasons": {
+   "contract": 92,
+   "limit": 7,
+   "checkmate": 1
+  },
+  "plies": {
+   "median": 22,
+   "p90": 47
+  },
+  "firstCapture": 13,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 100
+ },
+ {
+  "tag": null,
+  "pair": "rr3p/rbb2p",
+  "games": 100,
+  "need": 3,
+  "layout": "far",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 37,
+  "black": 58,
+  "draw": 5,
+  "whiteShare": 0.389,
+  "drawShare": 0.05,
+  "firstArmyShare": 0.379,
+  "reasons": {
+   "limit": 6,
+   "contract": 93,
+   "checkmate": 1
+  },
+  "plies": {
+   "median": 18,
+   "p90": 40
+  },
+  "firstCapture": 8,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 104
+ },
+ {
+  "tag": null,
+  "pair": "rnn2p/rbb2p",
+  "games": 100,
+  "need": 3,
+  "layout": "far",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 44,
+  "black": 56,
+  "draw": 0,
+  "whiteShare": 0.44,
+  "drawShare": 0,
+  "firstArmyShare": 0.42,
+  "reasons": {
+   "contract": 98,
+   "limit": 1,
+   "checkmate": 1
+  },
+  "plies": {
+   "median": 21,
+   "p90": 33
+  },
+  "firstCapture": 9,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 93
+ },
+ {
+  "tag": null,
+  "pair": "rbb2p/rbb2p",
+  "games": 100,
+  "need": 3,
+  "layout": "far",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 30,
+  "black": 67,
+  "draw": 3,
+  "whiteShare": 0.309,
+  "drawShare": 0.03,
+  "firstArmyShare": null,
+  "reasons": {
+   "contract": 95,
+   "limit": 5
+  },
+  "plies": {
+   "median": 20,
+   "p90": 37
+  },
+  "firstCapture": 7,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 93
+ },
+ {
+  "tag": null,
+  "pair": "nnbbp/rbb2p",
+  "games": 100,
+  "need": 3,
+  "layout": "far",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 55,
+  "black": 45,
+  "draw": 0,
+  "whiteShare": 0.55,
+  "drawShare": 0,
+  "firstArmyShare": 0.69,
+  "reasons": {
+   "contract": 97,
+   "checkmate": 1,
+   "limit": 2
+  },
+  "plies": {
+   "median": 21,
+   "p90": 33
+  },
+  "firstCapture": 10,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 130
+ },
+ {
+  "tag": null,
+  "pair": "nnbbp/nnbbp",
+  "games": 100,
+  "need": 3,
+  "layout": "far",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 42,
+  "black": 54,
+  "draw": 4,
+  "whiteShare": 0.438,
+  "drawShare": 0.04,
+  "firstArmyShare": null,
+  "reasons": {
+   "limit": 4,
+   "contract": 96
+  },
+  "plies": {
+   "median": 21,
+   "p90": 31
+  },
+  "firstCapture": 12,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 156
+ },
+ {
+  "tag": null,
+  "pair": "nnbbp/rr3p",
+  "games": 100,
+  "need": 3,
+  "layout": "far",
+  "lever": {
+   "w": "none",
+   "b": "none"
+  },
+  "gauge": 1,
+  "white": 49,
+  "black": 48,
+  "draw": 3,
+  "whiteShare": 0.505,
+  "drawShare": 0.03,
+  "firstArmyShare": 0.711,
+  "reasons": {
+   "contract": 96,
+   "limit": 4
+  },
+  "plies": {
+   "median": 22,
+   "p90": 38
+  },
+  "firstCapture": 15,
+  "chances": {
+   "w": 0,
+   "b": 0
+  },
+  "pulls": {
+   "w": 0,
+   "b": 0
+  },
+  "pullsPerGame": 0,
+  "sec": 158
+ }
+]

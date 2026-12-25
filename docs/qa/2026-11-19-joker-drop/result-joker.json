@@ -1,0 +1,224 @@
+{
+ "url": "http://localhost:3000/",
+ "at": "2026-11-22T12:24:59.486Z",
+ "pass": 12,
+ "total": 12,
+ "rows": [
+  {
+   "item": "desk 조커 낙하",
+   "want": "48반수 뒤 판이 끝나지 않고 가운데 빈 칸에 조커 · 판 위 표시 · HUD 「연장 10」 · 규칙 한 줄 · 드로우콜 100 이하",
+   "got": {
+    "dropped": true,
+    "plies": 48,
+    "hill": {
+     "sq": "e5",
+     "held": null,
+     "winner": null,
+     "left": 20,
+     "mark": true
+    },
+    "gameOver": false,
+    "hud": {
+     "hill": "★ 연장 · 조커 칸 비었음",
+     "hillShown": true,
+     "turns": "연장 10",
+     "hint": "★ 조커 낙하! 빛나는 칸에 말을 올리고 상대 차례를 2번 버티면 승리(왕은 안 돼요)"
+    },
+    "calls": 73
+   },
+   "ok": true
+  },
+  {
+   "item": "desk 조커 칸에 올라선다",
+   "want": "갈 수 있는 말이 있으면 진짜 누르기로 그 칸에 올라간다(없으면 건너뜀)",
+   "got": {
+    "move": "Qe5",
+    "played": "f5e5",
+    "ok": true
+   },
+   "ok": true
+  },
+  {
+   "item": "desk 조커 왕관",
+   "want": "조커 칸을 2번 지켜 승리 · 배너 「조커 왕관」 · 도토리 48(잭팟 2배 + 쌓인 판돈 12) · 판돈은 비워짐",
+   "got": {
+    "won": true,
+    "end": {
+     "gameId": 515151,
+     "set": "j-q",
+     "result": "win",
+     "reason": "hill",
+     "plies": 52,
+     "coins": 48,
+     "jackpot": true,
+     "respun": false,
+     "wager": false,
+     "pot": 12,
+     "carried": 0,
+     "lostPot": 0,
+     "daily": null,
+     "work": 0
+    },
+    "res": {
+     "title": "조커 왕관",
+     "line": "조커 칸을 두 번 지켜 조커 왕관을 썼어요.",
+     "pay": "🏆 쌓인 판돈 +12 포함 · 🎰 잭팟 판 2배 · 🌰 도토리 +48",
+     "pot": 0
+    }
+   },
+   "ok": true
+  },
+  {
+   "item": "desk 판돈 이월",
+   "want": "연장 20반수가 끝나 무승부 · 도토리 0 · 판돈 24 이 쌓임 · 결과 상자에 한 줄",
+   "got": {
+    "drew": true,
+    "end": {
+     "gameId": 515151,
+     "set": "j-q",
+     "result": "draw",
+     "reason": "limit",
+     "plies": 68,
+     "coins": 0,
+     "jackpot": true,
+     "respun": false,
+     "wager": false,
+     "pot": 0,
+     "carried": 24,
+     "lostPot": 0,
+     "daily": null,
+     "work": 0
+    },
+    "res": {
+     "pay": "🌰 판돈 24 — 다음 판을 이기면 다 가져가요",
+     "pot": 24,
+     "plies": 68
+    }
+   },
+   "ok": true
+  },
+  {
+   "item": "desk 다음 판에 알린다",
+   "want": "슬롯머신이 「쌓인 판돈 24」을 말한다",
+   "got": {
+    "waiting": true,
+    "msg": "🌰 쌓인 판돈 24 — 이번 판을 이기면 다 가져가요!"
+   },
+   "ok": true
+  },
+  {
+   "item": "desk 오류 없음",
+   "want": "페이지 예외 0",
+   "got": [],
+   "ok": true
+  },
+  {
+   "item": "phone 조커 낙하",
+   "want": "48반수 뒤 판이 끝나지 않고 가운데 빈 칸에 조커 · 판 위 표시 · HUD 「연장 10」 · 규칙 한 줄 · 드로우콜 100 이하",
+   "got": {
+    "dropped": true,
+    "plies": 48,
+    "hill": {
+     "sq": "d5",
+     "held": null,
+     "winner": null,
+     "left": 20,
+     "mark": true
+    },
+    "gameOver": false,
+    "hud": {
+     "hill": "★ 연장 · 조커 칸 비었음",
+     "hillShown": true,
+     "turns": "연장 10",
+     "hint": "★ 조커 낙하! 빛나는 칸에 말을 올리고 상대 차례를 2번 버티면 승리(왕은 안 돼요)"
+    },
+    "calls": 70
+   },
+   "ok": true
+  },
+  {
+   "item": "phone 조커 칸에 올라선다",
+   "want": "갈 수 있는 말이 있으면 진짜 누르기로 그 칸에 올라간다(없으면 건너뜀)",
+   "got": {
+    "move": "Qd5",
+    "played": "f5d5",
+    "ok": true
+   },
+   "ok": true
+  },
+  {
+   "item": "phone 조커 왕관",
+   "want": "조커 칸을 2번 지켜 승리 · 배너 「조커 왕관」 · 도토리 48(잭팟 2배 + 쌓인 판돈 12) · 판돈은 비워짐",
+   "got": {
+    "won": true,
+    "end": {
+     "gameId": 515151,
+     "set": "j-q",
+     "result": "win",
+     "reason": "hill",
+     "plies": 52,
+     "coins": 48,
+     "jackpot": true,
+     "respun": false,
+     "wager": false,
+     "pot": 12,
+     "carried": 0,
+     "lostPot": 0,
+     "daily": null,
+     "work": 0
+    },
+    "res": {
+     "title": "조커 왕관",
+     "line": "조커 칸을 두 번 지켜 조커 왕관을 썼어요.",
+     "pay": "🏆 쌓인 판돈 +12 포함 · 🎰 잭팟 판 2배 · 🌰 도토리 +48",
+     "pot": 0
+    }
+   },
+   "ok": true
+  },
+  {
+   "item": "phone 판돈 이월",
+   "want": "연장 20반수가 끝나 무승부 · 도토리 0 · 판돈 24 이 쌓임 · 결과 상자에 한 줄",
+   "got": {
+    "drew": true,
+    "end": {
+     "gameId": 515151,
+     "set": "j-q",
+     "result": "draw",
+     "reason": "limit",
+     "plies": 68,
+     "coins": 0,
+     "jackpot": true,
+     "respun": false,
+     "wager": false,
+     "pot": 0,
+     "carried": 24,
+     "lostPot": 0,
+     "daily": null,
+     "work": 0
+    },
+    "res": {
+     "pay": "🌰 판돈 24 — 다음 판을 이기면 다 가져가요",
+     "pot": 24,
+     "plies": 68
+    }
+   },
+   "ok": true
+  },
+  {
+   "item": "phone 다음 판에 알린다",
+   "want": "슬롯머신이 「쌓인 판돈 24」을 말한다",
+   "got": {
+    "waiting": true,
+    "msg": "🌰 쌓인 판돈 24 — 이번 판을 이기면 다 가져가요!"
+   },
+   "ok": true
+  },
+  {
+   "item": "phone 오류 없음",
+   "want": "페이지 예외 0",
+   "got": [],
+   "ok": true
+  }
+ ]
+}

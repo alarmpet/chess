@@ -1,0 +1,41 @@
+{
+  "sizes": {
+    "tiger_w.glb": 1017872,
+    "tiger_b.glb": 1005568
+  },
+  "white": {
+    "clips": {
+      "idle": "Idle",
+      "move": "Walk",
+      "attack": "Attack",
+      "hit": "Hit"
+    },
+    "color": "w",
+    "height": 1.59,
+    "square": [
+      3,
+      7
+    ]
+  },
+  "black": {
+    "clips": {
+      "idle": "Idle",
+      "move": "Walk",
+      "attack": "Attack",
+      "hit": "Hit"
+    },
+    "color": "b",
+    "height": 1.58,
+    "square": [
+      4,
+      7
+    ]
+  },
+  "capture": {
+    "from": "h5",
+    "to": "h4",
+    "captured": "q",
+    "impact": 0
+  },
+  "impacts": 1
+}

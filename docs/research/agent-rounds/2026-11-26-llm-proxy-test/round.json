@@ -1,0 +1,73 @@
+{
+ "at": "2026-11-26T07:37:31.996Z",
+ "seconds": 157,
+ "timeoutMin": 20,
+ "results": [
+  {
+   "model": "agy",
+   "ok": true,
+   "why": "",
+   "tries": [
+    {
+     "attempt": 1,
+     "fallback": false,
+     "code": 0,
+     "killed": false,
+     "seconds": 76,
+     "chars": 3005
+    }
+   ],
+   "chars": 3005,
+   "citations": {
+    "total": 0,
+    "ok": 0,
+    "missing": [],
+    "range": []
+   }
+  },
+  {
+   "model": "grok",
+   "ok": true,
+   "why": "",
+   "tries": [
+    {
+     "attempt": 1,
+     "fallback": false,
+     "code": 0,
+     "killed": false,
+     "seconds": 157,
+     "chars": 2176
+    }
+   ],
+   "chars": 2176,
+   "citations": {
+    "total": 0,
+    "ok": 0,
+    "missing": [],
+    "range": []
+   }
+  },
+  {
+   "model": "codex",
+   "ok": true,
+   "why": "",
+   "tries": [
+    {
+     "attempt": 1,
+     "fallback": false,
+     "code": 0,
+     "killed": false,
+     "seconds": 98,
+     "chars": 2630
+    }
+   ],
+   "chars": 2630,
+   "citations": {
+    "total": 0,
+    "ok": 0,
+    "missing": [],
+    "range": []
+   }
+  }
+ ]
+}

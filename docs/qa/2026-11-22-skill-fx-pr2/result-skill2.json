@@ -1,0 +1,324 @@
+{
+ "url": "http://localhost:3000/",
+ "at": "2026-11-22T11:55:41.682Z",
+ "fixture": {
+  "stage": {
+   "set": "p3nb",
+   "seed": 1,
+   "ply": 11,
+   "piece": "n"
+  },
+  "streak": {
+   "set": "p2n2b",
+   "seed": 3,
+   "ply": 35,
+   "piece": "q"
+  },
+  "knight": {
+   "set": "nbr",
+   "seed": 38,
+   "ply": 23,
+   "piece": "n"
+  }
+ },
+ "shots": {
+  "desk-stage": {
+   "frames": 133,
+   "hitAt": 1181,
+   "first": 88,
+   "last": 3621
+  },
+  "desk-streak": {
+   "frames": 108,
+   "hitAt": 1133,
+   "first": 70,
+   "last": 2730
+  },
+  "desk-knight": {
+   "frames": 202,
+   "hitAt": 1110,
+   "first": 70,
+   "last": 4309
+  },
+  "phone-stage": {
+   "frames": 165,
+   "hitAt": 1245,
+   "first": 57,
+   "last": 3669
+  },
+  "phone-streak": {
+   "frames": 125,
+   "hitAt": 1131,
+   "first": 66,
+   "last": 2743
+  },
+  "phone-knight": {
+   "frames": 199,
+   "hitAt": 1125,
+   "first": 71,
+   "last": 4311
+  }
+ },
+ "pass": 10,
+ "total": 10,
+ "rows": [
+  {
+   "item": "desk 매치 포인트 무대",
+   "want": "계단 3 · 보석이 HUD 왕관 칸으로 날아가 도착(+1) · 판 무대 고리 · 밀물이 한 번 출렁 · 드로우콜 연출 끔 +4 이하 · GPU(중앙) 연출 끔 +1ms 안",
+   "got": {
+    "mine": {
+     "step": 3,
+     "ply": 11,
+     "attacker": "knight",
+     "mover": "w",
+     "drawn": true
+    },
+    "plays": {
+     "gem": 0,
+     "finisher": 0,
+     "roar": 0,
+     "stage": 2,
+     "streak": 0,
+     "hud": 2
+    },
+    "landed": 2,
+    "pulse": true,
+    "tide": [
+     0,
+     0.248
+    ],
+    "gpuOnOff": [
+     22.46,
+     21.95
+    ],
+    "runs": [
+     22.46,
+     21.55,
+     22.56
+    ],
+    "offRuns": [
+     21.95,
+     21.37,
+     22.05
+    ],
+    "calls": [
+     81,
+     80
+    ]
+   },
+   "ok": true
+  },
+  {
+   "item": "desk 매치 포인트 입력",
+   "want": "내 수를 눌러 다시 누를 수 있게 되기까지 연출 끔보다 0.1초 넘게 늘지 않는다",
+   "got": {
+    "on": [
+     2154,
+     2069,
+     1968
+    ],
+    "off": [
+     2296,
+     1954,
+     1977
+    ]
+   },
+   "ok": true
+  },
+  {
+   "item": "desk 연속 공세",
+   "want": "잡기만으로 두 번째 이상 → 계단 2 · 「n연속!」 · 원소 별 + 고리",
+   "got": {
+    "mine": {
+     "step": 2,
+     "ply": 35,
+     "attacker": "queen",
+     "mover": "w",
+     "drawn": true,
+     "n": 3
+    },
+    "plays": {
+     "gem": 0,
+     "finisher": 0,
+     "roar": 0,
+     "stage": 0,
+     "streak": 1,
+     "hud": 0
+    },
+    "calls": 84
+   },
+   "ok": true
+  },
+  {
+   "item": "desk 캥거루 결정타",
+   "want": "나이트가 왕관 완성 → 계단 4 · 번개(빛줄기 판이 보인 표본 있음) · 사자 포효 · 드로우콜 연출 끔 +4 이하 · GPU(중앙) 연출 끔 × 1.2 안",
+   "got": {
+    "step": 4,
+    "attacker": "knight",
+    "plays": {
+     "gem": 0,
+     "finisher": 1,
+     "roar": 1,
+     "stage": 0,
+     "streak": 0,
+     "hud": 0
+    },
+    "sawBeam": 14,
+    "gpuOnOff": [
+     18.39,
+     19.59
+    ],
+    "runs": [
+     18.04,
+     18.39,
+     19.43
+    ],
+    "offRuns": [
+     18.49,
+     20.01,
+     19.59
+    ],
+    "calls": [
+     87,
+     84
+    ]
+   },
+   "ok": true
+  },
+  {
+   "item": "desk 오류 없음",
+   "want": "페이지 예외 0",
+   "got": [],
+   "ok": true
+  },
+  {
+   "item": "phone 매치 포인트 무대",
+   "want": "계단 3 · 보석이 HUD 왕관 칸으로 날아가 도착(+1) · 판 무대 고리 · 밀물이 한 번 출렁 · 드로우콜 연출 끔 +4 이하 · GPU(중앙) 연출 끔 +1ms 안",
+   "got": {
+    "mine": {
+     "step": 3,
+     "ply": 11,
+     "attacker": "knight",
+     "mover": "w",
+     "drawn": true
+    },
+    "plays": {
+     "gem": 0,
+     "finisher": 0,
+     "roar": 0,
+     "stage": 2,
+     "streak": 0,
+     "hud": 2
+    },
+    "landed": 2,
+    "pulse": true,
+    "tide": [
+     0,
+     0.248
+    ],
+    "gpuOnOff": [
+     23.17,
+     22.68
+    ],
+    "runs": [
+     23.35,
+     22.78,
+     23.17
+    ],
+    "offRuns": [
+     20.79,
+     22.91,
+     22.68
+    ],
+    "calls": [
+     78,
+     77
+    ]
+   },
+   "ok": true
+  },
+  {
+   "item": "phone 매치 포인트 입력",
+   "want": "내 수를 눌러 다시 누를 수 있게 되기까지 연출 끔보다 0.1초 넘게 늘지 않는다",
+   "got": {
+    "on": [
+     2167,
+     2058,
+     2168
+    ],
+    "off": [
+     2660,
+     2178,
+     null
+    ]
+   },
+   "ok": true
+  },
+  {
+   "item": "phone 연속 공세",
+   "want": "잡기만으로 두 번째 이상 → 계단 2 · 「n연속!」 · 원소 별 + 고리",
+   "got": {
+    "mine": {
+     "step": 2,
+     "ply": 35,
+     "attacker": "queen",
+     "mover": "w",
+     "drawn": true,
+     "n": 3
+    },
+    "plays": {
+     "gem": 0,
+     "finisher": 0,
+     "roar": 0,
+     "stage": 0,
+     "streak": 1,
+     "hud": 0
+    },
+    "calls": 80
+   },
+   "ok": true
+  },
+  {
+   "item": "phone 캥거루 결정타",
+   "want": "나이트가 왕관 완성 → 계단 4 · 번개(빛줄기 판이 보인 표본 있음) · 사자 포효 · 드로우콜 연출 끔 +4 이하 · GPU(중앙) 연출 끔 × 1.2 안",
+   "got": {
+    "step": 4,
+    "attacker": "knight",
+    "plays": {
+     "gem": 0,
+     "finisher": 1,
+     "roar": 1,
+     "stage": 0,
+     "streak": 0,
+     "hud": 0
+    },
+    "sawBeam": 14,
+    "gpuOnOff": [
+     20.09,
+     20.08
+    ],
+    "runs": [
+     20.42,
+     20.08,
+     20.09
+    ],
+    "offRuns": [
+     20.85,
+     19.93,
+     20.08
+    ],
+    "calls": [
+     75,
+     73
+    ]
+   },
+   "ok": true
+  },
+  {
+   "item": "phone 오류 없음",
+   "want": "페이지 예외 0",
+   "got": [],
+   "ok": true
+  }
+ ]
+}

@@ -1,0 +1,258 @@
+{
+  "initial": {
+    "rook_b": 1.33,
+    "knight_b": 1.42,
+    "bishop_b": 1.47,
+    "queen_b": 1.59,
+    "king_b": 1.7,
+    "pawn_b": 1.11,
+    "pawn_w": 1.1,
+    "rook_w": 1.34,
+    "knight_w": 1.42,
+    "bishop_w": 1.46,
+    "queen_w": 1.58,
+    "king_w": 1.7
+  },
+  "results": [
+    {
+      "stage": "grown",
+      "models": [
+        {
+          "file": "meerkat_s2_w.glb",
+          "bytes": 799452
+        },
+        {
+          "file": "rhino_s2_w.glb",
+          "bytes": 991220
+        },
+        {
+          "file": "tiger_s2_w.glb",
+          "bytes": 1019488
+        },
+        {
+          "file": "kangaroo_s2_w.glb",
+          "bytes": 922096
+        },
+        {
+          "file": "panda_s2_w.glb",
+          "bytes": 933852
+        },
+        {
+          "file": "meerkat_s2_b.glb",
+          "bytes": 789160
+        },
+        {
+          "file": "rhino_s2_b.glb",
+          "bytes": 980640
+        },
+        {
+          "file": "lion_s2_w.glb",
+          "bytes": 1064604
+        },
+        {
+          "file": "kangaroo_s2_b.glb",
+          "bytes": 908480
+        },
+        {
+          "file": "panda_s2_b.glb",
+          "bytes": 924268
+        },
+        {
+          "file": "lion_s2_b.glb",
+          "bytes": 1052044
+        },
+        {
+          "file": "tiger_s2_b.glb",
+          "bytes": 1006968
+        }
+      ],
+      "heights": {
+        "rook_b": 1.33,
+        "knight_b": 1.41,
+        "bishop_b": 1.47,
+        "queen_b": 1.6,
+        "king_b": 1.7,
+        "pawn_b": 1.11,
+        "pawn_w": 1.1,
+        "rook_w": 1.33,
+        "knight_w": 1.42,
+        "bishop_w": 1.47,
+        "queen_w": 1.59,
+        "king_w": 1.7
+      },
+      "clips": [
+        "Attack",
+        "Attack",
+        "Attack",
+        "Attack",
+        "Attack",
+        "Attack",
+        "Attack",
+        "Attack"
+      ],
+      "drawcalls": 67
+    },
+    {
+      "stage": "adult",
+      "models": [
+        {
+          "file": "meerkat_s3_w.glb",
+          "bytes": 799456
+        },
+        {
+          "file": "kangaroo_s3_w.glb",
+          "bytes": 921316
+        },
+        {
+          "file": "lion_s3_w.glb",
+          "bytes": 1064464
+        },
+        {
+          "file": "panda_s3_w.glb",
+          "bytes": 933916
+        },
+        {
+          "file": "tiger_s3_w.glb",
+          "bytes": 1019980
+        },
+        {
+          "file": "rhino_s3_w.glb",
+          "bytes": 990292
+        },
+        {
+          "file": "meerkat_s3_b.glb",
+          "bytes": 789324
+        },
+        {
+          "file": "rhino_s3_b.glb",
+          "bytes": 980852
+        },
+        {
+          "file": "kangaroo_s3_b.glb",
+          "bytes": 908424
+        },
+        {
+          "file": "lion_s3_b.glb",
+          "bytes": 1051944
+        },
+        {
+          "file": "tiger_s3_b.glb",
+          "bytes": 1007032
+        },
+        {
+          "file": "panda_s3_b.glb",
+          "bytes": 924100
+        }
+      ],
+      "heights": {
+        "rook_b": 1.33,
+        "knight_b": 1.41,
+        "bishop_b": 1.47,
+        "queen_b": 1.6,
+        "king_b": 1.7,
+        "pawn_b": 1.11,
+        "pawn_w": 1.1,
+        "rook_w": 1.33,
+        "knight_w": 1.42,
+        "bishop_w": 1.47,
+        "queen_w": 1.59,
+        "king_w": 1.7
+      },
+      "clips": [
+        "Attack",
+        "Attack",
+        "Attack",
+        "Attack",
+        "Attack",
+        "Attack",
+        "Attack",
+        "Attack"
+      ],
+      "drawcalls": 67
+    },
+    {
+      "stage": "starlit",
+      "models": [
+        {
+          "file": "kangaroo_s4_w.glb",
+          "bytes": 929504
+        },
+        {
+          "file": "meerkat_s4_w.glb",
+          "bytes": 806080
+        },
+        {
+          "file": "lion_s4_w.glb",
+          "bytes": 1074556
+        },
+        {
+          "file": "tiger_s4_w.glb",
+          "bytes": 1027180
+        },
+        {
+          "file": "panda_s4_w.glb",
+          "bytes": 940548
+        },
+        {
+          "file": "meerkat_s4_b.glb",
+          "bytes": 796308
+        },
+        {
+          "file": "rhino_s4_w.glb",
+          "bytes": 1001240
+        },
+        {
+          "file": "rhino_s4_b.glb",
+          "bytes": 991856
+        },
+        {
+          "file": "kangaroo_s4_b.glb",
+          "bytes": 917216
+        },
+        {
+          "file": "lion_s4_b.glb",
+          "bytes": 1062708
+        },
+        {
+          "file": "tiger_s4_b.glb",
+          "bytes": 1015236
+        },
+        {
+          "file": "panda_s4_b.glb",
+          "bytes": 931288
+        }
+      ],
+      "heights": {
+        "rook_b": 1.33,
+        "knight_b": 1.41,
+        "bishop_b": 1.47,
+        "queen_b": 1.6,
+        "king_b": 1.71,
+        "pawn_b": 1.1,
+        "pawn_w": 1.1,
+        "rook_w": 1.33,
+        "knight_w": 1.41,
+        "bishop_w": 1.47,
+        "queen_w": 1.59,
+        "king_w": 1.7
+      },
+      "clips": [
+        "Attack",
+        "Attack",
+        "Attack",
+        "Attack",
+        "Attack",
+        "Attack",
+        "Attack",
+        "Attack"
+      ],
+      "drawcalls": 67
+    }
+  ],
+  "errors": [],
+  "buildIssues": [],
+  "shaderWarnings": [
+    "THREE.WebGLProgram: Program Info Log: (107,1): warning X4000: use of potentially uninitialized variable (f_islandEdge)",
+    "THREE.WebGLProgram: Program Info Log: (110,1): warning X4000: use of potentially uninitialized variable (f_islandEdge)"
+  ]
+}

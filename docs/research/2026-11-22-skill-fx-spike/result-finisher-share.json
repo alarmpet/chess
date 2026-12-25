@@ -1,0 +1,33 @@
+{
+ "games": 300,
+ "finishers": {
+  "b": 48,
+  "n": 60,
+  "p": 24,
+  "q": 128,
+  "r": 29,
+  "k": 4
+ },
+ "finisherShare": {
+  "b": 0.164,
+  "n": 0.205,
+  "p": 0.082,
+  "q": 0.437,
+  "r": 0.099,
+  "k": 0.014
+ },
+ "reasons": {
+  "contract": 288,
+  "limit": 4,
+  "checkmate": 5,
+  "hill": 2,
+  "other": 1
+ },
+ "perGame": {
+  "captures": 6.24,
+  "gemFills": 2.8,
+  "matchPoints": 1.83,
+  "streaks": 1.22,
+  "plies": 25.37
+ }
+}

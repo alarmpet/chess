@@ -1,0 +1,170 @@
+{
+ "url": "http://127.0.0.1:3012/",
+ "at": "2026-11-22T14:42:44.426Z",
+ "fixture": {
+  "set": "nbr",
+  "seed": 26,
+  "plies": 35
+ },
+ "shots": {
+  "phone-gem": {
+   "frames": 99,
+   "hitAt": 1231,
+   "first": 61,
+   "last": 3637
+  },
+  "phone-finisher": {
+   "frames": 204,
+   "hitAt": 1060,
+   "first": 54,
+   "last": 4285
+  }
+ },
+ "pass": 6,
+ "total": 6,
+ "rows": [
+  {
+   "item": "phone 보석 착지",
+   "want": "백이 첫 보석을 채운 잡기 → 계단 3 · 빛줄기 · 왕관 고리 · 드로우콜이 연출 끔보다 +4 이하이고 게이트 상한 100 이하 · 같은 장면 연출 끔보다 GPU(중앙) +1ms 안",
+   "got": {
+    "step": 3,
+    "drawn": true,
+    "plays": {
+     "gem": 0,
+     "finisher": 0,
+     "roar": 0,
+     "stage": 1,
+     "streak": 0,
+     "hud": 1
+    },
+    "peakCalls": [
+     77,
+     76
+    ],
+    "gpuOnOff": [
+     21.97,
+     22.08
+    ],
+    "runs": [
+     30.38,
+     21.92,
+     21.97,
+     22.24,
+     21.85
+    ],
+    "offRuns": [
+     34.18,
+     21.78,
+     22.08,
+     21.71,
+     22.19
+    ],
+    "offDrawn": false,
+    "vis": [
+     "finisher-ground"
+    ]
+   },
+   "ok": true
+  },
+  {
+   "item": "phone 입력 막힘 그대로",
+   "want": "내 수를 눌러 다시 누를 수 있게 되기까지(AI 생각 빼고) 연출 끔보다 0.1초 넘게 늘지 않는다",
+   "got": {
+    "on": [
+     2353,
+     2043,
+     2044,
+     2044,
+     2035
+    ],
+    "off": [
+     2415,
+     2055,
+     2061,
+     2020,
+     2047
+    ]
+   },
+   "ok": true
+  },
+  {
+   "item": "phone 호랑이 결정타",
+   "want": "퀸이 왕관 완성 → 계단 4 · 방향성 초승달 + 발톱 자국 + 사자 포효 · 드로우콜이 연출 끔보다 +4 이하이고 게이트 상한 100 이하 · 같은 장면 연출 끔보다 GPU(중앙) × 1.2 안",
+   "got": {
+    "step": 4,
+    "attacker": "queen",
+    "plays": {
+     "gem": 0,
+     "finisher": 1,
+     "roar": 1,
+     "stage": 0,
+     "streak": 0,
+     "hud": 0
+    },
+    "peakCalls": [
+     83,
+     81
+    ],
+    "gpuOnOff": [
+     20.28,
+     20.3
+    ],
+    "runs": [
+     20.32,
+     20.42,
+     20.27,
+     20.17,
+     20.28
+    ],
+    "offRuns": [
+     20.34,
+     20.3,
+     20.26,
+     20.3,
+     20.25
+    ],
+    "max": 25.83,
+    "vis": [
+     "finisher-stand",
+     "finisher-ground",
+     "finisher-parts"
+    ]
+   },
+   "ok": true
+  },
+  {
+   "item": "phone 결과 창은 연출 뒤",
+   "want": "처음 1.2초 동안 결과 창 투명 · 2.6초 뒤에는 보이고 계약 결과 상자가 들어 있다",
+   "got": {
+    "early": [
+     "0",
+     "0",
+     "0",
+     "0"
+    ],
+    "late": [
+     "1",
+     "1"
+    ],
+    "resultIn": true
+   },
+   "ok": true
+  },
+  {
+   "item": "phone 흔들림 줄이기",
+   "want": "계단 4 는 고르지만 그리지 않는다 · 결과 창을 가리지 않는다",
+   "got": {
+    "step": 4,
+    "drawn": false,
+    "hold": false
+   },
+   "ok": true
+  },
+  {
+   "item": "phone 오류 없음",
+   "want": "페이지 예외 0",
+   "got": [],
+   "ok": true
+  }
+ ]
+}

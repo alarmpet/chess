@@ -1,0 +1,132 @@
+{
+  "results": [
+    {
+      "key": "p",
+      "seed": 1,
+      "set": "p3nb",
+      "san": "bxa4",
+      "mobile": true,
+      "primary": 4,
+      "proof": {
+        "target": "hud",
+        "launchedAt": 2.1945999999996273,
+        "landedAt": 2.581399999999441,
+        "roaredAt": 2.7898999999994407
+      },
+      "peak": 77,
+      "hold": true,
+      "resultTitle": "왕관 완성"
+    },
+    {
+      "key": "b",
+      "seed": 9,
+      "set": "j-p3",
+      "san": "Bxd7+",
+      "mobile": false,
+      "primary": 5,
+      "proof": {
+        "target": "hud",
+        "launchedAt": 2.195299999999814,
+        "landedAt": 2.648899999999441,
+        "roaredAt": 2.7875999999996277
+      },
+      "peak": 86,
+      "hold": true,
+      "resultTitle": "왕관 완성"
+    },
+    {
+      "key": "r",
+      "seed": 3,
+      "set": "p2n2b",
+      "san": "Rxf1+",
+      "mobile": true,
+      "primary": 6,
+      "proof": {
+        "target": "hud",
+        "launchedAt": 2.102799999999814,
+        "landedAt": 2.5432999999998147,
+        "roaredAt": 2.7235999999996285
+      },
+      "peak": 72,
+      "hold": true,
+      "resultTitle": "왕관 완성"
+    },
+    {
+      "key": "k",
+      "seed": 34,
+      "set": "pbr",
+      "san": "Kxe7",
+      "mobile": false,
+      "primary": 7,
+      "proof": {
+        "target": "hud",
+        "launchedAt": 2.0349999999990693,
+        "landedAt": 2.4787999999998145,
+        "roaredAt": 2.627299999999815
+      },
+      "peak": 80,
+      "hold": true,
+      "resultTitle": "왕관 완성"
+    },
+    {
+      "key": "q",
+      "seed": 2,
+      "set": "pn2b",
+      "san": "Qxa7",
+      "mobile": false,
+      "primary": 3,
+      "proof": {
+        "target": "hud",
+        "launchedAt": 2.2557000000001857,
+        "landedAt": 2.660900000000372,
+        "roaredAt": 2.860999999999999
+      },
+      "peak": 80,
+      "hold": true,
+      "resultTitle": "왕관 완성"
+    },
+    {
+      "key": "n",
+      "seed": 4,
+      "set": "pbr",
+      "san": "Nxe2+",
+      "mobile": true,
+      "primary": 0,
+      "proof": {
+        "target": "hud",
+        "launchedAt": 2.296399999999442,
+        "landedAt": 2.7283999999994437,
+        "roaredAt": 2.8812999999998166
+      },
+      "peak": 78,
+      "hold": true,
+      "resultTitle": "왕관 완성"
+    },
+    {
+      "key": "reduced",
+      "seed": 9,
+      "set": "j-p3",
+      "san": "Bxd7+",
+      "mobile": true,
+      "primary": null,
+      "proof": null,
+      "peak": 0,
+      "hold": false,
+      "resultTitle": "왕관 완성"
+    },
+    {
+      "key": "cancel",
+      "seed": 3,
+      "set": "p2n2b",
+      "san": "Rxf1+",
+      "mobile": true,
+      "primary": null,
+      "proof": null,
+      "peak": 0,
+      "hold": false,
+      "resultTitle": "왕관 완성"
+    }
+  ],
+  "errors": [],
+  "graphicsErrors": []
+}

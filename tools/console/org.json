@@ -1,0 +1,47 @@
+{
+  "_doc": "조직도 정의. 사람이나 따로 도는 에이전트가 아니라 「맡은 일」이다. who = 실제로 그 일을 하는 도구 · 모델, where = 그 일이 사는 파일, probe = tools/console/server.mjs 의 상태 판정 이름(없으면 where 의 마지막 커밋 시각만 본다). 일을 늘리거나 바꾸면 이 파일만 고친다. 상태를 재지 못하는 일은 올리지 않는다.",
+  "ceo": { "name": "대표", "does": "지시 · 결재 · 사람 시험" },
+  "chief": { "name": "수석 · Claude Code 세션", "does": "일 나누기 · 세 모델 라운드의 통합자 · 결재 올리기. 세션을 열면 docs/STATUS.md 와 받은함(node tools/console/inbox.mjs)부터 읽는다." },
+  "teams": [
+    {
+      "id": "office", "name": "비서실", "does": "지시와 결재를 기록으로, 기록을 다음 세션의 출발점으로",
+      "roles": [
+        { "id": "inbox", "name": "받은함", "who": "결재함 → tools/console/inbox.mjs", "does": "대표의 「고쳐 줘」를 다음 세션이 읽고, 반영하면 닫는다.", "where": ["docs/console/decisions.jsonl", "tools/console/inbox.mjs"], "probe": "inbox" },
+        { "id": "record", "name": "기록", "who": "수석 + docs/STATUS.md · docs/plans · docs/qa", "does": "열린 항목을 한 곳에. 화면이 바뀌면 캡처와 기록을 남긴다.", "where": ["docs/STATUS.md", "docs/plans", "CLAUDE.md"], "probe": "record" }
+      ]
+    },
+    {
+      "id": "review", "name": "검토 · 측정", "does": "서로 다른 모델의 맹점을 겹치지 않게, 주장은 저장소와 숫자로",
+      "roles": [
+        { "id": "round", "name": "세 모델 라운드", "who": "agy · grok · codex ← tools/agents/run-round.mjs, 통합자는 수석", "does": "관점을 갈라 맡기고, 멈춤 · 빈 답 · 모델 오류를 다루고, 답만 골라 적는다.", "where": ["tools/agents/run-round.mjs", "tools/agents/health.mjs", "docs/research/agent-rounds"], "probe": "agents" },
+        { "id": "cite", "name": "인용 판정", "who": "tools/agents/citations.mjs (LLM 없음)", "does": "답에 적힌 파일:줄 이 실제로 있는지. 없으면 그 항목을 버린다.", "where": ["tools/agents/citations.mjs", "test/agentTools.test.mjs"], "probe": "cite" },
+        { "id": "sim", "name": "봇 시뮬", "who": "node 시뮬 스크립트(docs/research/*/*.mjs · tools/*_sim.mjs)", "does": "기능 하나에 측정 하나. 규칙 후보를 사람 앞에 내놓기 전에 숫자로 거른다.", "where": ["docs/research", "tools/crown_puzzles.mjs"] },
+        { "id": "aiwatch", "name": "AI 회귀", "who": "tools/ai_golden.mjs + test/aiGolden.test.mjs", "does": "AI 가 같은 국면에서 같은 수를 두는지. 일부러 바꿨으면 다시 기록하고 까닭을 적는다.", "where": ["tools/ai_golden.mjs", "test/fixtures", "src/rules/ai.js"], "probe": "golden" }
+      ]
+    },
+    {
+      "id": "dev", "name": "개발", "does": "규칙 · 장면 · 화면, 그리고 예산",
+      "roles": [
+        { "id": "rules", "name": "규칙 · 모드", "who": "수석(구현) · codex(검토)", "does": "심판 · AI · 계약전 · 3대 3 · 오늘의 계약.", "where": ["src/rules", "src/cards"], "probe": "tests" },
+        { "id": "scene", "name": "장면 · 연출", "who": "수석(구현) · grok(검토)", "does": "체스 장면 · 카메라 · 타격 · 스펙터클.", "where": ["src/wizardChessEngine.js", "src/fx", "src/audio"] },
+        { "id": "ui", "name": "화면 · 마을", "who": "수석 · agy(검토)", "does": "React 화면 · 섬 마을 · 번역.", "where": ["src/village", "src/App.tsx", "src/styles.css"], "probe": "lint" },
+        { "id": "budget", "name": "예산 지킴이", "who": "tools/bundle_gate.mjs · drawcall_gate.mjs · asset_gate.mjs", "does": "첫 화면 JS 400KB · CSS 12KB · 드로우콜 100 · GLB 120MB.", "where": ["tools/bundle_gate.mjs", "tools/drawcall_gate.mjs", "tools/asset_gate.mjs"], "probe": "budget" }
+      ]
+    },
+    {
+      "id": "make", "name": "제작", "does": "GPU 8GB 에서 한 번에 하나",
+      "roles": [
+        { "id": "gpu", "name": "GPU 차례", "who": "tools/gpu_lock.mjs + nvidia-smi", "does": "TRELLIS · ComfyUI · Blender · GPU 검증이 겹치지 않게(이 락을 거친 작업끼리만 막는다).", "where": ["tools/gpu_lock.mjs"], "probe": "gpu" },
+        { "id": "character", "name": "캐릭터 · 외형", "who": "TRELLIS → tools/prepare_legend_piece.py → tools/build_looks.py", "does": "원화 → 3D → 리그 → 왕국색 · 성장 외형 → 에셋 게이트.", "where": ["tools/prepare_legend_piece.py", "tools/build_looks.py", "public/packs/legend/pack.json"], "probe": "assets" },
+        { "id": "audio", "name": "소리", "who": "ElevenLabs 웹 앱(대표 계정) + audio/manifest.json", "does": "효과음은 웹 앱에서 만든다(키로 만들지 않는다). 사람이 들어야 끝난다.", "where": ["audio/manifest.json", "public/audio"] }
+      ]
+    },
+    {
+      "id": "qa", "name": "QA · 인프라", "does": "화면으로 보고, 밖과 이어진 것은 대표의 결재로",
+      "roles": [
+        { "id": "browser", "name": "화면 검증", "who": "docs/qa/*/verify-*.mjs (헤드리스 Chrome)", "does": "판 위의 칸을 진짜로 눌러 본다. 저장을 건드렸으면 시험 전으로.", "where": ["docs/qa"] },
+        { "id": "rank", "name": "랭크 DB", "who": "worker/index.js + Cloudflare D1", "does": "원격 D1 은 대표가 만들어야 한다(밖으로 나가는 일).", "where": ["worker", "wrangler.jsonc"], "probe": "d1" }
+      ]
+    }
+  ]
+}
