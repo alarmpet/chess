@@ -177,10 +177,12 @@ export function createMatchCore({ id, host, hostColor = 'w', send, apply, now = 
     if (!s.peer && (s.host ? msg.t === 'hello' : msg.t === 'state')) s.peer = msg.from;
     if (msg.from !== s.peer) { if (s.host && msg.t === 'hello') out({ t: 'full', to: msg.from }); return busy; }
     s.peerSeen = now();
-    if (msg.t === 'receipt') takeReceipt(msg);
-    else if (msg.t === 'ping' && msg.r) takeReceipt(msg.r);
     if ((msg.t === 'hello' || msg.t === 'state') && keyOf(msg.key)) s.peerKey = keyOf(msg.key);
     busy = busy.then(async () => {
+      // 영수증도 수와 같은 줄에서 받는다: 상대 수를 연출하는 동안(번호가 아직 안 올랐을 때) 온 영수증을 바로 보면
+      // 「없는 수의 영수증」으로 버려지고, 두고 바로 나간 상대에게 이탈 몰수를 청할 증거가 없어진다.
+      if (msg.t === 'receipt') takeReceipt(msg);
+      else if (msg.t === 'ping' && msg.r) takeReceipt(msg.r);
       if (msg.t === 'hello') out(s.host ? stateMsg() : helloMsg());
       else if (msg.t === 'state') await adopt(msg);
       else if (msg.t === 'move') {

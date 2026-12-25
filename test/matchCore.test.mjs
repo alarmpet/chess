@@ -8,15 +8,25 @@ function room({ drop = () => false } = {}) {
   const now = () => t;
   const peers = [];
   const sent = [];
+  const signing = new Set();   // 아직 안 끝난 서명(WebCrypto 는 다른 스레드라 느린 PC · CI 에서 몇 번 기다려야 끝날지 모른다)
   const bus = (msg) => { sent.push(msg); if (drop(msg)) return; for (const p of peers) p.core.receive(structuredClone(msg)); };
   const add = (id, opts = {}) => {
     const applied = [];
     const p = { id, applied, failNext: false };
+    if (opts.signPly) {
+      const sign = opts.signPly;
+      opts = { ...opts, signPly: (...a) => { const job = Promise.resolve(sign(...a)); signing.add(job); job.finally(() => signing.delete(job)).catch(() => {}); return job; } };
+    }
     p.core = createMatchCore({ id, now, send: bus, apply: async (mv) => { if (p.failNext) { p.failNext = typeof p.failNext === 'number' ? p.failNext - 1 : false; return false; } applied.push(mv); return true; }, ...opts });
     peers.push(p);
     return p;
   };
-  const settle = async () => { for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r)); };
+  // 서명이 실제로 끝난 뒤에 메시지가 다 오갈 때까지 기다린다 — 횟수만 세면 CI 에서 서명보다 먼저 끝난다(11-26 부터 네 번 실패).
+  const settle = async () => {
+    const drain = async () => { for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r)); };
+    await drain();
+    while (signing.size) { await Promise.allSettled([...signing]); await drain(); }
+  };
   return { add, settle, sent, peers, advance: (ms) => { t += ms; }, remove: (p) => peers.splice(peers.indexOf(p), 1) };
 }
 
@@ -315,6 +325,33 @@ test('R-4: receipts, think times, abandon after 60s and void before the first mo
   const rep = await signReport(match, hk, meta, v.peerReceipt);
   assert.equal((await checkReport(rep)).ok, true);
   assert.equal((await checkAbandon(rep)).ok, true);
+});
+
+test('R-4: 상대 수를 연출하는 동안 먼저 온 영수증을 버리지 않는다 — 두고 바로 나가도 몰수가 된다', async () => {
+  const r = room();
+  const signPly = async (moves) => `sig${moves.length}`;
+  const key = (c) => c.repeat(16);
+  let land = /** @type {null | (() => void)} */ (null);
+  // 방장 화면: 상대 수 연출이 끝나야(land) apply 가 true 를 돌려준다 — 실제 게임의 잡기 연출 2초와 같은 모양
+  const host = r.add('h', { host: true, hostColor: 'w', ranked: true, key: key('h'), signPly, apply: () => new Promise((ok) => { land = () => ok(true); }) });
+  const guest = r.add('g', { host: false, key: key('g'), signPly });
+  guest.core.join();
+  await r.settle();
+  guest.core.takeReset();
+  await r.settle();
+  host.core.local({ from: 'e2', to: 'e4' });
+  await r.settle();
+  guest.core.local({ from: 'e7', to: 'e5' });
+  await r.settle();
+  r.remove(guest);   // 수를 두자마자 창을 닫았다 — ping 으로 영수증을 다시 보낼 기회가 없다
+  assert.equal(host.core.view().plies, 1, '아직 연출 중');
+  land?.();
+  await r.settle();
+  assert.equal(host.core.view().plies, 2);
+  assert.equal(host.core.view().peerReceipt?.seq, 2, '연출 중에 온 영수증이 남아 있다');
+  assert.ok(host.core.local({ from: 'g1', to: 'f3' }));
+  r.advance(60_000);
+  assert.equal(host.core.claimAbandon(), true, '두고 바로 나간 쪽이 몰수패가 된다');
 });
 
 test('a late rematch request from the last game does not show up in the new one', async () => {
